@@ -24,7 +24,6 @@ class Settings(BaseSettings):
         hide_input_in_errors=True,  # a key pasted into the wrong line must not land in the logs
     )
 
-    app_env: Literal["dev", "test", "prod"] = "dev"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     log_format: Literal["json", "console"] = "json"
 
