@@ -11,6 +11,12 @@ export const LABELS: Record<string, string> = {
 };
 export const ANY_LABEL = "The label describes the papers we found. It doesn't say what is true.";
 
+/** "1 supports · 5 contradict" */
+export function countsText(supports: number, contradicts: number): string {
+  const count = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
+  return `${count(supports, "supports", "support")} · ${count(contradicts, "contradicts", "contradict")}`;
+}
+
 export function problemText({ reason, until }: Problem): string {
   const time = until
     ? new Date(until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })

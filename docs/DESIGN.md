@@ -55,7 +55,7 @@ Someone types a research question ("What causes fast radio bursts?") or a claim 
 | R4 | It reads a paper correctly: supports, contradicts, doesn't say | 80 of 100 (target) | SciFact, a public labelled set |
 | R5 | A paper marked as retracted never counts as evidence | never | code and test cases |
 | R6 | It is quick | papers in 4 s, answer in 12 s, for 9 of 10 requests (target). It stops at 25 s | the record of every request |
-| R7 | It opens at once | page visible in 2 s, even when the API is asleep; usable on a 360-pixel phone (target) | by hand, on a phone |
+| R7 | It opens at once | page visible in 2 s, even when the API is asleep; usable on a 360-pixel phone (target) | a test opens the page in a browser, 360 pixels wide; the time by hand, on a phone |
 
 | # | We can rely on | Number | How we check it |
 |---|---|---|---|
