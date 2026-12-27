@@ -35,7 +35,8 @@ Without a key, the last command still shows the papers, but no answer.
 
 ```bash
 (cd web && npm ci && npm run build)
-uv run python -m evals.lab        # http://localhost:8000/lab/
+uv run python -m evals.lab
+# then open http://localhost:8000/lab/
 ```
 The questions listed on that page have saved answers and cost nothing.
 

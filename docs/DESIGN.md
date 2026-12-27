@@ -91,7 +91,7 @@ Health questions are treated like every other topic (decision D10). Every answer
 
 ```
  Browser: one static page (Vercel)
-     |  question             ^  each step when it's done,
+     |  question             ^  each step as it ends,
      v                       |  papers, checked answer
 +-------------- API on Cloud Run ----------------+
 | 1 limit    length, requests per visitor        |
