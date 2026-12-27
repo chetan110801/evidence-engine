@@ -41,10 +41,11 @@ def load_saved(case_id: str) -> list[Exchange]:
     return [Exchange.model_validate(e) for e in json.loads(file.read_text(encoding="utf-8"))]
 
 
-def new_folder(replay: bool) -> Path:
-    """Replays overwrite each other. Every run that asked a model is kept, the first one too."""
+def folder_for(name: str | None = None) -> Path:
+    """Runs with the same name, such as replays, overwrite each other. Without a name, a run gets
+    the next number and is kept, the first one too."""
     numbers = [int(f.name) for f in RUNS.glob("[0-9]*") if f.name.isdigit()]
-    folder = RUNS / ("replay" if replay else f"{max(numbers, default=0) + 1:04}")
+    folder = RUNS / (name or f"{max(numbers, default=0) + 1:04}")
     folder.mkdir(parents=True, exist_ok=True)
     return folder
 

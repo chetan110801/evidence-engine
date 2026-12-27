@@ -358,7 +358,9 @@ The second model comes from another maker than the first one, because models ten
 
 Everything saved belongs to one exact request, to the model or to the search. If our code now sends a different one, the replay stops and says so. It never uses an answer to an old request.
 
-Every case can run alone, with one command that ends in success or failure. That is for us, and for a second project that will repair this app from its failed cases. Every run is kept in `evals/runs/`, the first one too.
+**No answer isn't a wrong answer.** If the model or the search is down while a case runs, the case doesn't fail: it "couldn't be run", with an exit code of its own, and the numbers of the run show the problem. A reply that we couldn't use does fail, because its cause can be our prompt or our form.
+
+Every case can run alone, with one command that ends in success or failure. That is for us, and for a second project that will repair this app from its failed cases. `repair.toml` tells it the commands. After a change to a prompt it asks our model again, through a proxy of its own that has the key: our code gets only another address. The new answers are kept, because our own tests and the examples on the page need them. Every run that asked a model is kept in `evals/runs/`, the first one too.
 
 **The lab: the same on a page.** `uv run python -m evals.lab` starts the real app on a laptop, with four things more:
 - a switch that breaks one part: the limit, the model, its form, its speed, a quote, the search;

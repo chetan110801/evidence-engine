@@ -1,0 +1,132 @@
+{
+ "text": "Ganymede has lakes of liquid mercury",
+ "by": "hand",
+ "steps": [
+  {
+   "name": "limit",
+   "seconds": 0.0,
+   "calls": 0,
+   "tokens_read": 0,
+   "tokens_written": 0,
+   "cost": 0.0,
+   "problem": null,
+   "out": {
+    "characters": 36
+   }
+  },
+  {
+   "name": "query",
+   "seconds": 0.0,
+   "calls": 1,
+   "tokens_read": 0,
+   "tokens_written": 0,
+   "cost": 0.0,
+   "problem": null,
+   "out": {
+    "kind": "claim",
+    "query": "Ganymede AND (mercury OR \"liquid mercury\") AND lakes",
+    "by": "model"
+   }
+  },
+  {
+   "name": "search",
+   "seconds": 0.0,
+   "calls": 1,
+   "tokens_read": 0,
+   "tokens_written": 0,
+   "cost": 0.002,
+   "problem": null,
+   "out": {
+    "found": 4,
+    "best": 4,
+    "incomplete": false
+   }
+  },
+  {
+   "name": "prepare",
+   "seconds": 0.0,
+   "calls": 0,
+   "tokens_read": 0,
+   "tokens_written": 0,
+   "cost": 0.0,
+   "problem": null,
+   "out": {
+    "kept": 2,
+    "retracted": 0,
+    "left_out": {
+     "not a paper": 2
+    }
+   }
+  },
+  {
+   "name": "judge",
+   "seconds": 0.0,
+   "calls": 1,
+   "tokens_read": 0,
+   "tokens_written": 0,
+   "cost": 0.0,
+   "problem": null,
+   "out": {
+    "doesnt_say": 2,
+    "sentences": 0
+   }
+  },
+  {
+   "name": "check",
+   "seconds": 0.0,
+   "calls": 0,
+   "tokens_read": 0,
+   "tokens_written": 0,
+   "cost": 0.0,
+   "problem": null,
+   "out": {
+    "quotes": 0,
+    "sentences": 0,
+    "refused": []
+   }
+  }
+ ],
+ "papers": {
+  "request_id": "ganymede-mercury",
+  "kind": "claim",
+  "papers": [
+   {
+    "id": "https://openalex.org/W900679415",
+    "doi": null,
+    "title": "The universe in 100 key discoveries",
+    "year": 2012,
+    "journal": "Quercus eBooks",
+    "type": "book",
+    "cited_by": 2,
+    "retracted": false,
+    "n": 1,
+    "link": "https://openalex.org/W900679415"
+   },
+   {
+    "id": "https://openalex.org/W2783878493",
+    "doi": "https://doi.org/10.3844/jastsp.2018.40.52",
+    "title": "Nasa Selects Concepts for a New Mission to Titan, the Moon of Saturn",
+    "year": 2018,
+    "journal": "Journal of Aircraft and Spacecraft Technology",
+    "type": "article",
+    "cited_by": 42,
+    "retracted": false,
+    "n": 2,
+    "link": "https://doi.org/10.3844/jastsp.2018.40.52"
+   }
+  ],
+  "retracted": [],
+  "incomplete": false
+ },
+ "answer": {
+  "request_id": "ganymede-mercury",
+  "kind": "claim",
+  "label": "Not enough evidence",
+  "supports": 0,
+  "contradicts": 0,
+  "judgements": [],
+  "sentences": [],
+  "release": "example",
+  "model": "anthropic/claude-haiku-5.5"
+ }
+}

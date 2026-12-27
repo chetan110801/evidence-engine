@@ -1,12 +1,20 @@
 // Answers that we saved, with all their events: the page can play them without the API.
 
 import type { Answer, Event, Papers, Step } from "./api.ts";
-import saved from "./examples.json";
+import fastRadioBursts from "./examples/fast-radio-bursts.json";
+import ganymedeMercury from "./examples/ganymede-mercury.json";
+import powerPosing from "./examples/power-posing.json";
+import twoLanguages from "./examples/two-languages.json";
 
 export type Example = { text: string; by: string; steps: Step[]; papers: Papers; answer: Answer };
 
 // The type check compares the API's real events with what this page expects of them.
-export const EXAMPLES = saved as Example[];
+export const EXAMPLES = [
+  powerPosing,
+  twoLanguages,
+  fastRadioBursts,
+  ganymedeMercury,
+] as Example[];
 
 const FASTER = 4;
 

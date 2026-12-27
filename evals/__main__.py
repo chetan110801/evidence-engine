@@ -1,15 +1,18 @@
 """Run the cases.
 
     python -m evals --all --replay            saved answers only: tests our code, costs nothing
-    python -m evals --case power-posing       asks the judge step again: compares prompts, models
+    python -m evals --case power-posing       asks the judge step again: compares prompts, models.
+                                              Several names work, too
     python -m evals --all --live              everything new: also measures the search
       --times 3   each case three times: a model doesn't give the same answer every time
-      --save      keep what was answered as the new saved answers
+      --save      keep what was answered as the new saved answers, also for the page's examples
       --review    a second model judges every sentence (judges/model.py)
+      --folder x  leave the records in evals/runs/x instead of a new folder with a number
 
 Prints one line for each run, `pass NAME` or `FAIL NAME`, and leaves its record in evals/runs/.
-Exit code 0: all passed, 1: at least one failed, 2: a case couldn't be run, for example because
-its saved answers belong to another request. Two runs are compared with evals/compare.py.
+Exit code 0: all passed, 1: at least one failed, 2: a case couldn't be run. Then its saved answers
+belong to another request, or a service gave no answer: that says nothing about our code.
+Two runs are compared with evals/compare.py.
 """
 
 import argparse
@@ -22,7 +25,7 @@ from typing import Any
 
 import httpx2
 
-from evals import cases
+from evals import cases, examples
 from evals.judges import model as model_judge
 from evals.judges import rules
 from evidence_engine import prompts
@@ -69,6 +72,15 @@ async def run_case(case: cases.Case, services: SavedServices) -> tuple[Run, dict
     return run, record
 
 
+def no_answer(run: Run, services: SavedServices) -> str | None:
+    """Which service gave none, and why. An answer that we couldn't use is no such case: its
+    cause can be our prompt or our form."""
+    last = run.steps[-1]
+    if run.problem is None or last.name in {e.step for e in services.exchanges}:
+        return None
+    return f"no answer for the step {last.name!r} ({last.problem})"
+
+
 def scores(records: list[dict[str, Any]], runs: list[Run]) -> dict[str, Any]:
     """The numbers of one test run, next to the requirements they belong to."""
     each: dict[str, list[bool]] = defaultdict(list)
@@ -110,8 +122,8 @@ async def main(options: argparse.Namespace) -> int:
     if not options.replay and get_settings().openrouter_api_key is None:
         print("OPENROUTER_API_KEY isn't set: only --replay works", file=sys.stderr)
         return 2
-    ids = cases.all_ids() if options.all else [options.case]
-    folder = cases.new_folder(options.replay)
+    ids = cases.all_ids() if options.all else options.case
+    folder = cases.folder_for(options.folder or ("replay" if options.replay else None))
     ask_again = ALL_STEPS if options.live else frozenset({"judge"})
     side_by_side = asyncio.Semaphore(AT_ONCE)
     runs, records, stuck = [], [], 0
@@ -124,8 +136,12 @@ async def main(options: argparse.Namespace) -> int:
             )
             try:
                 run, record = await run_case(cases.load(case_id), services)
+                runs.append(run)  # a service that is down belongs into the numbers, too
+                why = no_answer(run, services)
             except (FileNotFoundError, ChangedRequestError) as error:
-                print(f"can't run {case_id}: {error}", file=sys.stderr)
+                why = str(error)
+            if why:
+                print(f"can't run {case_id}: {why}", file=sys.stderr)
                 stuck += 1
                 return
             if options.review:
@@ -135,9 +151,11 @@ async def main(options: argparse.Namespace) -> int:
         (folder / f"{name}.json").write_text(text + "\n", encoding="utf-8")
         if options.save:
             cases.save(case_id, services.exchanges)
-        runs.append(run)
+            if case_id in examples.CASES:
+                await examples.write(case_id)
         records.append(record)
-        print(f"{'pass' if record['passed'] else 'FAIL'} {case_id}")
+        # At once: whoever stops this program after a while has the lines until then.
+        print(f"{'pass' if record['passed'] else 'FAIL'} {case_id}", flush=True)
 
     async with httpx2.AsyncClient(timeout=DEADLINE) as client, asyncio.TaskGroup() as group:
         live = LiveServices(client, get_settings())
@@ -155,13 +173,14 @@ async def main(options: argparse.Namespace) -> int:
 def read_options(words: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="evals")
     which = parser.add_mutually_exclusive_group(required=True)
-    which.add_argument("--case")
+    which.add_argument("--case", nargs="+", metavar="NAME")
     which.add_argument("--all", action="store_true")
     how = parser.add_mutually_exclusive_group()
     how.add_argument("--replay", action="store_true", help="saved answers only")
     how.add_argument("--live", action="store_true", help="ask for everything again")
     parser.add_argument("--times", type=int, default=1, help="run each case so many times")
     parser.add_argument("--save", action="store_true", help="keep the answers of this run")
+    parser.add_argument("--folder", metavar="NAME", help="for the records, in evals/runs/")
     parser.add_argument("--review", action="store_true", help="a second model judges sentences")
     options = parser.parse_args(words)
     if options.save and options.times > 1:
