@@ -1,0 +1,240 @@
+# Decisions
+
+The choices that shape the evidence engine, and what would make us change them. The design itself is in [DESIGN.md](DESIGN.md).
+
+**Status:** proposed on 25 December 2026, D3, D5 and D12 made more exact on 26 December, approved by the owner the same day. D10 is the owner's own decision.
+
+"Measured" means: we ran it on 25 December 2026; the appendix of DESIGN.md says how. The numbers after "Background" are pages of the author's own study notes, which aren't part of this repository.
+
+---
+
+## D1 · Ask OpenAlex at the moment of the question
+**Choice:** every search goes to OpenAlex live. We store no papers, so there is no vector database.
+
+**Alternatives**
+- copy a part of OpenAlex into our own PostgreSQL, with keyword and vector search
+- pay for a search service and load the papers there
+
+**Reason:** OpenAlex searches 302 million works and answers in about 1.1 s (measured). New papers and retractions arrive there without any work of ours. At 30 questions a day, an index of our own would mean copying, embedding and updating millions of abstracts for no visible benefit.
+
+**Cost:** $0.002 a search. We depend on a service we can't repair, and we can't change how it ranks.
+
+**What would change our mind:** a key paper is missing in more than 2 of 10 test cases *because of the search*. Or we pass 500 searches a day. Or we add texts that OpenAlex doesn't have, such as classic books.
+
+*Background: 32, 41*
+
+---
+
+## D2 · A small model writes the search query
+**Choice:** the model turns the visitor's sentence into a keyword query. If that fails, code builds a simpler one from the visitor's words.
+
+**Alternatives**
+- search with the visitor's own words
+- only the query built by code
+- OpenAlex's search by meaning
+
+**Reason (measured):** the visitor's own words found five papers or fewer for 3 of 10 topics. Queries written by hand in the papers' words had fitting papers at the top for 10 of 10, queries built by code for 8 of 10. The search by meaning refused 10 of 12 requests, then answered all 12 eight minutes later, so we can't rely on it without a key.
+
+**Cost:** one more model call: $0.0001 and about a second (estimate). One more part that can fail.
+
+**What would change our mind:** on the test set, the model's queries find no more key papers than the ones built by code. Then the call goes.
+
+*Background: 13*
+
+---
+
+## D3 · OpenAlex's reranker is on
+**Choice:** OpenAlex reorders its 100 best matches by how well they answer the query, and we take the first 25.
+
+**Alternatives**
+- OpenAlex's normal order
+- a reranking model of our own
+
+**Reason:** in our example it moved a study with the opposite result to second place, so the visitor sees both sides.
+
+**Cost:** $0.001, which doubles the price of a search, and a few tenths of a second: median 1.1 s instead of 0.8 s for the same twelve queries, each asked once (measured).
+
+**Careful:** its score can't tell us whether there is *enough* evidence. A claim we made up scored 0.07 with one query and 0.79 with another (measured).
+
+**What would change our mind:** without it, just as many key papers are among the 12 we read.
+
+*Background: 13*
+
+---
+
+## D4 · One model call reads all 12 papers, code computes the label
+**Choice:** one call fills in one form: a stance and a quote for each paper, and the answer sentences. Code counts the checked rows and derives the label.
+
+**Alternatives**
+- one call per paper and one more for the answer: 13 calls
+- a small classification model that only says "supports" or "contradicts"
+- the model writes the label as well
+
+**Reason:** one call is the simplest thing that can work, and it sees all papers together. A label computed by code is the same for the same counts, and we can test it without a model.
+
+**Cost:** if the form is broken, the whole answer is lost. With 12 texts at once, the model may mix up papers. The quote check catches that, because a quote has to be in *that* paper.
+
+**What would change our mind:** fewer than 80 of the 100 SciFact pairs are right, or more than 1 in 20 quotes belong to another paper. Then we use one call per paper, side by side.
+
+*Background: 07, 14*
+
+---
+
+## D5 · Quotes are checked by code, and dropped when they don't match
+**Choice:** a quote must be at least five words long and stand in the abstract word for word. If it doesn't, that row is gone.
+
+**Alternatives**
+- trust the model's citation
+- ask the model to correct the quote
+- let a second model judge it
+
+**Reason:** the comparison is free, takes milliseconds, and no text can talk it into an exception.
+
+**Cost:** a correct finding is lost when the model changes one word. And the check proves that a sentence exists, not that it means what the answer says (DESIGN.md, section 5).
+
+**What would change our mind:** more than 1 in 10 quotes are dropped: then the model gets one more try. Or the hand check finds sentences that don't follow from their quotes: then a second model reads them.
+
+*Background: 14*
+
+---
+
+## D6 · Claude Haiku 5.5 through OpenRouter, for now
+**Choice:** one small model for both steps, called through one function of ours.
+
+**Alternatives** (price per million tokens read / written)
+- GPT-6 Luna: $0.10 / $0.50, the same price
+- DeepSeek V4.1 Flash: $0.02 / $0.10
+- Claude Sonnet 5.6: $2 / $10
+- a free model: 50 requests a day, and no promise that it answers
+
+**Reason:** it belongs to the cheapest class that supports filling in a fixed form. Through OpenRouter, changing the model is one line, and one prepaid account has a hard daily limit.
+
+**This choice rests on price only. We haven't measured its quality yet.**
+
+**Cost:** one more company between us and the model. A small model misreads more papers than a large one.
+
+**What would change our mind:** the test set. Another model reads better for the same money, or as well for less.
+
+*Background: 08*
+
+---
+
+## D7 · No database in the first version
+**Choice:** records of requests go to the log for 30 days. Test cases and test runs are files in the repository.
+
+**Alternatives**
+- PostgreSQL
+- a file database such as SQLite inside the container
+
+**Reason:** nothing in the requirements reads an old answer. A file inside the container disappears whenever Cloud Run stops it.
+
+**Cost:** an answer can't be shared by link. A repeated question is paid for again. The limit per visitor starts from zero when the container restarts.
+
+**What would change our mind:** any of these three starts to hurt, or there is more than one container.
+
+*Background: 04*
+
+---
+
+## D8 · First the papers, then the checked answer
+**Choice:** the page shows the papers as soon as the search is done, and the answer only after the check.
+
+**Alternatives**
+- show the answer word by word while the model writes it
+- show everything at the end
+
+**Reason:** the visitor has something to read after about 4 s (target). A sentence shown too early can't be taken back when its quote turns out to be missing.
+
+**Cost:** the answer appears all at once, after up to 12 s (target).
+
+**What would change our mind:** visitors leave before the answer arrives.
+
+*Background: 06*
+
+---
+
+## D9 · The page on Vercel, the API on Cloud Run
+**Choice:** the page is a set of static files built with Next.js. The API is a container with FastAPI.
+
+**Alternatives**
+- one container that serves both
+- a ready-made interface kit for Python
+
+**Reason:** the container sleeps when nobody visits. That's why it costs nothing, and why the first visit has to wait for it. Static files are there at once, and the page wakes the API while the visitor types.
+
+**Cost:** two places to release to, and the API must allow calls from the page's address.
+
+**What would change our mind:** we measure the wake-up, and it takes less than a second. Then one container is simpler.
+
+*Background: 05, 06*
+
+---
+
+## D10 · Health questions are treated like all others
+**Decided by the owner on 25 December 2026.**
+
+**Choice:** a claim about a treatment gets the same label and the same general warning as any other claim.
+
+**Alternatives**
+- refuse health questions
+- show papers and quotes for them, but no label
+- count only reviews of many studies for them
+
+**Reason:** the least work for a first version with a handful of known users. Our labelled test set, SciFact, is about biology and medicine, so this is also the field we can measure best.
+
+**Cost:** the highest risk in this design. A wrong label about a treatment can hurt someone who believes it.
+
+**What would change our mind:** one wrong label on a health claim in the hand check, or visitors we don't know. Then health topics show papers and quotes without a label.
+
+*Background: 02*
+
+---
+
+## D11 · Copies count once, retracted papers stand apart
+**Choice:** papers with the same title are merged, and the newest one is kept. Retracted papers are shown in a box of their own and never counted.
+
+**Alternatives**
+- count every result
+- leave OpenAlex's default, which hides retracted papers
+
+**Reason (measured):** for "Vitamin C prevents the common cold", four of 25 results were versions of one review. They would have counted four times. And a visitor who has heard of a retracted study should see that it was withdrawn. Hiding it looks as if we had missed it.
+
+**Cost:** two different papers with the same title become one. OpenAlex's mark is missing on some old copies, so we also read the title, which can fail in other languages.
+
+**What would change our mind:** the test cases show wrong merges.
+
+---
+
+## D12 · Forty cases of our own and 100 from SciFact
+**Choice:** our own cases test the whole path. SciFact tests the reading step alone. The search results are saved, so every version gets the same input. They stay in the form OpenAlex sends, a list of words with positions, because OpenAlex doesn't publish abstracts as plain text and this repository is public.
+
+**Alternatives**
+- only our own cases
+- only a public test set
+- a model writes the cases
+- wait for real users
+
+**Reason:** our cases cover what visitors ask, also outside medicine. SciFact has labels by experts, which we can't produce ourselves. With saved results, two versions can be compared, and a run costs about $0.07 (estimate).
+
+**Cost:** someone has to choose and check every one of the 40 cases by hand. Forty cases can't show a difference smaller than about 16 points. Saved results grow old, so one run a week is live.
+
+**What would change our mind:** two versions differ, and we can't tell whether it's luck. Then we need more cases, taken from real failures.
+
+*Background: 13, 26*
+
+---
+
+## D13 · One deadline, and repeats only in our own code
+**Choice:** a request may take 25 s in total. A failed call is repeated once, if there's time left. The automatic repeats inside the libraries are off.
+
+**Alternatives**
+- leave each library's own timeouts and repeats
+- no repeats at all
+
+**Reason:** repeats multiply. If three layers each try three times, one request becomes 27 calls, exactly when the other side is already overloaded. In one place we can count them and stop in time.
+
+**Cost:** we write and test that code ourselves.
+
+**What would change our mind:** nothing so far. The limits themselves change with the measured times.
+
+*Background: 24*

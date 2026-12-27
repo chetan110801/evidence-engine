@@ -20,6 +20,9 @@ htmlcov/
 *.pem
 service-account*.json
 
+# Private notes for AI assistants (personal folder paths): never commit
+CLAUDE.local.md
+
 # Data that is downloaded or rebuilt, not versioned
 data/raw/
 data/cache/

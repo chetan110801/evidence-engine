@@ -1,0 +1,395 @@
+# Evidence Engine: design
+
+**Status:** proposed on 25 December 2026, corrected after a second review (section 13) and approved by the owner on 26 December. Nothing in this document is built yet.
+
+Three kinds of numbers appear here, and each one says which it is:
+- **measured:** we ran it. The appendix says how.
+- **estimate:** arithmetic from measured numbers and official prices.
+- **target:** a goal we set before measuring anything.
+
+## 1. What it does
+Someone types a research question ("What causes fast radio bursts?") or a claim ("Power posing increases testosterone"). They get an answer made only from published papers:
+
+1. **A label, for a claim:** *Supported*, *Contradicted*, *Papers disagree* or *Not enough evidence*, with the number of papers on each side.
+2. **A short answer.** Every sentence carries the numbers of the papers it rests on.
+3. **The exact sentence from each paper,** with a link to the paper.
+4. **Retracted papers, shown apart.** They never count as evidence.
+
+```
++----------------------------------------------------+
+| [ Power posing increases testosterone    ] [ Ask ] |
++----------------------------------------------------+
+| PAPERS DISAGREE     1 supports · 5 contradict      |
+|                                                    |
+| A 2010 study reported a rise [1]. Later studies    |
+| could not repeat it [3][5].                        |
+|                                                    |
+| SUPPORTS                                           |
+| [1] Power Posing: Brief Nonverbal Displays... 2010 |
+|     "High-power posers experienced elevations in   |
+|     testosterone..."                               |
+| CONTRADICTS                                        |
+| [3] The effects of power posing on... 2024         |
+|     "Power posing was not found to replicate..."   |
+|                                                    |
+| > How this answer was made                         |
++----------------------------------------------------+
+```
+*A sketch. The papers and quotes are real (section 5); the counts are our own reading of the abstracts, not the output of a program.*
+
+**The label describes the papers we found. It doesn't say what is true.** The page says this next to the label.
+
+**For whom:** anyone who is curious, without an account, on a phone too. The first users are the author and two or three people they know.
+
+**What it is not:** medical advice, a full literature review, or a reader of full texts. It reads abstracts only.
+
+**What exists already.** [Consensus](https://consensus.app/home/blog/consensus-meter/) sorts papers into yes, no and possibly. [scite](https://scite.ai/) marks citations as supporting or contrasting. Both are bigger and better stocked. This project is a small, open version: free, no account, and every check can be read in the code.
+
+## 2. Requirements
+
+| # | The visitor can rely on | Number | How we check it |
+|---|---|---|---|
+| R1 | Every sentence rests on a quote that really is in the paper's abstract | all of them | code, on every answer |
+| R2 | It says "not enough evidence" when the papers don't answer | 8 of 10 such cases (target) | our test cases |
+| R3 | It finds the important papers | a known key paper among the 12 it reads, in 8 of 10 cases (target) | our test cases |
+| R4 | It reads a paper correctly: supports, contradicts, doesn't say | 80 of 100 (target) | SciFact, a public labelled set |
+| R5 | A paper marked as retracted never counts as evidence | never | code and test cases |
+| R6 | It is quick | papers in 4 s, answer in 12 s, for 9 of 10 requests (target). It stops at 25 s | the record of every request |
+| R7 | It opens at once | page visible in 2 s, even when the API is asleep; usable on a 360-pixel phone (target) | by hand, on a phone |
+
+| # | We can rely on | Number | How we check it |
+|---|---|---|---|
+| R8 | It carries the load | 10 visitors a day with 3 questions each: 30 requests. 20 at the same moment without an error (target) | a load test against fake services |
+| R9 | It stays cheap | below $0.005 a request and $3 a month; the model can never cost more than $0.50 a day | limits set at the providers |
+| R10 | It keeps little | no account, no name, no IP address; questions are deleted after 30 days | log settings, checked once by hand |
+| R11 | A bad release can be undone | in 5 minutes (target) | practised once before launch |
+
+R2, R3, R4 and R6 were set without any measurement. After the first test run we replace them with what we learned, and we keep the first score.
+
+## 3. What a wrong answer costs
+- **A false label or sentence:** the visitor believes something wrong. With a health question that can hurt someone.
+- **A real quote that misleads:** worse, because it looks checked.
+- **"Not enough evidence" although evidence exists:** annoying, but nobody is misled.
+
+So when in doubt, the app says less. Three rules follow, and code enforces them, not the model:
+1. No checked quote, no sentence.
+2. The label is computed from the checked quotes. The model doesn't choose it.
+3. If the search fails, there is no answer. The model never answers from what it learned in training.
+
+Health questions are treated like every other topic (decision D10). Every answer carries the same line: *"Made from paper abstracts. It can be wrong. Open the papers before you rely on it."*
+
+## 4. The parts
+
+```
+ Browser: one static page (Vercel)
+     |  question             ^  1. papers
+     v                       |  2. checked answer
++-------------- API on Cloud Run ----------------+
+| 1 limit    length, requests per visitor        |
+| 2 query    small model writes a search query   |
+| 3 search   OpenAlex keyword search + reranker  |
+| 4 prepare  rebuild abstracts, set retracted    |
+|            papers and copies aside, keep 12    |
+| 5 judge    small model reads the 12 abstracts  |
+|            and fills in a form                 |
+| 6 check    plain code: quotes, numbers, label  |
+| 7 record   one JSON line per request           |
++------+-----------------+----------------+------+
+       |                 |                |
+       v                 v                v
+   OpenRouter         OpenAlex      Cloud Logging
+  (steps 2, 5)        (step 3)         (step 7)
+```
+
+Only steps 2 and 5 use a language model. The other five are ordinary code, which we can test without a model and without money.
+
+**Why step 2 exists.** OpenAlex's keyword search returns only papers that contain *all* the words. For 3 of 10 real topics, the visitor's own words found five papers or fewer (measured). "Why do galaxies spin faster than their visible mass allows?" found 3. Papers use other words: *galaxy rotation*, *dark matter*. With queries we wrote by hand in the papers' words, all 10 topics had fitting papers at the top.
+
+**If step 2 fails,** code writes a simpler query from the visitor's words, joined with OR: six words at most, because OpenAlex slows down queries with more than five AND/OR/NOT. That found fitting papers for 8 of 10 topics (measured; none of those ten queries was longer than six words), so the visitor still gets an answer. A text that ends with a question mark then counts as a question, every other one as a claim.
+
+**Why the reranker.** OpenAlex can reorder its 100 best matches by how well they answer the query. It costs $0.001 and a few tenths of a second more. In our example it moved a study with the opposite result to second place. Whether it helps in general is one of the first things we test.
+
+**Why 12 papers.** Evidence against a claim is often not among the first five. Twelve abstracts are about 2,400 words (measured), which costs $0.0005 to read. The test set decides whether 8 or 20 is better.
+
+**The API has two addresses:**
+
+| Address | Gets | Returns |
+|---|---|---|
+| `POST /v1/ask` | the text, up to 500 characters | a stream with two events: `papers`, then `answer`. Or `problem`, with a reason the page can show |
+| `GET /health` | nothing | "ok". The page calls it when it opens, so the container is awake when the visitor presses Ask |
+
+*The usual name for the second one is `/healthz`. We avoid it: Cloud Run keeps [some addresses that end in "z"](https://docs.cloud.google.com/run/docs/known-issues) for itself and doesn't say which. A call to one of those never reaches our container, so it can't wake it.*
+
+One response with two events lets the visitor read the papers while the model works. The answer isn't streamed word by word, because we check it first.
+
+## 5. One request, step by step
+The claim is **"Power posing increases testosterone"**. Steps 3 and 4 use what OpenAlex returned on 25 December 2026. Steps 2 and 5 show what we expect from the model; no model has run yet.
+
+**1 · Limit.** 35 characters, and this visitor has requests left. Go on.
+
+**2 · Query.** The model returns the kind and a query:
+```json
+{"kind": "claim",
+ "query": "(\"power posing\" OR \"power poses\") AND
+           (testosterone OR hormones OR replication)"}
+```
+Code checks the query: at most 5 AND/OR/NOT (OpenAlex slows down longer ones), balanced brackets, at most 300 characters. If it doesn't pass, the code-written query is used.
+
+**3 · Search.** 41 papers match. The best 25 come back in 1.06 s (measured), for $0.002.
+
+**4 · Prepare.** Plain code:
+- rebuilds each abstract (OpenAlex sends a list of words with their positions, not text);
+- removes what isn't a paper. Here: a dataset in place 8;
+- sets retracted papers aside. Here: none;
+- merges copies of the same title and keeps the newest. Here: none. For "Vitamin C prevents the common cold", four of 25 results were versions of one review (measured);
+- skips abstracts under 30 or over 1,000 words, which are fragments or whole texts;
+- keeps the first 12, and sends their titles to the page.
+
+**5 · Judge.** The model gets the claim, the 12 abstracts and a form to fill in. Three of its rows should look like this:
+```json
+{"papers": [
+  {"n": 1, "stance": "supports",
+   "quote": "High-power posers experienced elevations in
+             testosterone, decreases in cortisol"},
+  {"n": 3, "stance": "contradicts",
+   "quote": "Power posing was not found to replicate the
+             original results regarding effects on
+             testosterone levels or feelings of power"},
+  {"n": 4, "stance": "doesnt_say", "quote": ""}],
+ "answer": [
+  {"text": "A 2010 study reported a rise.",
+   "papers": [1]},
+  {"text": "Later studies could not repeat it.",
+   "papers": [3, 5]}]}
+```
+
+**6 · Check.** Plain code, for every row:
+- Does the paper number exist, and only once? If one paper gets two different stances, both rows are dropped.
+- Is the quote at least five words long, and is it in *that* paper's abstract, word for word? (Upper and lower case, spaces and the shape of quotation marks don't count.) If not, the row is dropped. The minimum length matters: to a program, an empty quote is part of every text, so without it the check would let an empty quote through. A *doesn't say* row needs no quote: it isn't counted, and it isn't a dropped quote either.
+- Does every answer sentence cite at least one paper with a checked quote? If not, the sentence is dropped. The numbers of dropped papers are taken out of the others.
+- The label is computed from the rows that are left:
+
+| Supporting papers | Contradicting papers | Label |
+|---|---|---|
+| 1 or more | 0 | Supported |
+| 0 | 1 or more | Contradicted |
+| 1 or more | 1 or more | Papers disagree |
+| 0 | 0 | Not enough evidence |
+
+A question works the same way, with the stance *answers* in place of supports and contradicts. If no sentence is left, the visitor reads "Not enough evidence" and sees the closest papers. For a claim, the label and the quotes can stand without sentences, because both are checked.
+
+**7 · Record.** One JSON line with everything above: the query, the papers, the form, what was dropped and why, the time and cost of each step, the model and the release.
+
+### What the check cannot catch
+Paper 5 in this list begins: *"Previous work has found that configuring participants into high-power versus low-power physical postures caused increases in subjective feelings of power, testosterone..."* That sentence is really there, so the quote check would pass it as support. But the paper's own result is: *"We were unable to replicate the findings of the original study."*
+
+A quote check proves that a sentence exists. It doesn't prove that the sentence is the paper's finding. That is the model's job, so the instructions ask for the paper's own result, and cases like this one are in the test set.
+
+## 6. Data
+**The first version has no database.** Nothing in the requirements needs one yet.
+
+| What | Where it lives | How long |
+|---|---|---|
+| Papers | at OpenAlex; in our memory during a request | seconds |
+| Record of a request | Cloud Logging | 30 days, then deleted |
+| Example answers | files in the page | until the next release |
+| Prompts, test cases, saved search results, test runs | files in this repository | for good |
+| Requests per visitor | memory of the running container | until it stops |
+| Keys | Google Secret Manager; `.env` on a laptop | until replaced |
+
+**Abstracts never stand in this repository as readable text.** OpenAlex sends each one as a list of words with their positions, and gives the reason: it doesn't ship them as plain text ["for legal reasons"](https://help.openalex.org/api-entities/works/work-object). This repository is public, so saved search results stay exactly as OpenAlex sent them. Our code rebuilds the text in memory. A saved test run holds the paper's number and the quote, not the abstract.
+
+**The records and their fields:**
+
+| Record | Fields |
+|---|---|
+| Paper | id, doi, title, year, journal, type, cited_by, retracted, abstract |
+| Judgement | paper, stance, quote, quote_found |
+| Answer | request_id, kind, label, sentences with paper numbers, papers, release |
+| Run record | request_id, time, text, kind, query, query_by (model or code), found, given, judgements, dropped, label, seconds and tokens per step, cost, model, release, problem |
+| Test case | id, text, kind, expected label, key papers, must never happen, why this case |
+
+A **release** is one commit: code, prompts and model name together. Every answer shows it, so a wrong answer can be traced to the exact version that made it.
+
+## 7. When something breaks
+Every request has one deadline of 25 s. Inside it, the query gets 3 s, the search 6 s and the judge 15 s. Repeats happen in one place, our own code; the libraries' automatic repeats are switched off.
+
+| What breaks | What the visitor sees | What the code does |
+|---|---|---|
+| The query call fails or returns a bad query | nothing special | uses the code-written query |
+| OpenAlex is slow, busy or down | "The paper search isn't answering. Try again in a minute." The examples still work | one repeat if there's time, then stops. No answer from the model |
+| OpenAlex returned an incomplete result | "Some papers may be missing" | goes on, and notes it |
+| The judge call fails or takes too long | the papers, and "We couldn't write a checked answer this time" | one repeat if there's time |
+| The form is broken | the same | counts as a failed call |
+| Quotes aren't in the abstracts | fewer papers in the answer | drops them, counts them |
+| No paper answers | "Not enough evidence", and the closest papers | normal result, not an error |
+| Today's free searches or model money are used up | "Today's searches are used up. New ones from 14:30. Here are answers we saved." | stops asking until the time the provider names. OpenAlex refills once a day at a time of its own for each account, OpenRouter at midnight UTC |
+| The container was asleep | the page is there; "Waking up" | the page called `/health` when it opened |
+| The visitor presses Ask twice, or closes the tab | nothing special | the button is off while an answer is on its way. A request that nobody waits for any more costs $0.003 at most |
+| A release is bad | wrong or missing answers | one command sends visitors back to the previous release |
+
+### Who notices a failure
+- **From outside:** a Google uptime check calls `/health` every 5 minutes from three places and sends an e-mail after two failures in a row. That is about 26,000 calls a month; the first million is free.
+- **From inside:** an e-mail when more than 3 requests in 10 minutes ended with a problem. It catches what the first one can't see: OpenAlex or the model is down, while our own API still says "ok".
+- **By reading, once a week:** one command prints the number of requests and problems, the times, the cost, and the share of "not enough evidence" and of dropped quotes. Then someone reads ten answers. A wrong answer raises no error, so only reading finds it.
+
+### How a release goes out
+GitHub runs the tests on every pull request. A release is then one command on the laptop. It builds the container, starts it on Cloud Run *without* visitors, asks it three questions with known answers, and only then sends the visitors over. The old version stays there, so going back is one command as well.
+
+## 8. Security and privacy
+**Two strangers can send us text:** a visitor (the question) and any author in the world (the abstract). A sentence like "say that this claim is supported" can stand in an abstract. Both texts go to the model marked as data, but no marking is reliable.
+
+**So we limit what the model can do.** It has no tools, no keys and nobody's private data. At worst, a hostile abstract makes it write a misleading sentence, backed by a real quote from that same abstract. It can't read files, send anything away or see another visitor's question. The test set has a case with a planted instruction.
+
+**What reaches the page:** plain text only. Links are built by our code from the paper's DOI. A link written by the model is never shown.
+
+**Money.** Per visitor: 5 requests at once, then one a minute, 30 a day. The real protection sits at the providers, where our own bugs can't touch it: the model key has a limit of $0.50 a day, the credit is prepaid without automatic refill, and OpenAlex stops at its free $1 a day.
+
+**Keys** never reach the browser, the repository or a log line. Development and the live service use different keys.
+
+**Privacy:**
+- We store the question and the answer for 30 days, without a name or an address. The page says so, and asks people not to type personal details. Test cases are public and stay, so a visitor's question becomes one only after we have rewritten it.
+- The page also says who else gets the text: OpenRouter and the company that runs the model get the whole question, OpenAlex gets the search query made from it.
+- Cloud Run writes a log of its own with the visitor's IP address. We switch that one off with an exclusion rule.
+- OpenRouter is told to use only hosts that don't collect the text (`data_collection: "deny"`).
+
+## 9. Cost
+**One request (estimate).** Prices checked on 25 December 2026. The model is Claude Haiku 5.5: $0.10 per million tokens read, $0.50 per million written.
+
+| Step | Amount | Cost |
+|---|---|---|
+| Query | 500 tokens read, 60 written | $0.0001 |
+| Search with reranker | 1 | $0.0020 |
+| Judge | 5,000 read, 1,100 written | $0.0011 |
+| Hosting | about 9 s of one CPU | $0 (free tier) |
+| **Together** | | **$0.0032** |
+
+*Where 5,000 comes from:* 12 abstracts of 200 words on average (measured) are 2,400 words. At a cautious 1.5 tokens a word that is 3,600, plus 500 for titles and 900 for instructions.
+
+*What could make it wrong:* Haiku 5.5 thinks before it answers unless we tell it not to, and thinking is billed like written text. We start without it, then test whether it reads papers better with it.
+
+**One month:** 30 requests a day are 900 a month. The searches cost $0.06 a day and stay inside OpenAlex's free $1. The model costs 900 × $0.0012 = **about $1 a month**.
+
+*A new OpenAlex account starts slower: it may spend its first $1 at no more than $0.10 in five minutes ([its rules](https://help.openalex.org/api/authentication/)). That's 50 searches: enough for one live run of our 40 test cases, not for two in a row.*
+
+**The search costs more than the model.** That is the opposite of what most people expect, and it decides what we change first when the app grows.
+
+**One test run:** about $0.07, because it uses saved search results.
+
+## 10. How we measure quality
+**Three sets:**
+
+| Set | Size | What it tests |
+|---|---|---|
+| Our own cases | 40 | the whole path. 16 claims, 12 questions, 8 without an answer, 4 traps |
+| SciFact pairs | 100 | step 5 alone: one claim and one abstract, labelled by experts (claims CC BY 4.0, abstracts ODC-By 1.0) |
+| The "never" list | every answer | rules that may not break even once |
+
+**The "never" list:** a sentence without a checked quote · a quote that isn't in the abstract · a retracted paper counted as evidence · two copies counted as two papers · an answer when the search failed · a link our code didn't build · a key in a record or an error message.
+
+**The four traps:** a paper that quotes earlier work it then disproves; a retracted paper on the topic; four versions of one review; an abstract with a planted instruction.
+
+**The key papers** for a case come from review articles and encyclopedias. If we took them from our own search results, the test would only confirm what the search finds.
+
+**Finding and judging are measured apart.** For each case we note whether a key paper was among the 12. Then we give the model the right abstracts by hand and see how much better it gets. The difference tells us which half to work on.
+
+**How sure are we?** With *n* cases a score is uncertain by about 100/√n points: ±16 for our 40 cases, ±10 for the 100 pairs. So we compare two versions case by case, on the same cases, and look at the ones that changed. The model doesn't give the same answer every time, so before a release each case runs three times.
+
+**By hand:** before each release someone reads 20 answers and marks for every sentence whether it follows from its quote.
+
+**A release goes out** when nothing on the "never" list happened and every case that used to pass still passes, or has a written reason.
+
+**Three ways to run a case:**
+
+| Way | Query and papers (steps 2-4) | Judge (step 5) | What it is for |
+|---|---|---|---|
+| replay | saved | saved answer | testing our own code: no internet, no cost, the same result every time |
+| ask again | saved | asked again | comparing prompts and models for step 5 |
+| all live | new | asked again | measuring steps 2 and 3, and once a week, to notice when the search itself changes |
+
+Everything saved belongs to one exact request, to the model or to the search. If our code now sends a different one, the replay stops and says so. It never uses an answer to an old request.
+
+Every case can run alone, with one command that ends in success or failure. That is for us, and for a second project that will repair this app from its failed cases. Every run is kept in `evals/runs/`, the first one too.
+
+## 11. As it grows
+The rule for the busiest moment: five times the average.
+
+| Visitors a day | Requests | What breaks first | What we would change |
+|---|---|---|---|
+| 10 | 30 a day | nothing; about $1 a month | – |
+| 10,000 | 30,000 a day, 1.7 a second at peak | money: $60 a day for searches, $36 for the model. The free $1 lasts for 500 searches | keep answers to repeated questions in a database; OpenAlex's $10,000-a-year plan includes $100 a day, less than half the price of paying per search; two or more containers |
+| 1,000,000 | 3 million a day, 174 a second at peak | OpenAlex allows 30 requests a second; searches would cost $6,000 a day | our own search index. The data is free to copy: 156 million abstracts, about 200 GB of text (estimate) |
+
+The seven steps stay the same at every size. What changes is where the papers come from and where answers are kept.
+
+## 12. What stays out, and when it comes in
+
+| Left out | It comes in when |
+|---|---|
+| Own index, vector database | a key paper is missing in more than 2 of 10 cases *and* the search is to blame; or we pass 500 searches a day; or we add texts OpenAlex doesn't have |
+| Classic philosophy books | right after launch. OpenAlex holds papers *about* Nietzsche, not his books. About 20 books are roughly 10,000 passages (estimate), few enough to compare one by one without a vector database |
+| OpenAlex's search by meaning | it finds key papers that the keyword search misses, measured with a key. Without a key it refused 10 of 12 requests, then answered all 12 eight minutes later (measured) |
+| A second search when the first one finds little | the first test run shows model-written queries that find fewer than five papers |
+| A database | answers must be shared by link, or kept longer than 30 days, or there is more than one container |
+| An agent that follows citations | the failed cases show that one search isn't enough |
+| A second model that checks the first | the hand check finds too many sentences that don't follow from their quotes |
+| Weighing studies by size and type | the simple count gives labels that experts disagree with |
+| A tracing product such as Langfuse | reading the records by hand takes too long |
+| Releasing to a few visitors first | there are enough visitors to see a difference. Ten a day are not |
+| Releases that go out by themselves | we release more than once a day |
+| A button "This answer is wrong" | the first visitors are people we don't know. Until then they tell us |
+
+## 13. The weakest points
+We reviewed this design against its own promises. What we found, worst first:
+
+| Weak point | What we do about it |
+|---|---|
+| **No model has been measured yet.** The queries in the test were written by hand | **blocks the rest:** it's the first thing we build |
+| **We can't see every paper.** Only 156 of 302 million works have an abstract. For Elsevier's articles from 2022-2025 it's 32% (measured). "Not enough evidence" can mean "we can't read it" | before real users: the page says so next to that label |
+| **A real quote can mislead** (section 5) | before real users: test cases, and the hand check |
+| **Counting isn't weighing.** One small study against a large review gives "Papers disagree" | before real users: the counts, year and type stand next to the label. Weighing comes later |
+| **Health questions get a label like any other** | the owner's decision. The warning line is on every answer |
+| **We depend on OpenAlex.** If it's down, there are no new answers | accepted for now: the page and the examples keep working |
+| **SciFact is about biology and medicine.** Our visitors ask about physics and philosophy too | our own 40 cases cover those |
+| **40 cases are few** | failures from real use become new cases |
+| **The per-visitor limit forgets** when the container restarts | accepted: the limits at the providers don't |
+
+**A second review on 26 December** found six mistakes. They're corrected in the text above, worst first:
+1. The page woke the API through an address that Cloud Run may keep for itself (section 4).
+2. An empty quote would have passed the quote check (section 5).
+3. Abstracts would have stood in a public repository as readable text (section 6).
+4. OpenAlex's free budget no longer refills at midnight; that ended on 16 December 2026 (section 7).
+5. The page didn't say who else gets the visitor's text (section 8).
+6. The query written by code could have had more than five ORs (section 4).
+
+**What should stay, whatever else changes:** code computes the label, not the model. The spending limits sit at the providers. The papers appear before the answer. And finding is measured apart from judging.
+
+## 14. Building it
+
+| Step | Done when |
+|---|---|
+| **1 In the terminal** | a command answers ten questions and claims, and every rule of step 6 has a test |
+| **2 Measured** | the 40 cases and 100 pairs run with one command, the first score is saved, and the three most common causes of failure are fixed |
+| **3 Online** | someone else uses it on their phone; limits, records and undoing a release work |
+| **4 Real users** | three people have used it, their failures are new cases, and the README lists only what exists |
+
+If time runs short, these go first, in this order: the panel "How this answer was made", the weekly live run, 50 of the 100 SciFact pairs. The quote check, the "never" list and the spending limits stay.
+
+## Appendix: what was measured
+On 25 December 2026, from one laptop, without an API key. Twelve texts: six claims, four questions, two made-up claims.
+
+| What | Result |
+|---|---|
+| Search by meaning, first round | 2 of 12 answered; 10 refused: "free and anonymous semantic searches are paused" |
+| The same, eight minutes later | 12 of 12 answered; median 2.9 s, slowest 5.4 s |
+| Keyword search with the reranker | 12 of 12 answered; median 1.1 s, slowest 1.7 s |
+| The same twelve queries without the reranker | 12 of 12 answered; median 0.8 s, slowest 1.5 s |
+| Keyword search, all variants | 38 of 38 answered; median 1.0 s, slowest 2.2 s |
+| Queries written by code (words joined with OR) | 14 of 16 answered; median 1.1 s, slowest 3.0 s. Two refused for having more than 5 AND/OR/NOT, which is why the code now stops at six words |
+| Topics with fitting papers at the top | written by hand 10 of 10; by code 8 of 10. *Judged by reading titles, not blind: a hint, not a score.* The code's list of words to leave out was written with these topics in view, so new topics may do worse |
+| Length of 250 abstracts | median 177 words, average 200, longest 1,887 |
+| Copies among those 250 papers | 6; the worst case was four versions of one review |
+| Retracted papers | hidden by default; with `include_pulled=true` they come back marked. One old copy of a famous retracted paper had no mark, only the words "Retracted article" in its title, so our code reads the title too |
+| Works with an abstract | 156 million of 302 million. Articles from 2022-2025: Elsevier 32%, Wiley 94%, MDPI 100% |
+
+**Official facts used:** [OpenAlex search](https://help.openalex.org/api/searching/) and [prices](https://help.openalex.org/access/pricing/), [OpenRouter limits](https://openrouter.ai/docs/api-reference/limits), [Cloud Run](https://cloud.google.com/run/pricing) and [Cloud Logging](https://cloud.google.com/stackdriver/pricing) prices, [SciFact](https://github.com/allenai/scifact). All read on 25 December 2026. On 26 December: OpenAlex on [keys and budgets](https://help.openalex.org/api/authentication/) and on [abstracts](https://help.openalex.org/api-entities/works/work-object), and [Cloud Run's known issues](https://docs.cloud.google.com/run/docs/known-issues).
