@@ -1,0 +1,30 @@
+# Dependabot opens a pull request when something we pin has a newer release. Each one goes
+# through CI and review like any other PR.
+version: 2
+updates:
+  - package-ecosystem: uv # pyproject.toml + uv.lock
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7 # wait a week after a release: broken or malicious ones are usually caught by then
+    groups:
+      python-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pre-commit # hook versions in .pre-commit-config.yaml
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: github-actions # the commit SHAs pinned in .github/workflows
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

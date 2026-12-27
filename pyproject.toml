@@ -1,0 +1,70 @@
+[project]
+name = "evidence-engine"
+version = "0.1.0"
+description = "Answers a research question or checks a claim from paper abstracts, with quotes that code has checked."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Chetan J", email = "118795432+chetan110801@users.noreply.github.com" }
+]
+# One Python version on the laptop, in CI and in the container. Moving up is a decision.
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "pydantic-settings>=2.16.4",
+]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
+]
+
+# ---------------------------------------------------------------- ruff (lint + format)
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle: style errors and warnings
+    "F",        # pyflakes: unused imports, undefined names
+    "I",        # isort: import order
+    "B",        # bugbear: likely bugs
+    "UP",       # pyupgrade: modern syntax for Python 3.14
+    "SIM",      # simplifications
+    "C4",       # comprehensions
+    "RUF",      # ruff's own rules
+    "S",        # bandit: security problems
+    "PT",       # pytest style
+    "N",        # naming
+    "DTZ",      # no naive datetimes (timestamps must carry a time zone)
+    "T20",      # no print() in the package: use logging
+    "LOG", "G", # logging mistakes
+    "ASYNC",    # async pitfalls
+    "ANN",      # every function annotated
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use assert, fake passwords, and needn't annotate every test function.
+"tests/**" = ["S101", "S105", "S106", "ANN"]
+
+# ---------------------------------------------------------------- ty (types)
+[tool.ty.src]
+include = ["src", "tests"]
+
+[tool.ty.terminal]
+error-on-warning = true
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest]
+minversion = "9.0"
+testpaths = ["tests"]
+addopts = ["-ra"]
+strict = true
+filterwarnings = ["error"]
