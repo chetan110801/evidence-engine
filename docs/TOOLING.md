@@ -43,3 +43,7 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **SciFact's runs lie in numbered folders like all the others**, so the same program compares them.
 - **The load test asks the system for a free port.** With a fixed one, two runs at the same time got in each other's way.
 - **`repair.toml` names a list of test results** (`results`, in the JUnit format that pytest writes by itself), so that a repair tool can compare the tests by name.
+
+## 27 December 2026 · the page in a real browser
+- **Playwright opens the built page in Chromium** (`web/test_page.py`), with the real API and saved answers behind it. Not a simulated page (jsdom): that knows neither the network nor the width of a phone. Not by hand: nobody repeats that after every change.
+- **A dependency group of its own** (`browser`): the browser and its driver take about 460 MB, and neither a plain `pytest` nor the box of a repair agent needs them.

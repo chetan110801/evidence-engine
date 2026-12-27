@@ -79,25 +79,27 @@ jobs:
   page:
     name: page
     runs-on: ubuntu-24.04
-    container: node:24-slim # the same image as on the laptop
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: web
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Install the locked packages
-        run: npm ci --no-fund
+      - name: Tests, type check and build (the same image as on the laptop)
+        run: |
+          docker run --rm -v "$PWD/web:/web" -w /web node:24-slim \
+            sh -c "npm ci --no-fund && npm test && npm run build"
 
-      - name: Tests
-        run: npm test
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
 
-      - name: Type check and build
-        run: npm run build
+      - name: Open the built page in a real browser, with saved answers behind it
+        run: |
+          uv run --locked --group browser playwright install --only-shell chromium
+          uv run --locked --group browser pytest web
 
   container:
     name: container

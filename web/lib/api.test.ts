@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { ask, read, type Event } from "./api.ts";
-import { problemText } from "./texts.ts";
+import { countsText, problemText } from "./texts.ts";
 
 const STREAM =
   'event: papers\ndata: {"kind": "claim", "papers": []}\n\n' +
@@ -42,6 +42,11 @@ test("a stream that ends too early and a dead network are problems, not silence"
 
   fetch.mock.mockImplementation(async () => Promise.reject(new TypeError("no network")));
   assert.deepEqual((await all(ask("x"))).at(-1)?.data, { reason: "offline", until: null });
+});
+
+test("one paper supports, five contradict", () => {
+  assert.equal(countsText(1, 5), "1 supports · 5 contradict");
+  assert.equal(countsText(0, 1), "0 support · 1 contradicts");
 });
 
 test("every problem has a text, also one that the page doesn't know yet", () => {

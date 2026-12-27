@@ -1,5 +1,5 @@
 import type { Answer, Papers, Stance } from "../lib/api.ts";
-import { ANY_LABEL, LABELS, WARNING } from "../lib/texts.ts";
+import { ANY_LABEL, countsText, LABELS, WARNING } from "../lib/texts.ts";
 import { PaperLine, PaperList } from "./PaperList.tsx";
 
 const SIDES: [Stance, string][] = [
@@ -17,11 +17,7 @@ export function AnswerView({ papers, answer }: { papers: Papers; answer: Answer 
       {answer.label && (
         <div className="label">
           <strong>{answer.label}</strong>
-          {papers.kind === "claim" && (
-            <span>
-              {answer.supports} supports · {answer.contradicts} contradicts
-            </span>
-          )}
+          {papers.kind === "claim" && <span>{countsText(answer.supports, answer.contradicts)}</span>}
           <p className="note">{LABELS[answer.label] ?? ANY_LABEL}</p>
         </div>
       )}
