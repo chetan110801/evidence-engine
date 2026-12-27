@@ -2,7 +2,7 @@
 
 Type a research question or a claim. Get a short answer made only from the abstracts of published papers, with the exact sentence from each paper it rests on.
 
-**Status: the base code.** The whole path runs with saved answers and has tests. No language model has been measured yet, and nothing is online. Read [the design](docs/DESIGN.md) and [the decisions behind it](docs/DECISIONS.md).
+**Status: the base code.** The whole path runs and has tests, and it has answered ten real questions. How good the answers are hasn't been measured yet, and nothing is online. Read [the design](docs/DESIGN.md) and [the decisions behind it](docs/DECISIONS.md).
 
 ## The idea
 A language model writes convincing sentences whether or not a source supports them. So here the model never has the last word:

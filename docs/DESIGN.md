@@ -1,6 +1,6 @@
 # Evidence Engine: design
 
-**Status:** approved by the owner on 26 December 2026, after a second review. The code was reviewed against it on 27 December (both reviews: section 13). The base code exists: every part has its file and its tests. No language model has answered yet, so there is no number for its quality either. Section 14 says what is done.
+**Status:** approved by the owner on 26 December 2026, after a second review. The code was reviewed against it on 27 December (both reviews: section 13). The base code exists: every part has its file and its tests. A language model answered ten real questions on 27 December, so time and cost are measured. Its quality isn't. Section 14 says what is done.
 
 Three kinds of numbers appear here, and each one says which it is:
 - **measured:** we ran it. The appendix says how.
@@ -123,7 +123,7 @@ Only steps 2 and 5 use a language model. The other five are ordinary code, which
 One response with two events lets the visitor read the papers while the model works. The answer isn't streamed word by word, because we check it first.
 
 ## 5. One request, step by step
-The claim is **"Power posing increases testosterone"**. Steps 3 and 4 use what OpenAlex returned on 25 December 2026. Steps 2 and 5 show what we expect from the model; no model has run yet.
+The claim is **"Power posing increases testosterone"**. Steps 3 and 4 use what OpenAlex returned on 25 December 2026. Steps 2 and 5 show what we expected from the model, before any had run. The first real answer, two days later, had the same label: 1 paper supports, 4 contradict.
 
 **1 · Limit.** 35 characters, and this visitor has requests left. Go on.
 
@@ -133,7 +133,7 @@ The claim is **"Power posing increases testosterone"**. Steps 3 and 4 use what O
  "query": "(\"power posing\" OR \"power poses\") AND
            (testosterone OR hormones OR replication)"}
 ```
-Code checks the query: at most 5 AND/OR/NOT (OpenAlex slows down longer ones), balanced brackets, at most 300 characters. If it doesn't pass, the code-written query is used.
+Code checks the query: at most 5 AND/OR/NOT (OpenAlex slows down longer ones), balanced brackets, at most 300 characters. The prompt says so, but a model counts badly: 2 of the first 10 real queries had 6 and 8. So code first cuts a long one, always the last synonym of the longest group. If the query still doesn't pass, the code-written one is used.
 
 **3 · Search.** 41 papers match. The best 25 come back in 1.06 s (measured), for $0.002.
 
@@ -258,19 +258,19 @@ GitHub runs the tests on every pull request. A release is then one command on th
 - OpenRouter is told to use only hosts that don't collect the text (`data_collection: "deny"`).
 
 ## 9. Cost
-**One request (estimate).** Prices checked on 25 December 2026. The model is Claude Haiku 5.5: $0.10 per million tokens read, $0.50 per million written.
+**One request,** the average of the first ten real ones (measured on 27 December 2026). The model is Claude Haiku 5.5: $0.10 per million tokens read, $0.50 per million written.
 
 | Step | Amount | Cost |
 |---|---|---|
-| Query | 500 tokens read, 60 written | $0.0001 |
+| Query | 600 tokens read, 60 written | $0.0001 |
 | Search with reranker | 1 | $0.0020 |
-| Judge | 5,000 read, 1,100 written | $0.0011 |
+| Judge | 7,000 read, 780 written | $0.0011 |
 | Hosting | about 9 s of one CPU | $0 (free tier) |
 | **Together** | | **$0.0032** |
 
-*Where 5,000 comes from:* 12 abstracts of 200 words on average (measured) are 2,400 words. At a cautious 1.5 tokens a word that is 3,600, plus 500 for titles and 900 for instructions.
+*What we had estimated:* 5,000 read and 1,100 written, so $0.0032 as well. Both amounts were wrong, and the two mistakes cancelled each other out.
 
-*What could make it wrong:* Haiku 5.5 thinks before it answers unless we tell it not to, and thinking is billed like written text. We start without it, then test whether it reads papers better with it.
+*What could change it:* Haiku 5.5 thinks before it answers unless we tell it not to, and thinking is billed like written text. We start without it, then test whether it reads papers better with it.
 
 **One month:** 30 requests a day are 900 a month. The searches cost $0.06 a day and stay inside OpenAlex's free $1. The model costs 900 × $0.0012 = **about $1 a month**.
 
@@ -295,7 +295,7 @@ Every setting below makes something better and something else worse. The last co
 | Keeping old answers | none | repeated questions at once and for free | a database, and answers that grow old | the share of repeated questions |
 | Containers | one | more visitors at once | the limit per visitor needs a shared memory | the load test |
 
-**Where the time goes:** nearly all of it is waiting for others. The model writes about 1,100 tokens, and that takes longer than everything else together. So the way to a faster answer is a shorter form, not faster code of ours. And because our server mostly waits, one container can serve many visitors at once: 100 at the same moment made the slowest answers 0.3 s slower (measured with fake services).
+**Where the time goes:** nearly all of it is waiting for others. The judge took 4.3 of 7.5 s (median of the first ten real requests), because it writes about 780 tokens, one after the other. So the way to a faster answer is a shorter form, not faster code of ours. And because our server mostly waits, one container can serve many visitors at once: 100 at the same moment made the slowest answers 0.3 s slower (measured with fake services).
 
 ## 10. How we measure quality
 **Three kinds of judge.** Each question goes to the cheapest one that can answer it reliably:
@@ -379,7 +379,7 @@ We reviewed this design against its own promises. What we found, worst first:
 
 | Weak point | What we do about it |
 |---|---|
-| **No model has been measured yet.** The queries were written by hand, and so are the model replies in the first six cases. They test our code, not the model | **blocks the rest:** the first live run replaces them |
+| **No model has been measured yet.** Ten real questions gave times, costs and one mistake of ours (step 2), but no score. The model replies in the first six cases are still written by hand: they test our code, not the model | **blocks the rest:** the first live run of the cases replaces them |
 | **We can't see every paper.** Only 156 of 302 million works have an abstract. For Elsevier's articles from 2022-2025 it's 32% (measured). "Not enough evidence" can mean "we can't read it" | before real users: the page says so next to that label |
 | **A real quote can mislead** (section 5) | code refuses a quote whose denial was left out in front, and the page shows the whole sentence. The rest, before real users: test cases, and the hand check |
 | **Counting isn't weighing.** One small study against a large review gives "Papers disagree" | before real users: the counts, year and type stand next to the label. Weighing comes later |
@@ -457,5 +457,17 @@ On 27 December 2026, the review of the code. No model was asked. SciFact's 5,183
 | Finding the end of a sentence | 96.5% of the data set's ends are found; 0.5% of what the rule finds isn't one there |
 | Titles that start with "retracted" or "withdrawn" | of 125 from OpenAlex, our first rule called 22 retracted, 5 of them wrongly. Now it's 17, all rightly by our own reading |
 | Safeguards removed one at a time in a copy | 9 of 40 were missed by all tests. Now it's none of 59 |
+
+On 27 December 2026, the first ten real requests: six claims and four questions, three at a time, from a laptop, with Claude Haiku 5.5. This shows time and cost. Whether the answers are right wasn't measured.
+
+| What | Result |
+|---|---|
+| Papers on the page after | 2.6 to 4.2 s, median 3.2 s. 8 of 10 within our 4 s; the target is 9 |
+| Checked answer after | 6.8 to 8.8 s, median 7.5 s |
+| Time of each step (median) | query 1.8 s, search 1.6 s, judge 4.3 s; our own code a few thousandths |
+| Cost | $0.0118 for the model in all ten, $0.0200 for the searches (OpenAlex's free budget) |
+| Quotes that weren't in the abstract | none of 68 |
+| Queries of the model that we threw away | 2 of 10, for 6 and 8 AND/OR/NOT instead of 5 |
+| The same question with the shortened query | "Does free will exist?": 12 of 12 papers are about free will. With the code-written query it was 8 of 12. *Judged by reading titles* |
 
 **Official facts used:** [OpenAlex search](https://help.openalex.org/api/searching/) and [prices](https://help.openalex.org/access/pricing/), [OpenRouter limits](https://openrouter.ai/docs/api-reference/limits), [Cloud Run](https://cloud.google.com/run/pricing) and [Cloud Logging](https://cloud.google.com/stackdriver/pricing) prices, [SciFact](https://github.com/allenai/scifact). All read on 25 December 2026. On 26 December: OpenAlex on [keys and budgets](https://help.openalex.org/api/authentication/) and on [abstracts](https://help.openalex.org/api-entities/works/work-object), and [Cloud Run's known issues](https://docs.cloud.google.com/run/docs/known-issues).
