@@ -1,5 +1,7 @@
 """Settings: defaults, environment variables, validation, and errors that don't print values."""
 
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
@@ -67,3 +69,13 @@ def test_settings_are_read_once_and_cannot_be_changed() -> None:
     with pytest.raises(ValidationError):
         # ty rejects this (the model is frozen); the test checks that runtime rejects it too.
         first.app_env = "prod"  # ty: ignore[invalid-assignment]
+
+
+def test_a_test_never_sees_the_developers_own_env_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its values would change results, and its keys cost money (conftest.py)."""
+    (tmp_path / ".env").write_text("LOG_FORMAT=console\nOPENROUTER_API_KEY=a-real-key\n")
+    monkeypatch.chdir(tmp_path)
+    assert get_settings().log_format == "json"
+    assert get_settings().openrouter_api_key is None
