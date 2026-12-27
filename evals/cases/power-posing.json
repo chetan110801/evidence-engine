@@ -1,0 +1,13 @@
+{
+  "id": "power-posing",
+  "text": "Power posing increases testosterone",
+  "kind": "claim",
+  "why": "A famous study from 2010 and later ones that couldn't repeat it. Papers 6 and 10 begin with what earlier work found: that isn't their own result.",
+  "expected": {
+    "label": "Papers disagree"
+  },
+  "key_papers": [
+    "https://doi.org/10.1177/0956797610383437",
+    "https://doi.org/10.1177/0956797614553946"
+  ]
+}

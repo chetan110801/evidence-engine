@@ -25,13 +25,15 @@ CLAUDE.local.md
 
 # Data that is downloaded or rebuilt, not versioned
 data/raw/
-data/cache/
-*.dump
 
-# Terraform state can hold secrets
-.terraform/
-*.tfstate
-*.tfstate.*
+# Results of the evals: runs that asked a model are kept, replays aren't
+evals/runs/replay/
+
+# The page
+node_modules/
+.next/
+web/out/
+next-env.d.ts
 
 # Editors and OS
 .idea/

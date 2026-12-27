@@ -28,3 +28,20 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+
+  - package-ecosystem: npm # the page
+    directory: /web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      page-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker # the base images in Dockerfile and Dockerfile.repair
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

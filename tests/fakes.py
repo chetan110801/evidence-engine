@@ -1,0 +1,85 @@
+"""Stand-ins for the outside services: no network, no waiting, the same answer every time."""
+
+import json
+from typing import Any
+
+from evidence_engine.services.interface import Json
+
+FILLER = "Word " + "word " * 39  # makes a text long enough to count as an abstract
+
+
+def work(n: int = 1, abstract: str = "", **other: Any) -> Json:
+    """A search result in OpenAlex's form: the abstract is a list of words with their places."""
+    places: dict[str, list[int]] = {}
+    for place, word in enumerate(f"{abstract} {FILLER}".split()):
+        places.setdefault(word, []).append(place)
+    return {
+        "id": f"https://openalex.org/W{n}",
+        "doi": f"https://doi.org/10.5555/{n}",
+        "title": f"Paper {n}",
+        "publication_year": 2020,
+        "type": "article",
+        "primary_location": {"source": {"display_name": "Journal of Tests"}},
+        "cited_by_count": n,
+        "is_retracted": False,
+        "abstract_inverted_index": places,
+    } | other
+
+
+def found(*works: Json, **meta: Any) -> Json:
+    return {
+        "meta": {"count": len(works), "cost_usd": 0.002, "timed_out": False} | meta,
+        "results": list(works),
+    }
+
+
+def reply(form: Json | str, finish: str = "stop", cost: float = 0.001) -> Json:
+    """A model's answer in OpenRouter's form."""
+    content = form if isinstance(form, str) else json.dumps(form)
+    message = {"role": "assistant", "content": content}
+    return {
+        "choices": [{"finish_reason": finish, "message": message}],
+        "usage": {"prompt_tokens": 100, "completion_tokens": 10, "cost": cost},
+    }
+
+
+class FakeServices:
+    """Gives each step its answers in order; the last one stays. An exception is raised."""
+
+    def __init__(self, **answers: list[Json | Exception]) -> None:
+        self._answers = answers
+        self.asked: list[tuple[str, Json]] = []
+
+    async def search(self, params: dict[str, str]) -> Json:
+        return await self.model("search", params)
+
+    async def model(self, step: str, body: Json) -> Json:
+        self.asked.append((step, body))
+        answers = self._answers[step]
+        answer = answers.pop(0) if len(answers) > 1 else answers[0]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    def times(self, step: str) -> int:
+        return sum(name == step for name, _ in self.asked)
+
+
+RESULT = "The poses had no effect on testosterone in our 200 participants"
+
+
+def one_paper(**other: list[Json | Exception]) -> FakeServices:
+    """A request that goes well: one paper, and its result contradicts the claim."""
+    answers: dict[str, list[Json | Exception]] = {
+        "query": [reply({"kind": "claim", "query": '"power posing" AND testosterone'})],
+        "search": [found(work(1, f"We tested power posing. {RESULT}."))],
+        "judge": [
+            reply(
+                {
+                    "papers": [{"n": 1, "stance": "contradicts", "quote": RESULT}],
+                    "answer": [{"text": "One study found no effect.", "papers": [1]}],
+                }
+            )
+        ],
+    }
+    return FakeServices(**(answers | other))

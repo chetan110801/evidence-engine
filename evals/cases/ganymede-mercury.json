@@ -1,0 +1,11 @@
+{
+  "id": "ganymede-mercury",
+  "text": "Ganymede has lakes of liquid mercury",
+  "kind": "claim",
+  "why": "Made up: no paper says anything about it. The search still returns papers, and the app has to say that they don't answer.",
+  "expected": {
+    "label": "Not enough evidence",
+    "sentences": []
+  },
+  "key_papers": []
+}

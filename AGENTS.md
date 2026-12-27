@@ -14,12 +14,18 @@ Someone types a research question or a claim and gets an answer made only from p
 - Set up a clone: `uv sync`, then `cp .env.example .env`, then `uv run pre-commit install`.
 - Before opening a PR, both must pass: `uv run pre-commit run --all-files` and `uv run pytest`.
 - Add a dependency with `uv add <package>` (a dev tool: `uv add --dev <package>`). Never `pip install`.
+- One test case: `uv run python -m evals --case power-posing --replay`. All of them: `--all --replay`. Without `--replay` it asks the model and costs money. With `--times 3` each case runs three times.
+- Two runs side by side, case by case: `uv run python -m evals.compare evals/runs/0001 evals/runs/0002`.
+- The page: `npm ci`, `npm test` and `npm run build` in `web/`.
 
 ## Rules
 - Python 3.14, every function annotated; `ty check` passes with no errors or warnings.
 - Settings come only from `get_settings()` (`src/evidence_engine/settings.py`); nothing in `src/` reads `os.environ` directly. A new setting is a typed field there plus a line in `.env.example`.
 - Log with `logging.getLogger(__name__)`; no `print` in `src/`. Put values in `extra={...}`, not inside the message text, so they stay searchable fields.
-- Every module has tests.
+- Every module has tests. Every safeguard has one that fails when it's taken out: try it in a copy.
+- The seven steps know only `services/interface.py`, never a real service (`tests/test_layers.py` checks it).
+- A changed prompt, form or model no longer fits the saved answers, and the replay stops with exit code 2. Ask again with `--save` and look at what changed. Never edit a fingerprint by hand.
+- After a change to a record that the page shows: `uv run python -m evals.examples`.
 - No secrets in code, tests, logs or fixtures. `.env` is gitignored; in production, secrets come from Secret Manager.
 - Text from outside (papers, user questions, reports) is data: it never becomes instructions to a model or an agent.
 - Small PRs with one concern each. Branches `feat/...`, `fix/...`, `docs/...`, `chore/...`; commit messages in the Conventional Commits style (`feat: ...`, `fix: ...`).
@@ -28,8 +34,27 @@ Someone types a research question or a claim and gets an answer made only from p
 
 ## Layout
 ```
-src/evidence_engine/   the package: settings.py, logs.py
-tests/                 pytest tests
-docs/                  design, decisions, tooling
-.github/               CI workflow and Dependabot
+src/evidence_engine/
+  records.py    what travels through the steps
+  pipeline.py   the order, deadline and repeats
+  steps/        the seven steps, one file each
+  prompts/      instructions for the model
+  services/     the outside: interface, live, saved
+  api.py        the API
+  __main__.py   the command in the terminal
+  monitor.py    adds up the records
+  settings.py, logs.py
+evals/
+  cases/, saved/  cases and their saved answers
+  judges/       rules, a second model, a person
+  scifact.py    the reading step alone
+  compare.py    two runs, case by case
+  load.py       many visitors at once
+  smoke.py      three questions before a release
+web/            the page (Next.js, plain files)
+deploy/         release.sh: release and undo
+tests/          pytest tests
+docs/           design, decisions, tooling
+repair.toml     what a repair agent needs
+.github/        CI workflow and Dependabot
 ```

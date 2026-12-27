@@ -22,3 +22,24 @@ One line each: the choice, why, and what else was considered. The decisions that
 
 ## 26 December 2026 · smaller before the first commit
 - **No database and no folder for decision records (ADRs).** The first draft had a local Postgres and an ADR template. The design needs neither: OpenAlex holds the papers, and [DECISIONS.md](DECISIONS.md) holds the decisions.
+
+## 26 December 2026 · the base code
+- **httpx2 instead of httpx** for our calls: a fork with the same interface, actively maintained by the Pydantic team.
+- **Server-Sent Events from FastAPI itself** (`fastapi.sse`), no extra library. The page reads them with `fetch`, because the browser's `EventSource` can only send GET requests.
+- **No SDK for the model**: one POST request and a Pydantic class. `services/live.py` is the only file that knows the provider.
+- **`require_parameters` in every model request**: two of the five companies that run Haiku don't support forms with a fixed schema, and without this line OpenRouter may pick one of them.
+- **Model replies in the saved cases are marked** `"by": "hand"` or `"by": "live"`. The first six were written by hand, because no key exists yet. The page says so too.
+- **pytest-xdist** runs the tests side by side on the laptop (`-n 6`).
+- **Next.js as plain files** (`output: "export"`), without a library for the look or for the state: one page doesn't need them. Its tests use Node's own test runner.
+- **The page's examples come from the cases** (`python -m evals.examples`), and a test compares them. So a changed field in the API stops the page's type check.
+- **Two-stage Dockerfile, and a `.dockerignore` that lists what goes in**, not what stays out: a forgotten `.env` can't get into an image.
+- **uvicorn without its access log**, because that would hold IP addresses; one process, because it mostly waits.
+- **The release is a shell script with `gcloud`**, not Terraform and not a workflow on GitHub: there is one service, and no key for the cloud has to lie at GitHub. Its test uses shell functions in place of `gcloud`, `git` and `uv`.
+
+## 27 December 2026 · the review of the code
+- **One line of code finds the end of a sentence**, not a language library such as spaCy: it finds 96.5% of the ends in 5,183 abstracts, and when it misses one, the visitor reads one sentence more. A library would be the largest dependency in the container.
+- **A publisher's mark at the start of a title means "retracted", not the word alone**: `RETRACTED:`, `[Withdrawn]`, `Retracted article`. The word also starts the titles of papers about retractions.
+- **An exact sign test in a few lines** (`evals/compare.py`) and no library for statistics: it needs only the numbers of better and worse cases.
+- **SciFact's runs lie in numbered folders like all the others**, so the same program compares them.
+- **The load test asks the system for a free port.** With a fixed one, two runs at the same time got in each other's way.
+- **`repair.toml` names a list of test results** (`results`, in the JUnit format that pytest writes by itself), so that a repair tool can compare the tests by name.

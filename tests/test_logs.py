@@ -89,6 +89,13 @@ def test_records_below_the_level_are_dropped() -> None:
     assert out.getvalue() == ""
 
 
+def test_the_question_never_stands_in_a_line_of_the_http_library() -> None:
+    out = io.StringIO()
+    configure_logging("INFO", "json", stream=out)
+    logging.getLogger("httpx2").info("HTTP Request: GET https://search.example/?q=my+question")
+    assert out.getvalue() == ""
+
+
 def test_the_console_format_is_plain_text_with_the_request_id() -> None:
     out = io.StringIO()
     configure_logging("INFO", "console", stream=out)

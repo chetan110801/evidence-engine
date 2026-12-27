@@ -1,0 +1,82 @@
+"""Add up the records: how fast, how good, how expensive, and where it fails.
+
+    python -m evidence_engine.monitor FILE...      lines of the log, or runs of the evals
+
+The same numbers come from the live log, a test run and the load test, so they can be compared.
+A wrong answer raises no error, so these numbers don't show it: someone reads ten answers a week.
+"""
+
+import json
+import math
+import sys
+from collections import Counter
+from collections.abc import Iterable, Sequence
+from pathlib import Path
+from typing import Any
+
+from evidence_engine.records import Run
+
+
+def share(part: int, whole: int) -> float:
+    return round(part / whole, 3) if whole else 0.0
+
+
+def percentile(values: Iterable[float], percent: int) -> float:
+    """The value that `percent` of all values don't exceed. An average would hide slow requests."""
+    ordered = sorted(values)
+    return ordered[max(0, math.ceil(percent / 100 * len(ordered)) - 1)] if ordered else 0.0
+
+
+def summary(runs: Sequence[Run]) -> dict[str, Any]:
+    done = [r for r in runs if r.problem is None and not r.left]
+    times: dict[str, list[float]] = {"all": [r.seconds for r in done]}
+    for run in done:
+        for step in run.steps:
+            times.setdefault(step.name, []).append(step.seconds)
+    quotes = sum(len(r.judgements) for r in done)
+    lost = sum(d.what == "row" for r in done for d in r.dropped)
+    return {
+        "requests": len(runs),
+        "problems": dict(Counter(r.problem for r in runs if r.problem)),
+        "left before the answer": sum(r.left for r in runs),
+        "seconds": {
+            name: {"half": percentile(t, 50), "95 of 100": percentile(t, 95)}
+            for name, t in times.items()
+        },
+        "cost": {
+            "all": round(sum(r.cost for r in runs), 4),
+            "one request": round(sum(r.cost for r in runs) / len(runs), 5) if runs else 0.0,
+        },
+        "labels": dict(Counter(r.label or "answered" for r in done)),
+        "not enough evidence": share(
+            sum(r.label == "Not enough evidence" for r in done), len(done)
+        ),
+        "quotes dropped": share(lost, quotes + lost),
+        "query written by code": share(sum(r.query_by == "code" for r in done), len(done)),
+    }
+
+
+def read(text: str) -> list[Run]:
+    """Lines of our log, or the list that Cloud Logging exports, or one saved run."""
+    text = text.strip()
+    entries = json.loads(text) if text.startswith("[") else [json.loads(x) for x in _parts(text)]
+    found = (e.get("run") or (e.get("jsonPayload") or {}).get("run") or e for e in entries)
+    return [Run.model_validate(e) for e in found if "request_id" in e and "steps" in e]
+
+
+def _parts(text: str) -> list[str]:
+    try:
+        json.loads(text)
+    except ValueError:
+        return [line for line in text.splitlines() if line.strip()]
+    return [text]
+
+
+def main() -> None:
+    texts = [Path(name).read_text(encoding="utf-8") for name in sys.argv[1:]] or [sys.stdin.read()]
+    runs = [run for text in texts for run in read(text)]
+    print(json.dumps(summary(runs), indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,515 @@
+[
+ {
+  "text": "Power posing increases testosterone",
+  "by": "hand",
+  "papers": {
+   "request_id": "power-posing",
+   "kind": "claim",
+   "papers": [
+    {
+     "id": "https://openalex.org/W2907052960",
+     "doi": "https://doi.org/10.7717/peerj.6726",
+     "title": "Repeatedly adopting power postures does not affect hormonal correlates of dominance and affiliative behavior",
+     "year": 2019,
+     "journal": "PeerJ",
+     "type": "article",
+     "cited_by": 10,
+     "retracted": false,
+     "n": 1,
+     "link": "https://doi.org/10.7717/peerj.6726"
+    },
+    {
+     "id": "https://openalex.org/W2152928398",
+     "doi": "https://doi.org/10.1177/0956797610383437",
+     "title": "Power Posing: Brief Nonverbal Displays Affect Neuroendocrine Levels and Risk Tolerance",
+     "year": 2010,
+     "journal": "Psychological Science",
+     "type": "article",
+     "cited_by": 1267,
+     "retracted": false,
+     "n": 2,
+     "link": "https://doi.org/10.1177/0956797610383437"
+    },
+    {
+     "id": "https://openalex.org/W2418402251",
+     "doi": "https://doi.org/10.1177/1948550616652209",
+     "title": "Embodying Power: A Preregistered Replication and Extension of the Power Pose Effect",
+     "year": 2016,
+     "journal": "Social Psychological and Personality Science",
+     "type": "article",
+     "cited_by": 72,
+     "retracted": false,
+     "n": 3,
+     "link": "https://doi.org/10.1177/1948550616652209"
+    },
+    {
+     "id": "https://openalex.org/W4405006624",
+     "doi": "https://doi.org/10.1186/s40359-024-02194-7",
+     "title": "The effects of power posing on neuroendocrine levels and risk-taking",
+     "year": 2024,
+     "journal": "BMC Psychology",
+     "type": "article",
+     "cited_by": 2,
+     "retracted": false,
+     "n": 4,
+     "link": "https://doi.org/10.1186/s40359-024-02194-7"
+    },
+    {
+     "id": "https://openalex.org/W2648509847",
+     "doi": "https://doi.org/10.1177/1948550617714584",
+     "title": "Revisiting the Power Pose Effect: How Robust Are the Results Reported by Carney, Cuddy, and Yap (2010) to Data Analytic Decisions?",
+     "year": 2017,
+     "journal": "Social Psychological and Personality Science",
+     "type": "article",
+     "cited_by": 48,
+     "retracted": false,
+     "n": 5,
+     "link": "https://doi.org/10.1177/1948550617714584"
+    },
+    {
+     "id": "https://openalex.org/W2560393422",
+     "doi": "https://doi.org/10.1080/23743603.2016.1248081",
+     "title": "Embodied power, testosterone, and overconfidence as a causal pathway to risk-taking",
+     "year": 2016,
+     "journal": "Comprehensive Results in Social Psychology",
+     "type": "article",
+     "cited_by": 49,
+     "retracted": false,
+     "n": 6,
+     "link": "https://doi.org/10.1080/23743603.2016.1248081"
+    },
+    {
+     "id": "https://openalex.org/W2414612696",
+     "doi": "https://doi.org/10.1177/0956797616658563",
+     "title": "Power Posing: P- Curving the Evidence",
+     "year": 2017,
+     "journal": "Psychological Science",
+     "type": "article",
+     "cited_by": 200,
+     "retracted": false,
+     "n": 7,
+     "link": "https://doi.org/10.1177/0956797616658563"
+    },
+    {
+     "id": "https://openalex.org/W4285182054",
+     "doi": "https://doi.org/10.1037/bul0000356",
+     "title": "Dominance and prestige: Meta-analytic review of experimentally induced body position effects on behavioral, self-report, and physiological dependent variables.",
+     "year": 2022,
+     "journal": "Psychological Bulletin",
+     "type": "article",
+     "cited_by": 75,
+     "retracted": false,
+     "n": 8,
+     "link": "https://doi.org/10.1037/bul0000356"
+    },
+    {
+     "id": "https://openalex.org/W3004912860",
+     "doi": "https://doi.org/10.4236/health.2020.122010",
+     "title": "The Influence of a Posture on the Autonomic Nervous System and Stress Hormones in Saliva",
+     "year": 2020,
+     "journal": "Health",
+     "type": "article",
+     "cited_by": 3,
+     "retracted": false,
+     "n": 9,
+     "link": "https://doi.org/10.4236/health.2020.122010"
+    },
+    {
+     "id": "https://openalex.org/W2729207627",
+     "doi": "https://doi.org/10.1080/23743603.2017.1326760",
+     "title": "A Bayesian model-averaged meta-analysis of the power pose effect with informed and default priors: the case of felt power",
+     "year": 2017,
+     "journal": "Comprehensive Results in Social Psychology",
+     "type": "review",
+     "cited_by": 176,
+     "retracted": false,
+     "n": 10,
+     "link": "https://doi.org/10.1080/23743603.2017.1326760"
+    },
+    {
+     "id": "https://openalex.org/W3043712690",
+     "doi": "https://doi.org/10.1111/spc3.12559",
+     "title": "Dominance or prestige: A review of the effects of power poses and other body postures",
+     "year": 2020,
+     "journal": "Social and Personality Psychology Compass",
+     "type": "article",
+     "cited_by": 53,
+     "retracted": false,
+     "n": 11,
+     "link": "https://doi.org/10.1111/spc3.12559"
+    },
+    {
+     "id": "https://openalex.org/W4293101095",
+     "doi": "https://doi.org/10.31979/etd.6s48-nvnc",
+     "title": "Examining the Effects of Power Posing on Stress Reactivity and Performance",
+     "year": 2021,
+     "journal": "San José State University ScholarWorks (San Jose State University)",
+     "type": "dissertation",
+     "cited_by": 0,
+     "retracted": false,
+     "n": 12,
+     "link": "https://doi.org/10.31979/etd.6s48-nvnc"
+    }
+   ],
+   "retracted": [],
+   "incomplete": false
+  },
+  "answer": {
+   "request_id": "power-posing",
+   "kind": "claim",
+   "label": "Papers disagree",
+   "supports": 1,
+   "contradicts": 5,
+   "judgements": [
+    {
+     "paper": 1,
+     "stance": "contradicts",
+     "quote": "RESULTS: Neither testosterone and cortisol levels linked to dominance behaviors, nor progesterone levels related to affiliative tendencies, responded differently to adopting expansive as opposed to constrictive postures.",
+     "quote_found": true
+    },
+    {
+     "paper": 2,
+     "stance": "supports",
+     "quote": "The results of this study confirmed our prediction that posing in high-power nonverbal displays (as opposed to low-power nonverbal displays) would cause neuroendocrine and behavioral changes for both male and female participants: High-power posers experienced elevations in testosterone, decreases in cortisol, and increased feelings of power and tolerance for risk; low-power posers exhibited the opposite pattern.",
+     "quote_found": true
+    },
+    {
+     "paper": 4,
+     "stance": "contradicts",
+     "quote": "RESULTS: Power posing was not found to replicate the original results regarding effects on testosterone levels or feelings of power; however, our findings partially supported the original results regarding effects on cortisol levels and risk-taking.",
+     "quote_found": true
+    },
+    {
+     "paper": 6,
+     "stance": "contradicts",
+     "quote": "We were unable to replicate the findings of the original study and subsequently found no evidence for our extended hypotheses.",
+     "quote_found": true
+    },
+    {
+     "paper": 8,
+     "stance": "contradicts",
+     "quote": "Effects were obtained for self-reported dependent variables (e.g., powerful feelings), and for specific behavioral dependent variables (e.g., task persistence ), but not for physiological dependent variables (e.g., hormones).",
+     "quote_found": true
+    },
+    {
+     "paper": 11,
+     "stance": "contradicts",
+     "quote": "We review the literature and conclude that there is no clear evidence that short‐term interventions involving body positions affect physiology or behavior.",
+     "quote_found": true
+    }
+   ],
+   "sentences": [
+    {
+     "text": "A study from 2010 found that testosterone rose in people who held high-power poses.",
+     "papers": [
+      2
+     ]
+    },
+    {
+     "text": "Three later studies looked for the same effect on testosterone and didn't find it.",
+     "papers": [
+      1,
+      4,
+      6
+     ]
+    },
+    {
+     "text": "A meta-analysis and a review found no clear effect of body positions on hormones or physiology.",
+     "papers": [
+      8,
+      11
+     ]
+    }
+   ],
+   "release": "example",
+   "how": {
+    "query": "(\"power posing\" OR \"power poses\") AND (testosterone OR hormones OR replication)",
+    "query_by": "model",
+    "found": 41,
+    "read": 12,
+    "dropped": 0,
+    "model": "anthropic/claude-haiku-5.5"
+   }
+  }
+ },
+ {
+  "text": "What causes fast radio bursts?",
+  "by": "hand",
+  "papers": {
+   "request_id": "fast-radio-bursts",
+   "kind": "question",
+   "papers": [
+    {
+     "id": "https://openalex.org/W3088348281",
+     "doi": "https://doi.org/10.3847/2041-8213/abd634",
+     "title": "Localized Fast Radio Bursts Are Consistent with Magnetar Progenitors Formed in Core-collapse Supernovae",
+     "year": 2021,
+     "journal": "The Astrophysical Journal Letters",
+     "type": "article",
+     "cited_by": 66,
+     "retracted": false,
+     "n": 1,
+     "link": "https://doi.org/10.3847/2041-8213/abd634"
+    },
+    {
+     "id": "https://openalex.org/W2578272072",
+     "doi": "https://doi.org/10.3847/1538-4357/834/2/199",
+     "title": "ARE FAST RADIO BURSTS THE BIRTHMARK OF MAGNETARS?",
+     "year": 2017,
+     "journal": "The Astrophysical Journal",
+     "type": "article",
+     "cited_by": 13,
+     "retracted": false,
+     "n": 2,
+     "link": "https://doi.org/10.3847/1538-4357/834/2/199"
+    },
+    {
+     "id": "https://openalex.org/W2953474961",
+     "doi": "https://doi.org/10.3847/1538-4357/ab4c31",
+     "title": "Fast Radio Bursts from Magnetars Born in Binary Neutron Star Mergers and Accretion Induced Collapse",
+     "year": 2019,
+     "journal": "The Astrophysical Journal",
+     "type": "article",
+     "cited_by": 197,
+     "retracted": false,
+     "n": 3,
+     "link": "https://doi.org/10.3847/1538-4357/ab4c31"
+    },
+    {
+     "id": "https://openalex.org/W2611830765",
+     "doi": "https://doi.org/10.3847/1538-4357/aa794d",
+     "title": "Empirical Constraints on the Origin of Fast Radio Bursts: Volumetric Rates and Host Galaxy Demographics as a Test of Millisecond Magnetar Connection",
+     "year": 2017,
+     "journal": "The Astrophysical Journal",
+     "type": "article",
+     "cited_by": 136,
+     "retracted": false,
+     "n": 4,
+     "link": "https://doi.org/10.3847/1538-4357/aa794d"
+    },
+    {
+     "id": "https://openalex.org/W3012981439",
+     "doi": "https://doi.org/10.1093/mnras/staa1783",
+     "title": "Periodicity in recurrent fast radio bursts and the origin of ultralong period magnetars",
+     "year": 2020,
+     "journal": "Monthly Notices of the Royal Astronomical Society",
+     "type": "article",
+     "cited_by": 143,
+     "retracted": false,
+     "n": 5,
+     "link": "https://doi.org/10.1093/mnras/staa1783"
+    },
+    {
+     "id": "https://openalex.org/W2998778801",
+     "doi": "https://doi.org/10.3847/1538-4357/ab97b5",
+     "title": "Fast Radio Bursts from Reconnection in a Magnetar Magnetosphere",
+     "year": 2020,
+     "journal": "The Astrophysical Journal",
+     "type": "article",
+     "cited_by": 176,
+     "retracted": false,
+     "n": 6,
+     "link": "https://doi.org/10.3847/1538-4357/ab97b5"
+    },
+    {
+     "id": "https://openalex.org/W3023448558",
+     "doi": "https://doi.org/10.48550/arxiv.2005.05093",
+     "title": "Fast Radio Bursts from reconnection events in magnetar magnetospheres",
+     "year": 2020,
+     "journal": "arXiv",
+     "type": "preprint",
+     "cited_by": 65,
+     "retracted": false,
+     "n": 7,
+     "link": "https://doi.org/10.48550/arxiv.2005.05093"
+    },
+    {
+     "id": "https://openalex.org/W4412761596",
+     "doi": "https://doi.org/10.3847/1538-4357/ade70c",
+     "title": "Persistent Radio Sources Associated with Fast Radio Bursts: Implications from Magnetar Progenitors",
+     "year": 2025,
+     "journal": "The Astrophysical Journal",
+     "type": "article",
+     "cited_by": 25,
+     "retracted": false,
+     "n": 8,
+     "link": "https://doi.org/10.3847/1538-4357/ade70c"
+    },
+    {
+     "id": "https://openalex.org/W4416299065",
+     "doi": "https://doi.org/10.3847/2041-8213/ae1023",
+     "title": "Magnetars in Binaries as the Engine of Actively Repeating Fast Radio Bursts",
+     "year": 2025,
+     "journal": "The Astrophysical Journal Letters",
+     "type": "article",
+     "cited_by": 24,
+     "retracted": false,
+     "n": 9,
+     "link": "https://doi.org/10.3847/2041-8213/ae1023"
+    },
+    {
+     "id": "https://openalex.org/W3023838392",
+     "doi": "https://doi.org/10.3847/2041-8213/abac57",
+     "title": "Implications of a Fast Radio Burst from a Galactic Magnetar",
+     "year": 2020,
+     "journal": "The Astrophysical Journal Letters",
+     "type": "article",
+     "cited_by": 216,
+     "retracted": false,
+     "n": 10,
+     "link": "https://doi.org/10.3847/2041-8213/abac57"
+    },
+    {
+     "id": "https://openalex.org/W2598963749",
+     "doi": "https://doi.org/10.3847/1538-4357/aa713e",
+     "title": "On the Origin of Fast Radio Bursts (FRBs)",
+     "year": 2017,
+     "journal": "The Astrophysical Journal",
+     "type": "article",
+     "cited_by": 146,
+     "retracted": false,
+     "n": 11,
+     "link": "https://doi.org/10.3847/1538-4357/aa713e"
+    },
+    {
+     "id": "https://openalex.org/W3023829956",
+     "doi": "https://doi.org/10.3847/1538-4357/aba268",
+     "title": "On the Magnetospheric Origin of Repeating Fast Radio Bursts",
+     "year": 2020,
+     "journal": "The Astrophysical Journal",
+     "type": "article",
+     "cited_by": 49,
+     "retracted": false,
+     "n": 12,
+     "link": "https://doi.org/10.3847/1538-4357/aba268"
+    }
+   ],
+   "retracted": [],
+   "incomplete": false
+  },
+  "answer": {
+   "request_id": "fast-radio-bursts",
+   "kind": "question",
+   "label": null,
+   "supports": 0,
+   "contradicts": 0,
+   "judgements": [
+    {
+     "paper": 1,
+     "stance": "answers",
+     "quote": "With the current sample of FRB host galaxies, our analysis shows that FRBs are consistent with a population of magnetars born through the collapse of giant, highly magnetic stars.",
+     "quote_found": true
+    },
+    {
+     "paper": 7,
+     "stance": "answers",
+     "quote": "Similarity of this radio event with Fast Radio Bursts (FRBs) suggests that FRBs are produced within magnetar magnetospheres.",
+     "quote_found": true
+    },
+    {
+     "paper": 9,
+     "stance": "answers",
+     "quote": "We suggest that such binary systems can account for the rich phenomenology of active repeaters.",
+     "quote_found": true
+    },
+    {
+     "paper": 10,
+     "stance": "answers",
+     "quote": "Although the rate of SGR 1935+2154–like bursts in the local universe is not sufficient to contribute appreciably to the extragalactic FRB rate, the inclusion of an additional population of more active magnetars with stronger magnetic fields than the Galactic population can explain both the FRB rate and the repeating fraction, but only if the population of active magnetars are born at a rate that is at least 2 orders of magnitude lower than that of the SGR 1935+2154–like magnetars.",
+     "quote_found": true
+    },
+    {
+     "paper": 11,
+     "stance": "answers",
+     "quote": "The inferred energy and mass associated with the source suggest some type of a “weak stellar explosion,” where a neutron star is formed with relatively low mass and energy ejection.",
+     "quote_found": true
+    }
+   ],
+   "sentences": [
+    {
+     "text": "Several of these papers point to magnetars as the source of fast radio bursts.",
+     "papers": [
+      1,
+      7,
+      10
+     ]
+    },
+    {
+     "text": "A comparison of host galaxies fits magnetars that are born when giant stars collapse.",
+     "papers": [
+      1
+     ]
+    },
+    {
+     "text": "Magnetars in binary systems could explain the sources that repeat often.",
+     "papers": [
+      9
+     ]
+    }
+   ],
+   "release": "example",
+   "how": {
+    "query": "\"fast radio bursts\" AND (origin OR magnetar OR progenitor)",
+    "query_by": "model",
+    "found": 1354,
+    "read": 12,
+    "dropped": 0,
+    "model": "anthropic/claude-haiku-5.5"
+   }
+  }
+ },
+ {
+  "text": "Ganymede has lakes of liquid mercury",
+  "by": "hand",
+  "papers": {
+   "request_id": "ganymede-mercury",
+   "kind": "claim",
+   "papers": [
+    {
+     "id": "https://openalex.org/W900679415",
+     "doi": null,
+     "title": "The universe in 100 key discoveries",
+     "year": 2012,
+     "journal": "Quercus eBooks",
+     "type": "book",
+     "cited_by": 2,
+     "retracted": false,
+     "n": 1,
+     "link": "https://openalex.org/W900679415"
+    },
+    {
+     "id": "https://openalex.org/W2783878493",
+     "doi": "https://doi.org/10.3844/jastsp.2018.40.52",
+     "title": "Nasa Selects Concepts for a New Mission to Titan, the Moon of Saturn",
+     "year": 2018,
+     "journal": "Journal of Aircraft and Spacecraft Technology",
+     "type": "article",
+     "cited_by": 42,
+     "retracted": false,
+     "n": 2,
+     "link": "https://doi.org/10.3844/jastsp.2018.40.52"
+    }
+   ],
+   "retracted": [],
+   "incomplete": false
+  },
+  "answer": {
+   "request_id": "ganymede-mercury",
+   "kind": "claim",
+   "label": "Not enough evidence",
+   "supports": 0,
+   "contradicts": 0,
+   "judgements": [],
+   "sentences": [],
+   "release": "example",
+   "how": {
+    "query": "Ganymede AND (mercury OR \"liquid mercury\") AND lakes",
+    "query_by": "model",
+    "found": 4,
+    "read": 2,
+    "dropped": 0,
+    "model": "anthropic/claude-haiku-5.5"
+   }
+  }
+ }
+]

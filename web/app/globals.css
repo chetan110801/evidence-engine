@@ -1,0 +1,192 @@
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1c1e21, #e8e6e3);
+  --quiet: light-dark(#5b6068, #a3a8b0);
+  --page: light-dark(#ffffff, #15171a);
+  --box: light-dark(#f3f4f6, #202328);
+  --line: light-dark(#d5d8dd, #3a3f47);
+  --accent: light-dark(#1f5fbf, #8ab4f8);
+  --warn: light-dark(#8a4b00, #f0b46a);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 1rem/1.55 system-ui, sans-serif;
+}
+
+main {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 3rem;
+  overflow-wrap: anywhere; /* a long title or address must not widen a phone's page */
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+h2 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+h3 {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+textarea {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--box);
+  color: inherit;
+  font: inherit; /* at least 16 pixels, or phones zoom in */
+}
+
+button {
+  min-height: 2.75rem; /* wide enough for a thumb */
+  margin-top: 0.5rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--accent);
+  color: var(--page);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+button.link {
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 400;
+  text-align: left;
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.status {
+  min-height: 1.55em; /* the page doesn't jump when the text appears */
+  color: var(--quiet);
+}
+
+.note,
+footer {
+  color: var(--quiet);
+  font-size: 0.9rem;
+}
+
+.label {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--accent);
+  border-radius: 0.25rem;
+  background: var(--box);
+}
+
+.label strong {
+  margin-right: 0.75rem;
+  font-size: 1.1rem;
+}
+
+.label p {
+  margin: 0.25rem 0 0;
+}
+
+.warning,
+.problem {
+  color: var(--warn);
+}
+
+.warning {
+  font-size: 0.9rem;
+}
+
+.examples,
+.papers {
+  margin: 0;
+  padding: 0;
+  list-style: none; /* the papers carry their own numbers */
+}
+
+.papers li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.papers li:target {
+  background: var(--box);
+}
+
+.retracted a {
+  text-decoration: line-through;
+}
+
+blockquote {
+  margin: 0.35rem 0 0;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--line);
+  font-style: italic;
+}
+
+details {
+  margin-top: 1rem;
+}
+
+summary {
+  min-height: 2.75rem;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+dl {
+  margin: 0;
+}
+
+dl div {
+  display: flex;
+  gap: 0.75rem;
+}
+
+dt {
+  flex: 0 0 6rem;
+  color: var(--quiet);
+}
+
+dd {
+  margin: 0;
+}
+
+footer {
+  margin-top: 2rem;
+  border-top: 1px solid var(--line);
+}

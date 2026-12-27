@@ -1,0 +1,8 @@
+# A list of what goes into an image. Everything else stays out, also a .env that lies around.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src
+**/__pycache__
