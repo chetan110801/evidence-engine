@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 from evidence_engine.settings import Settings, get_settings
 
-_VARIABLES = ("APP_ENV", "LOG_LEVEL", "LOG_FORMAT")
+_VARIABLES = ("LOG_LEVEL", "LOG_FORMAT")
 
 
 @pytest.fixture(autouse=True)
@@ -24,23 +24,21 @@ def _from_environment_only() -> Settings:
 
 def test_defaults() -> None:
     settings = _from_environment_only()
-    assert settings.app_env == "dev"
     assert settings.log_level == "INFO"
     assert settings.log_format == "json"
 
 
 def test_values_come_from_environment_variables(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("APP_ENV", "prod")
+    monkeypatch.setenv("LOG_FORMAT", "console")
     monkeypatch.setenv("LOG_LEVEL", "debug")
     settings = _from_environment_only()
-    assert settings.app_env == "prod"
+    assert settings.log_format == "console"
     assert settings.log_level == "DEBUG"
 
 
 @pytest.mark.parametrize(
     ("name", "value"),
     [
-        ("APP_ENV", "staging"),
         ("LOG_LEVEL", "LOUD"),
         ("LOG_FORMAT", "xml"),
     ],
@@ -68,7 +66,7 @@ def test_settings_are_read_once_and_cannot_be_changed() -> None:
     assert get_settings() is first
     with pytest.raises(ValidationError):
         # ty rejects this (the model is frozen); the test checks that runtime rejects it too.
-        first.app_env = "prod"  # ty: ignore[invalid-assignment]
+        first.log_format = "console"  # ty: ignore[invalid-assignment]
 
 
 def test_a_test_never_sees_the_developers_own_env_file(

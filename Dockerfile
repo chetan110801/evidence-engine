@@ -18,7 +18,7 @@ RUN uv sync --locked --no-dev --no-editable
 # Second stage: what runs.
 FROM python:3.14-slim-trixie
 COPY --from=build /app /app
-ENV PATH=/app/bin:$PATH PYTHONUNBUFFERED=1 APP_ENV=prod
+ENV PATH=/app/bin:$PATH PYTHONUNBUFFERED=1
 # Not root: whoever breaks into the app is a user who may write almost nowhere.
 USER 65534
 EXPOSE 8080
