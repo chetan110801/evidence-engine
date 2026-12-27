@@ -1,0 +1,89 @@
+// The API as the page sees it. The fields are those of src/evidence_engine/records.py.
+
+export type Kind = "claim" | "question";
+export type Stance = "supports" | "contradicts" | "answers";
+
+export type Paper = {
+  title: string;
+  year: number | null;
+  journal: string | null;
+  type: string;
+  link: string;
+};
+
+export type Papers = {
+  kind: Kind;
+  papers: (Paper & { n: number })[];
+  retracted: Paper[];
+  incomplete: boolean;
+};
+
+export type Answer = {
+  request_id: string;
+  label: string | null;
+  supports: number;
+  contradicts: number;
+  judgements: { paper: number; stance: Stance; quote: string }[];
+  sentences: { text: string; papers: number[] }[];
+  release: string;
+  how: Record<string, string | number | null | undefined>;
+};
+
+export type Problem = { reason: string; until: string | null };
+
+export type Event =
+  | { name: "papers"; data: Papers }
+  | { name: "answer"; data: Answer }
+  | { name: "problem"; data: Problem };
+
+const API = process.env.NEXT_PUBLIC_API ?? "http://localhost:8000";
+
+/** Wake the API while the visitor is still typing. Resolves when it's awake. */
+export async function wake(): Promise<void> {
+  await fetch(`${API}/health`);
+}
+
+/** Ask, and get the events as they arrive. Always ends with an answer or a problem. */
+export async function* ask(text: string): AsyncGenerator<Event> {
+  let finished = false;
+  try {
+    // Not EventSource: that can only GET, and a question doesn't belong in an address.
+    const response = await fetch(`${API}/v1/ask`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    if (response.ok && response.body) {
+      for await (const event of read(response.body)) {
+        finished = event.name !== "papers";
+        yield event;
+      }
+    }
+    if (!finished) yield { name: "problem", data: { reason: "broken", until: null } };
+  } catch {
+    yield { name: "problem", data: { reason: "offline", until: null } };
+  }
+}
+
+/** Server-Sent Events: lines `event: NAME` and `data: JSON`, and an empty line after each event.
+ *  The network cuts the text anywhere, so an event is read only once its empty line is there. */
+export async function* read(body: ReadableStream<Uint8Array>): AsyncGenerator<Event> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    text += decoder.decode(value, { stream: !done });
+    const parts = text.split("\n\n");
+    text = parts.pop() ?? "";
+    for (const part of parts) {
+      const lines = part.split("\n");
+      const field = (name: string) =>
+        lines.find((line) => line.startsWith(`${name}: `))?.slice(name.length + 2);
+      const name = field("event");
+      const data = field("data");
+      if (name && data) yield { name, data: JSON.parse(data) } as Event;
+    }
+    if (done) return;
+  }
+}

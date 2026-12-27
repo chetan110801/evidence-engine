@@ -74,3 +74,6 @@ def configure_logging(
     # Replace, don't add: calling this twice must not print every line twice.
     root.handlers[:] = [handler]
     root.setLevel(level)
+    # Its INFO line holds the whole address, and the visitor's question is in there. The record
+    # of a request is the only line that may hold it.
+    logging.getLogger("httpx2").setLevel(logging.WARNING)

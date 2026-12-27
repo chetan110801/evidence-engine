@@ -75,3 +75,42 @@ jobs:
 
       - name: Tests
         run: uv run --locked pytest
+
+  page:
+    name: page
+    runs-on: ubuntu-24.04
+    container: node:24-slim # the same image as on the laptop
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the locked packages
+        run: npm ci --no-fund
+
+      - name: Tests
+        run: npm test
+
+      - name: Type check and build
+        run: npm run build
+
+  container:
+    name: container
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the API's container, start it, call it
+        run: |
+          docker build -t app .
+          docker run -d --name app -p 8080:8080 --read-only app
+          curl -sSf --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8080/health

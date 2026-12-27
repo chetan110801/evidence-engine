@@ -1,6 +1,6 @@
 # Evidence Engine: design
 
-**Status:** proposed on 25 December 2026, corrected after a second review (section 13) and approved by the owner on 26 December. Nothing in this document is built yet.
+**Status:** approved by the owner on 26 December 2026, after a second review. The code was reviewed against it on 27 December (both reviews: section 13). The base code exists: every part has its file and its tests. No language model has answered yet, so there is no number for its quality either. Section 14 says what is done.
 
 Three kinds of numbers appear here, and each one says which it is:
 - **measured:** we ran it. The appendix says how.
@@ -59,7 +59,7 @@ Someone types a research question ("What causes fast radio bursts?") or a claim 
 
 | # | We can rely on | Number | How we check it |
 |---|---|---|---|
-| R8 | It carries the load | 10 visitors a day with 3 questions each: 30 requests. 20 at the same moment without an error (target) | a load test against fake services |
+| R8 | It carries the load | 10 visitors a day with 3 questions each: 30 requests. 20 at the same moment without an error (target; 100 worked, measured) | a load test against fake services |
 | R9 | It stays cheap | below $0.005 a request and $3 a month; the model can never cost more than $0.50 a day | limits set at the providers |
 | R10 | It keeps little | no account, no name, no IP address; questions are deleted after 30 days | log settings, checked once by hand |
 | R11 | A bad release can be undone | in 5 minutes (target) | practised once before launch |
@@ -140,8 +140,8 @@ Code checks the query: at most 5 AND/OR/NOT (OpenAlex slows down longer ones), b
 **4 · Prepare.** Plain code:
 - rebuilds each abstract (OpenAlex sends a list of words with their positions, not text);
 - removes what isn't a paper. Here: a dataset in place 8;
-- sets retracted papers aside. Here: none;
-- merges copies of the same title and keeps the newest. Here: none. For "Vitamin C prevents the common cold", four of 25 results were versions of one review (measured);
+- sets retracted papers aside: those that OpenAlex marks, and those whose title starts with a publisher's mark, such as "RETRACTED:". The word alone isn't enough, because papers *about* retractions use it, too. Here: none;
+- merges copies of the same title and keeps the newest one with an abstract we can read. Here: none. For "Vitamin C prevents the common cold", four of 25 results were versions of one review (measured);
 - skips abstracts under 30 or over 1,000 words, which are fragments or whole texts;
 - keeps the first 12, and sends their titles to the page.
 
@@ -166,6 +166,8 @@ Code checks the query: at most 5 AND/OR/NOT (OpenAlex slows down longer ones), b
 **6 · Check.** Plain code, for every row:
 - Does the paper number exist, and only once? If one paper gets two different stances, both rows are dropped.
 - Is the quote at least five words long, and is it in *that* paper's abstract, word for word? (Upper and lower case, spaces and the shape of quotation marks don't count.) If not, the row is dropped. The minimum length matters: to a program, an empty quote is part of every text, so without it the check would let an empty quote through. A *doesn't say* row needs no quote: it isn't counted, and it isn't a dropped quote either.
+- Does a word in front of the quote turn its meaning? In "We found no evidence that power posing increases testosterone in healthy adults", the last seven words alone say the opposite of the sentence. If *no*, *not*, *without*, *failed to*, *whether* or a similar word stands in front of the quote, in the same part of the sentence, the row is dropped (decision D15).
+- The visitor sees the whole sentence, cut out of the abstract by our code, not only the part that the model chose. Around a quote from a sentence of more than 80 words stands "…" instead.
 - Does every answer sentence cite at least one paper with a checked quote? If not, the sentence is dropped. The numbers of dropped papers are taken out of the others.
 - The label is computed from the rows that are left:
 
@@ -184,6 +186,8 @@ A question works the same way, with the stance *answers* in place of supports an
 Paper 5 in this list begins: *"Previous work has found that configuring participants into high-power versus low-power physical postures caused increases in subjective feelings of power, testosterone..."* That sentence is really there, so the quote check would pass it as support. But the paper's own result is: *"We were unable to replicate the findings of the original study."*
 
 A quote check proves that a sentence exists. It doesn't prove that the sentence is the paper's finding. That is the model's job, so the instructions ask for the paper's own result, and cases like this one are in the test set.
+
+The rule for the words in front has gaps, too. It doesn't see a denial *behind* the quote or in another part of the sentence ("Sleep improved memory, but not in adults"). Looking there as well refused more right quotes than wrong ones (measured, appendix). What helps then is that the visitor reads the whole sentence.
 
 ## 6. Data
 **The first version has no database.** Nothing in the requirements needs one yet.
@@ -204,10 +208,10 @@ A quote check proves that a sentence exists. It doesn't prove that the sentence 
 | Record | Fields |
 |---|---|
 | Paper | id, doi, title, year, journal, type, cited_by, retracted, abstract |
-| Judgement | paper, stance, quote, quote_found |
+| Judgement | paper, stance, quote (the whole sentence), quote_found |
 | Answer | request_id, kind, label, sentences with paper numbers, papers, release |
-| Run record | request_id, time, text, kind, query, query_by (model or code), found, given, judgements, dropped, label, seconds and tokens per step, cost, model, release, problem |
-| Test case | id, text, kind, expected label, key papers, must never happen, why this case |
+| Run record | request_id, time, text, kind, query, query_by (model or code), found, given, judgements, dropped, label, seconds and tokens per step, cost, model, release, problem, left (the visitor closed the page before the answer) |
+| Test case | id, text, kind, expected fields, key papers, why this case |
 
 A **release** is one commit: code, prompts and model name together. Every answer shows it, so a wrong answer can be traced to the exact version that made it.
 
@@ -225,13 +229,13 @@ Every request has one deadline of 25 s. Inside it, the query gets 3 s, the searc
 | No paper answers | "Not enough evidence", and the closest papers | normal result, not an error |
 | Today's free searches or model money are used up | "Today's searches are used up. New ones from 14:30. Here are answers we saved." | stops asking until the time the provider names. OpenAlex refills once a day at a time of its own for each account, OpenRouter at midnight UTC |
 | The container was asleep | the page is there; "Waking up" | the page called `/health` when it opened |
-| The visitor presses Ask twice, or closes the tab | nothing special | the button is off while an answer is on its way. A request that nobody waits for any more costs $0.003 at most |
+| The visitor presses Ask twice, or closes the tab | nothing special | the button is off while an answer is on its way. A request that nobody waits for any more costs $0.003 at most. Its record says "left", so it counts neither as an answer nor as a problem |
 | A release is bad | wrong or missing answers | one command sends visitors back to the previous release |
 
 ### Who notices a failure
 - **From outside:** a Google uptime check calls `/health` every 5 minutes from three places and sends an e-mail after two failures in a row. That is about 26,000 calls a month; the first million is free.
 - **From inside:** an e-mail when more than 3 requests in 10 minutes ended with a problem. It catches what the first one can't see: OpenAlex or the model is down, while our own API still says "ok".
-- **By reading, once a week:** one command prints the number of requests and problems, the times, the cost, and the share of "not enough evidence" and of dropped quotes. Then someone reads ten answers. A wrong answer raises no error, so only reading finds it.
+- **By reading, once a week:** one command prints the number of requests, of problems and of visitors who left before the answer, the times, the cost, and the share of "not enough evidence" and of dropped quotes. Then someone reads ten answers. A wrong answer raises no error, so only reading finds it.
 
 ### How a release goes out
 GitHub runs the tests on every pull request. A release is then one command on the laptop. It builds the container, starts it on Cloud Run *without* visitors, asks it three questions with known answers, and only then sends the visitors over. The old version stays there, so going back is one command as well.
@@ -276,7 +280,34 @@ GitHub runs the tests on every pull request. A release is then one command on th
 
 **One test run:** about $0.07, because it uses saved search results.
 
+### Quality, time and money against each other
+Every setting below makes something better and something else worse. The last column is the measurement that decides it, not a feeling.
+
+| Setting | Now | More of it buys | and costs | Decided by |
+|---|---|---|---|---|
+| Papers read | 12 | evidence against a claim, which is seldom among the first five | under $0.0001 and part of a second for each paper | R3 and R2 with 8, 12, 20 |
+| Size of the model | the smallest | fewer misread papers | a middle model costs 20 times as much per token | R4 |
+| Thinking before it writes | off | fewer misread papers | seconds, and tokens billed like text | R4 and R6 |
+| Calls for the judge | one for all 12 papers | with one call for each paper: simpler work, side by side | 13 calls, the instructions paid 12 times, one more step to join them | R4, if one call mixes papers up |
+| Query by a model | yes | papers that use other words than the visitor | about a second, $0.0001 | R3 against the query by code |
+| Reranker | on | a better order | $0.001, a few tenths of a second | R3 with it off |
+| Repeats | one | fewer failed answers | a longer wait in the worst case | the share of problems in the records |
+| Keeping old answers | none | repeated questions at once and for free | a database, and answers that grow old | the share of repeated questions |
+| Containers | one | more visitors at once | the limit per visitor needs a shared memory | the load test |
+
+**Where the time goes:** nearly all of it is waiting for others. The model writes about 1,100 tokens, and that takes longer than everything else together. So the way to a faster answer is a shorter form, not faster code of ours. And because our server mostly waits, one container can serve many visitors at once: 100 at the same moment made the slowest answers 0.3 s slower (measured with fake services).
+
 ## 10. How we measure quality
+**Three kinds of judge.** Each question goes to the cheapest one that can answer it reliably:
+
+| Judge | What it decides | When | Its weakness |
+|---|---|---|---|
+| Rules in code | the "never" list, the expected label, whether a key paper was read | every case, every run, free | it sees only what a rule can say |
+| A second model | does this sentence follow from its quotes: yes, partly, no | live test runs | it can be wrong, and too kind |
+| A person | the same question for 20 answers before a release, and ten answers a week | by hand | slow, and gets tired |
+
+The second model comes from another maker than the first one, because models tend to like their own style. It sees only the sentence and the quotes, and writes its reason before its verdict. At first its verdicts don't count: a person judges the same sentences without seeing them, and only when the two agree clearly more often than by chance (Cohen's kappa of 0.6 or more) do we trust it. It works in the tests and never in a request. There it would add seconds, money and one more thing that can fail.
+
 **Three sets:**
 
 | Set | Size | What it tests |
@@ -293,7 +324,11 @@ GitHub runs the tests on every pull request. A release is then one command on th
 
 **Finding and judging are measured apart.** For each case we note whether a key paper was among the 12. Then we give the model the right abstracts by hand and see how much better it gets. The difference tells us which half to work on.
 
-**How sure are we?** With *n* cases a score is uncertain by about 100/√n points: ±16 for our 40 cases, ±10 for the 100 pairs. So we compare two versions case by case, on the same cases, and look at the ones that changed. The model doesn't give the same answer every time, so before a release each case runs three times.
+**How sure are we?** With *n* cases a score is uncertain by about 100/√n points: ±16 for our 40 cases, ±10 for the 100 pairs. So we compare two versions case by case, on the same cases, and look at the ones that changed. `evals/compare.py` does that, and says how often luck alone would give such a difference (an exact sign test). The model doesn't give the same answer every time, so before a release each case runs three times (`--times 3`).
+
+**Not every wrong label is equally bad** (section 3). So two kinds are counted apart: a *false label* says something that the papers don't say, and *said less* means "Not enough evidence" although they do say something. Of two versions, the one with fewer false labels is the better one, even if it says less more often.
+
+**The same for SciFact:** for every pair we keep the right answer, the model's answer, and what is left of it after our check. So we see which mistakes the check stops and which would reach the visitor. The experts also marked the sentences that decide each pair. That shows whether the model quotes the right one, not only whether its answer is right.
 
 **By hand:** before each release someone reads 20 answers and marks for every sentence whether it follows from its quote.
 
@@ -303,9 +338,9 @@ GitHub runs the tests on every pull request. A release is then one command on th
 
 | Way | Query and papers (steps 2-4) | Judge (step 5) | What it is for |
 |---|---|---|---|
-| replay | saved | saved answer | testing our own code: no internet, no cost, the same result every time |
-| ask again | saved | asked again | comparing prompts and models for step 5 |
-| all live | new | asked again | measuring steps 2 and 3, and once a week, to notice when the search itself changes |
+| `--replay` | saved | saved answer | testing our own code: no internet, no cost, the same result every time |
+| without either | saved | asked again | comparing prompts and models for step 5 |
+| `--live` | new | asked again | measuring steps 2 and 3, and once a week, to notice when the search itself changes |
 
 Everything saved belongs to one exact request, to the model or to the search. If our code now sends a different one, the replay stops and says so. It never uses an answer to an old request.
 
@@ -332,7 +367,7 @@ The seven steps stay the same at every size. What changes is where the papers co
 | A second search when the first one finds little | the first test run shows model-written queries that find fewer than five papers |
 | A database | answers must be shared by link, or kept longer than 30 days, or there is more than one container |
 | An agent that follows citations | the failed cases show that one search isn't enough |
-| A second model that checks the first | the hand check finds too many sentences that don't follow from their quotes |
+| The second model inside a request, before the visitor sees the answer | the hand check finds too many sentences that don't follow from their quotes |
 | Weighing studies by size and type | the simple count gives labels that experts disagree with |
 | A tracing product such as Langfuse | reading the records by hand takes too long |
 | Releasing to a few visitors first | there are enough visitors to see a difference. Ten a day are not |
@@ -344,9 +379,9 @@ We reviewed this design against its own promises. What we found, worst first:
 
 | Weak point | What we do about it |
 |---|---|
-| **No model has been measured yet.** The queries in the test were written by hand | **blocks the rest:** it's the first thing we build |
+| **No model has been measured yet.** The queries were written by hand, and so are the model replies in the first six cases. They test our code, not the model | **blocks the rest:** the first live run replaces them |
 | **We can't see every paper.** Only 156 of 302 million works have an abstract. For Elsevier's articles from 2022-2025 it's 32% (measured). "Not enough evidence" can mean "we can't read it" | before real users: the page says so next to that label |
-| **A real quote can mislead** (section 5) | before real users: test cases, and the hand check |
+| **A real quote can mislead** (section 5) | code refuses a quote whose denial was left out in front, and the page shows the whole sentence. The rest, before real users: test cases, and the hand check |
 | **Counting isn't weighing.** One small study against a large review gives "Papers disagree" | before real users: the counts, year and type stand next to the label. Weighing comes later |
 | **Health questions get a label like any other** | the owner's decision. The warning line is on every answer |
 | **We depend on OpenAlex.** If it's down, there are no new answers | accepted for now: the page and the examples keep working |
@@ -362,6 +397,16 @@ We reviewed this design against its own promises. What we found, worst first:
 5. The page didn't say who else gets the visitor's text (section 8).
 6. The query written by code could have had more than five ORs (section 4).
 
+**A review of the code on 27 December** compared what it does with what this design promises. One method was to remove a safeguard in a copy and see whether a test fails. For 9 of 40, none did. The mistakes, worst first:
+1. A quote could leave out the word that turns its meaning. "Power posing increases testosterone in healthy adults", cut out of "We found no evidence that …", gave *Supported* (section 5).
+2. The page showed the part of the sentence that the model had chosen, not the exact sentence that section 1 promises.
+3. Papers about retractions were set aside as retracted ones (section 5).
+4. If the newest copy of a paper had no readable abstract, the older one was lost as well (section 5).
+5. A visitor who closed the page counted as an answer in the weekly numbers (section 7).
+6. No test noticed when the test program itself called a failed case passed. The repair tool of the second project relies on that program.
+
+All six are corrected. Now a test fails for each of 59 safeguards that we remove (appendix).
+
 **What should stay, whatever else changes:** code computes the label, not the model. The spending limits sit at the providers. The papers appear before the answer. And finding is measured apart from judging.
 
 ## 14. Building it
@@ -372,6 +417,8 @@ We reviewed this design against its own promises. What we found, worst first:
 | **2 Measured** | the 40 cases and 100 pairs run with one command, the first score is saved, and the three most common causes of failure are fixed |
 | **3 Online** | someone else uses it on their phone; limits, records and undoing a release work |
 | **4 Real users** | three people have used it, their failures are new cases, and the README lists only what exists |
+
+**On 27 December 2026** the base code of all four steps stands: the whole path with its tests, the command in the terminal, the API and its container, the page, the three judges, the load test and the release script. Of the 40 cases, six are written. The 100 SciFact pairs are chosen and load (34 support, 33 contradict, 33 don't say). Still missing, because they need a key, a cloud account or people: every number for quality and time (R2, R3, R4, R6), the other 34 cases, and the first release.
 
 If time runs short, these go first, in this order: the panel "How this answer was made", the weekly live run, 50 of the 100 SciFact pairs. The quote check, the "never" list and the spending limits stay.
 
@@ -391,5 +438,24 @@ On 25 December 2026, from one laptop, without an API key. Twelve texts: six clai
 | Copies among those 250 papers | 6; the worst case was four versions of one review |
 | Retracted papers | hidden by default; with `include_pulled=true` they come back marked. One old copy of a famous retracted paper had no mark, only the words "Retracted article" in its title, so our code reads the title too |
 | Works with an abstract | 156 million of 302 million. Articles from 2022-2025: Elsevier 32%, Wiley 94%, MDPI 100% |
+
+On 26 December 2026, the load test: our API over HTTP with fake services behind it, which take 1.0 s for the query, 1.1 s for the search and 6.0 s for the judge. The second number is measured, the other two are guesses.
+
+| Visitors at the same moment | Answered | 95 of 100 have their papers after | and their answer after |
+|---|---|---|---|
+| 20 | 20 | 2.2 s | 8.2 s (8.1 s without load) |
+| 100 | 100 | 2.5 s | 8.4 s |
+
+On 27 December 2026, the review of the code. No model was asked. SciFact's 5,183 abstracts serve as test texts, split into sentences the way the data set does it.
+
+| What | Result |
+|---|---|
+| Sentences that can lose their denial and still passed our first check | 3,019 of 45,952. For 16 of 71 papers that contradict a claim, that goes for a sentence the experts marked |
+| Words in front of a quote that turn it | a program cut the part that is closest to the claim out of 334 marked sentences. Our rule refused 5 of them, all rightly by our own reading |
+| The same with the words behind the quote | 6 more refused, at least 4 of them wrongly. So the rule looks at the front only |
+| The 23 quotes in the six saved cases | none refused. 13 were only parts of a sentence and now appear whole |
+| Finding the end of a sentence | 96.5% of the data set's ends are found; 0.5% of what the rule finds isn't one there |
+| Titles that start with "retracted" or "withdrawn" | of 125 from OpenAlex, our first rule called 22 retracted, 5 of them wrongly. Now it's 17, all rightly by our own reading |
+| Safeguards removed one at a time in a copy | 9 of 40 were missed by all tests. Now it's none of 59 |
 
 **Official facts used:** [OpenAlex search](https://help.openalex.org/api/searching/) and [prices](https://help.openalex.org/access/pricing/), [OpenRouter limits](https://openrouter.ai/docs/api-reference/limits), [Cloud Run](https://cloud.google.com/run/pricing) and [Cloud Logging](https://cloud.google.com/stackdriver/pricing) prices, [SciFact](https://github.com/allenai/scifact). All read on 25 December 2026. On 26 December: OpenAlex on [keys and budgets](https://help.openalex.org/api/authentication/) and on [abstracts](https://help.openalex.org/api-entities/works/work-object), and [Cloud Run's known issues](https://docs.cloud.google.com/run/docs/known-issues).

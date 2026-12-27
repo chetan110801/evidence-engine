@@ -1,0 +1,39 @@
+"""The structure of the code, as a test: which part may know which.
+
+If a step imported the live services, no test and no eval could put saved answers in their place.
+"""
+
+import ast
+from pathlib import Path
+
+import evidence_engine
+
+HOME = Path(evidence_engine.__file__).parent
+
+
+def imports(file: Path) -> set[str]:
+    found = set()
+    for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.ImportFrom) and node.module:
+            found |= {node.module} | {f"{node.module}.{name.name}" for name in node.names}
+        elif isinstance(node, ast.Import):
+            found |= {name.name for name in node.names}
+    return found
+
+
+def test_steps_and_pipeline_know_the_interface_and_no_real_service():
+    for file in [*HOME.glob("steps/*.py"), HOME / "pipeline.py"]:
+        known = imports(file)
+        assert not known & {"httpx2", "evidence_engine.services.live", "fastapi"}, file.name
+
+
+def test_only_the_two_model_steps_can_use_the_model():
+    users = {
+        f.stem for f in HOME.glob("steps/*.py") if "evidence_engine.services.form" in imports(f)
+    }
+    assert users == {"query", "judge"}
+
+
+def test_the_app_never_needs_the_evals():
+    for file in HOME.rglob("*.py"):
+        assert not any(name.split(".")[0] == "evals" for name in imports(file)), file.name

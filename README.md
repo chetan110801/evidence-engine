@@ -2,21 +2,38 @@
 
 Type a research question or a claim. Get a short answer made only from the abstracts of published papers, with the exact sentence from each paper it rests on.
 
-**Status: a design. Nothing runs yet.** Read [the design](docs/DESIGN.md) and [the decisions behind it](docs/DECISIONS.md).
+**Status: the base code.** The whole path runs with saved answers and has tests. No language model has been measured yet, and nothing is online. Read [the design](docs/DESIGN.md) and [the decisions behind it](docs/DECISIONS.md).
 
 ## The idea
-A language model writes convincing sentences whether or not a source supports them. So in this design the model never has the last word:
+A language model writes convincing sentences whether or not a source supports them. So here the model never has the last word:
 
-- **Ordinary code checks every quote.** A quote that isn't in the paper's abstract, word for word, is dropped. A sentence without a checked quote is dropped too.
+- **Ordinary code checks every quote.** A quote that isn't in the paper's abstract, word for word, is dropped. So is one that leaves out the *no* or *not* in front of it. A sentence without a checked quote is dropped too. The page shows the whole sentence around each quote.
 - **A claim gets a label:** *Supported*, *Contradicted*, *Papers disagree* or *Not enough evidence*. Code computes it from the checked quotes. The model doesn't choose it.
 - **Retracted papers stand apart** and never count as evidence.
 - **No papers, no answer.** If the search fails, the model doesn't fill the gap from what it learned in training.
 
 The label describes the papers that were found. It doesn't say what is true, and it isn't medical advice.
 
+## Try it
+You need [uv](https://docs.astral.sh/uv/). Nothing here costs money without a key.
+
+```bash
+uv sync
+
+# the test cases, with saved answers
+uv run python -m evals --all --replay
+
+# one question; put your OpenRouter key into .env
+cp .env.example .env
+uv run python -m evidence_engine "Is coffee healthy?"
+```
+Without a key, the last command still shows the papers, but no answer.
+
+The API: `uv run uvicorn --factory evidence_engine.api:create_app`. The page: `npm ci` and `npm run dev` in `web/`.
+
 ## Data
 - **Papers:** [OpenAlex](https://openalex.org) (CC0), searched at the moment of the question. Abstracts only, no full texts.
-- **Tests:** 40 cases of our own, and 100 pairs of a claim and an abstract, labelled by experts, from [SciFact](https://github.com/allenai/scifact).
+- **Tests:** the plan is 40 cases of our own, and 100 pairs of a claim and an abstract, labelled by experts, from [SciFact](https://github.com/allenai/scifact). Six of the 40 are written, in `evals/cases/`. Two of them use invented papers and say so.
 
 ## License
 [MIT](LICENSE)

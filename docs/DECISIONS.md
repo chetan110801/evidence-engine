@@ -2,9 +2,9 @@
 
 The choices that shape the evidence engine, and what would make us change them. The design itself is in [DESIGN.md](DESIGN.md).
 
-**Status:** proposed on 25 December 2026, D3, D5 and D12 made more exact on 26 December, approved by the owner the same day. D10 is the owner's own decision.
+**Status:** proposed on 25 December 2026, D3, D5 and D12 made more exact on 26 December, approved by the owner the same day. D10 is the owner's own decision. D14 was added on 26 December, when the owner asked for all three kinds of judge. D15 was added on 27 December, during a review of the code that the owner had asked for, and waits for the owner's yes.
 
-"Measured" means: we ran it on 25 December 2026; the appendix of DESIGN.md says how. The numbers after "Background" are pages of the author's own study notes, which aren't part of this repository.
+"Measured" means: we ran it on 25 December 2026 (for D15 on 27 December); the appendix of DESIGN.md says how. The numbers after "Background" are pages of the author's own study notes, which aren't part of this repository.
 
 ---
 
@@ -238,3 +238,40 @@ The choices that shape the evidence engine, and what would make us change them. 
 **What would change our mind:** nothing so far. The limits themselves change with the measured times.
 
 *Background: 24*
+
+---
+
+## D14 · Three kinds of judge, each for what it does best
+**Choice:** code judges whatever a rule can decide. A second model judges whether a sentence follows from its quotes. A person judges a sample, and with it also the second model.
+
+**Alternatives**
+- only rules: free and exact, but blind to a sentence that says more than its quote
+- only a model as judge: reads everything, but nobody knows how often it is wrong
+- only people: the best judgement, but not for every answer of every version
+
+**Reason:** the three make different mistakes, so each covers what the others can't see. A model that judges without being compared with a person gives a number that looks exact and means nothing. The second model gets one narrow question with three possible answers instead of a mark from 1 to 10, because two judges can agree on the first and hardly ever on the second.
+
+**Cost:** a person has to judge about 50 sentences before the second model counts, and again when it changes. A judged test run costs more than an unjudged one; how much, the first run will show.
+
+**What would change our mind:** the second model doesn't reach a kappa of 0.6 with a person, even with better instructions. Then we drop it and read more ourselves.
+
+*Background: 13, 26*
+
+---
+
+## D15 · The visitor reads the whole sentence, and a quote without its denial doesn't count
+**Choice:** our code finds the quote in the abstract and shows the whole sentence around it. If a word in front of the quote, in the same part of the sentence, denies it or leaves it open (*no, not, never, without, failed to, whether* and a few more), that row is gone.
+
+**Alternatives**
+- show what the model quoted, as our first version did
+- tell the model to quote whole sentences: that changes the prompt, and nothing enforces it
+- show the whole sentence, but refuse nothing: the label would still be wrong
+- a second model compares each quote with its sentence, in every request: seconds, money, and one more part that can fail
+
+**Reason (measured):** "power posing increases testosterone in healthy adults", cut out of "We found no evidence that …", passed every check and gave the label *Supported*. In 3,019 of 45,952 sentences from SciFact's abstracts, the denial can be cut off like that. The rule costs nothing and takes no time.
+
+**Cost:** a short list of English words that we have to look after. And it isn't complete: a denial behind the quote, or in another part of the sentence, passes. Looking there as well refused more right quotes than wrong ones. What helps then is that the visitor reads the whole sentence.
+
+**What would change our mind:** the hand check finds right quotes among the refused ones, or false labels that the list doesn't see in more than 1 of 20 answers. Then a second model reads the sentences.
+
+*Background: 14, 26*

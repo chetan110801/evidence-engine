@@ -1,0 +1,12 @@
+{
+  "id": "vitamin-c-colds",
+  "text": "Vitamin C prevents colds",
+  "kind": "claim",
+  "why": "A health claim that many people believe. Most papers say no, some find an effect in special groups. The same Cochrane review comes twice with two titles, so our search for copies by title misses it.",
+  "expected": {
+    "label": "Papers disagree"
+  },
+  "key_papers": [
+    "https://doi.org/10.1002/14651858.cd000980.pub4"
+  ]
+}

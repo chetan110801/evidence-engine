@@ -8,7 +8,7 @@ get_settings(); nothing else in the package reads os.environ.
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",  # development only; in production the variables come from Secret Manager
         env_file_encoding="utf-8",
+        env_ignore_empty=True,  # "KEY=" in .env means: not set
         extra="ignore",  # .env may also hold values for other tools
         frozen=True,  # settings never change after startup
         hide_input_in_errors=True,  # a key pasted into the wrong line must not land in the logs
@@ -26,6 +27,16 @@ class Settings(BaseSettings):
     app_env: Literal["dev", "test", "prod"] = "dev"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     log_format: Literal["json", "console"] = "json"
+
+    # The two outside services. A SecretStr prints as **********, so a key can't slip into a log.
+    openalex_api_key: SecretStr | None = None  # without it: a small free budget
+    openrouter_api_key: SecretStr | None = None  # without it: no model, so no answers
+    openrouter_url: str = "https://openrouter.ai/api/v1"
+    model: str = "anthropic/claude-haiku-5.5"  # fills in both forms
+    review_model: str = "openai/gpt-6-luna"  # judges answers in the evals, never in a request
+
+    page_origin: str = "http://localhost:3000"  # the only page that may call the API
+    release: str = "dev"  # the commit: code, prompts and model name together
 
     @field_validator("log_level", mode="before")
     @classmethod

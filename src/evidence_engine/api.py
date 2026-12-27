@@ -1,0 +1,101 @@
+"""The API: two addresses.
+
+POST /v1/ask   a stream (Server-Sent Events) with `papers`, then `answer`. Or `problem`.
+GET  /health   "ok". The page calls it when it opens, so that a sleeping container wakes up.
+
+    uvicorn --factory evidence_engine.api:create_app
+"""
+
+import logging
+from collections.abc import AsyncGenerator, AsyncIterable
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
+
+import httpx2
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse
+from fastapi.sse import EventSourceResponse, ServerSentEvent
+from pydantic import BaseModel, Field
+
+from evidence_engine.logs import configure_logging, request_id
+from evidence_engine.pipeline import DEADLINE, answer
+from evidence_engine.records import Answer, Problem, Run
+from evidence_engine.services.interface import Services
+from evidence_engine.services.live import LiveServices
+from evidence_engine.settings import get_settings
+from evidence_engine.steps.limit import VisitorLimit, wrong_with
+from evidence_engine.steps.record import record
+
+log = logging.getLogger(__name__)
+
+
+class Question(BaseModel):
+    text: str = Field(max_length=5000)  # far above our limit, whose message is friendlier
+
+
+def create_app(services: Services | None = None, limit: VisitorLimit | None = None) -> FastAPI:
+    """The live app, or one with other services for tests and the load test."""
+    settings = get_settings()
+    visitors = limit or VisitorLimit()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+        configure_logging(settings.log_level, settings.log_format)
+        # One client for all requests: it keeps connections open, which saves a handshake each
+        # time. The pipeline sets the real time limits; this one only catches a bug.
+        async with httpx2.AsyncClient(timeout=DEADLINE) as client:
+            app.state.services = services or LiveServices(client, settings)
+            yield
+
+    app = FastAPI(title="Evidence Engine", lifespan=lifespan, docs_url=None, redoc_url=None)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[settings.page_origin],
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
+
+    @app.get("/health", response_class=PlainTextResponse)
+    async def health() -> str:
+        return "ok"
+
+    @app.post("/v1/ask", response_class=EventSourceResponse)
+    async def ask(question: Question, request: Request) -> AsyncIterable[ServerSentEvent]:
+        run = Run(text=question.text.strip(), release=settings.release, model=settings.model)
+        token = request_id.set(run.request_id)
+        answered = False
+        try:
+            wait = 0.0 if (wrong := wrong_with(run.text)) else visitors.wait(_visitor(request))
+            if wrong or wait:
+                run.problem = wrong or "slow_down"
+                until = datetime.now(UTC) + timedelta(seconds=wait) if wait else None
+                yield _event(Problem(request_id=run.request_id, reason=run.problem, until=until))
+                return
+            async for event in answer(run, request.app.state.services):
+                answered = isinstance(event, Answer)
+                yield _event(event)
+        except Exception:  # a bug of ours: the visitor gets a sentence, we get the traceback
+            log.exception("the request broke")
+            run.problem = "broken"
+            yield _event(Problem(request_id=run.request_id, reason=run.problem))
+        finally:  # also when the visitor closes the page: then this function is stopped here
+            run.left = not answered and run.problem is None
+            record(run)
+            request_id.reset(token)
+
+    return app
+
+
+def _event(event: BaseModel) -> ServerSentEvent:
+    return ServerSentEvent(event=type(event).__name__.lower(), data=event)
+
+
+def _visitor(request: Request) -> str:
+    """Who is asking, for the limit only: it stays in memory and never reaches a log.
+
+    Cloud Run adds the address it saw at the end of this header. Whatever stands before it was
+    sent along by the visitor and can be invented.
+    """
+    seen = request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
+    return seen or (request.client.host if request.client else "unknown")
