@@ -28,7 +28,7 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **Server-Sent Events from FastAPI itself** (`fastapi.sse`), no extra library. The page reads them with `fetch`, because the browser's `EventSource` can only send GET requests.
 - **No SDK for the model**: one POST request and a Pydantic class. `services/live.py` is the only file that knows the provider.
 - **`require_parameters` in every model request**: two of the five companies that run Haiku don't support forms with a fixed schema, and without this line OpenRouter may pick one of them.
-- **Model replies in the saved cases are marked** `"by": "hand"` or `"by": "live"`. The first six were written by hand, because no key exists yet. The page says so too.
+- **Model replies in the saved cases are marked** `"by": "hand"` or `"by": "live"`. The first six were written by hand, because no key existed yet. Three cases have real replies since 27 December. The page says which kind it plays.
 - **pytest-xdist** runs the tests side by side on the laptop (`-n 6`).
 - **Next.js as plain files** (`output: "export"`), without a library for the look or for the state: one page doesn't need them. Its tests use Node's own test runner.
 - **The page's examples come from the cases** (`python -m evals.examples`), and a test compares them. So a changed field in the API stops the page's type check.
@@ -47,3 +47,11 @@ One line each: the choice, why, and what else was considered. The decisions that
 ## 27 December 2026 · the page in a real browser
 - **Playwright opens the built page in Chromium** (`web/test_page.py`), with the real API and saved answers behind it. Not a simulated page (jsdom): that knows neither the network nor the width of a phone. Not by hand: nobody repeats that after every change.
 - **A dependency group of its own** (`browser`): the browser and its driver take about 460 MB, and neither a plain `pytest` nor the box of a repair agent needs them.
+
+## 27 December 2026 · the live steps and the lab
+- **The lab stands in `evals/`**, not in the app: the container gets only `src/`, so no visitor can reach a switch. It listens on 127.0.0.1 only, because whoever reaches it can spend our money.
+- **One page with two entrances**, `/` and `/lab/`: what we try out in the lab is what visitors get.
+- **The page sends its switches right before each question.** A state that only the server knows can differ from what the page shows, and in our first version it did.
+- **No library for charts**: a bar that shows seconds is one element with a width.
+- **The examples play four times as fast as they were**, and they say so. For people who switched animations off, they appear at once.
+- **`trailingSlash` in Next.js**: a plain file server then finds `/lab/` without a rule of its own.

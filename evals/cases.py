@@ -58,6 +58,8 @@ def records(folder: Path) -> list[dict[str, Any]]:
 
 def save(case_id: str, exchanges: list[Exchange]) -> None:
     """One exchange a line: a changed answer is then one changed line in a pull request."""
-    lines = ",\n".join(json.dumps(e.model_dump(), ensure_ascii=False) for e in exchanges)
+    lines = ",\n".join(
+        json.dumps(e.model_dump(exclude_defaults=True), ensure_ascii=False) for e in exchanges
+    )
     SAVED.mkdir(exist_ok=True)
     (SAVED / f"{case_id}.json").write_text(f"[\n{lines}\n]\n", encoding="utf-8")

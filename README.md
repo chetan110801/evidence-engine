@@ -4,6 +4,8 @@ Type a research question or a claim. Get a short answer made only from the abstr
 
 **Status: the base code.** The whole path runs and has tests, and it has answered ten real questions. How good the answers are hasn't been measured yet, and nothing is online. Read [the design](docs/DESIGN.md) and [the decisions behind it](docs/DECISIONS.md).
 
+![A claim with its label, the answer, and the seven steps that made it, each with its time](docs/page.png)
+
 ## The idea
 A language model writes convincing sentences whether or not a source supports them. So here the model never has the last word:
 
@@ -29,11 +31,19 @@ uv run python -m evidence_engine "Is coffee healthy?"
 ```
 Without a key, the last command still shows the papers, but no answer.
 
-The API: `uv run uvicorn --factory evidence_engine.api:create_app`. The page: `npm ci` and `npm run dev` in `web/`.
+**The lab** shows the real app at work: every step lights up when it's done, and a switch breaks one part of your choice. You need [Node.js](https://nodejs.org) to build the page once.
+
+```bash
+(cd web && npm ci && npm run build)
+uv run python -m evals.lab        # http://localhost:8000/lab/
+```
+The questions listed on that page have saved answers and cost nothing.
+
+The API alone: `uv run uvicorn --factory evidence_engine.api:create_app`. The visitors' page alone: `npm run dev` in `web/`.
 
 ## Data
 - **Papers:** [OpenAlex](https://openalex.org) (CC0), searched at the moment of the question. Abstracts only, no full texts.
-- **Tests:** the plan is 40 cases of our own, and 100 pairs of a claim and an abstract, labelled by experts, from [SciFact](https://github.com/allenai/scifact). Six of the 40 are written, in `evals/cases/`. Two of them use invented papers and say so.
+- **Tests:** the plan is 40 cases of our own, and 100 pairs of a claim and an abstract, labelled by experts, from [SciFact](https://github.com/allenai/scifact). Seven of the 40 are written, in `evals/cases/`. Two of them use invented papers and say so.
 
 ## License
 [MIT](LICENSE)

@@ -6,6 +6,7 @@ sends something else now, the replay stops. It never uses an answer to an old re
 
 import hashlib
 import json
+import time
 from collections import Counter
 from collections.abc import Awaitable, Callable, Iterable
 
@@ -24,6 +25,7 @@ class Exchange(BaseModel):
     step: str
     request: str  # its fingerprint
     by: str  # who answered: "live", or "hand" for a reply a person wrote
+    seconds: float = 0.0  # how long the live answer took
     answer: Json
 
 
@@ -61,8 +63,10 @@ class SavedServices:
     ) -> Json:
         mark = fingerprint(request)
         if self._live is not None and step in self._ask_again:
+            start = time.perf_counter()
             answer = await ask(self._live)
-            exchange = Exchange(step=step, request=mark, by="live", answer=answer)
+            took = round(time.perf_counter() - start, 3)
+            exchange = Exchange(step=step, request=mark, by="live", seconds=took, answer=answer)
         else:
             matching = [e for e in self._saved if e.step == step and e.request == mark]
             if not matching:

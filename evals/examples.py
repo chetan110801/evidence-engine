@@ -1,4 +1,4 @@
-"""Write the examples that the page shows: when it opens, and when today's searches are used up.
+"""Write the examples that the page plays: when it opens, and when today's searches are used up.
 
     python -m evals.examples
 
@@ -14,11 +14,11 @@ from typing import Any
 
 from evals import cases
 from evidence_engine.pipeline import answer
-from evidence_engine.records import Run
+from evidence_engine.records import Answer, Papers, Run, Step, StepDone
 from evidence_engine.services.saved import SavedServices
 from evidence_engine.settings import get_settings
 
-CASES = ("power-posing", "fast-radio-bursts", "ganymede-mercury")
+CASES = ("power-posing", "two-languages", "fast-radio-bursts", "ganymede-mercury")
 FILE = Path(__file__).parents[1] / "web" / "lib" / "examples.json"
 
 
@@ -30,13 +30,25 @@ async def example(case_id: str) -> dict[str, Any]:
         release="example",
         model=get_settings().model,
     )
-    papers, answered = [
-        event.model_dump(mode="json") async for event in answer(run, services)
-    ]  # fmt: skip
-    for measured in ("seconds", "cost"):  # a replay takes no time and costs nothing
-        del answered["how"][measured]
+    steps: list[StepDone] = [Step(name="limit").done(characters=len(run.text))]  # by the API
+    others: dict[str, Any] = {}
+    async for event in answer(run, services):
+        match event:
+            case StepDone():
+                steps.append(event)
+            case Papers():
+                others["papers"] = event.model_dump(mode="json")
+            case Answer():
+                others["answer"] = event.model_dump(mode="json")
+    took = {e.step: e.seconds for e in services.exchanges}
+    for step in steps:  # a replay takes no time: these are the times of the real request
+        step.seconds = took.get(step.name, 0.0)
     by = "hand" if any(e.by == "hand" for e in services.exchanges) else "app"
-    return {"text": run.text, "by": by, "papers": papers, "answer": answered}
+    return {
+        "text": run.text,
+        "by": by,
+        "steps": [s.model_dump(mode="json") for s in steps],
+    } | others
 
 
 async def text() -> str:

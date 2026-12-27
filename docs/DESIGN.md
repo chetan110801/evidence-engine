@@ -14,15 +14,17 @@ Someone types a research question ("What causes fast radio bursts?") or a claim 
 2. **A short answer.** Every sentence carries the numbers of the papers it rests on.
 3. **The exact sentence from each paper,** with a link to the paper.
 4. **Retracted papers, shown apart.** They never count as evidence.
+5. **How the answer was made, while it's being made.** Seven steps light up one after the other. Each one shows what came out of it, how long it took and what it cost (decision D16).
 
 ```
 +----------------------------------------------------+
 | [ Power posing increases testosterone    ] [ Ask ] |
 +----------------------------------------------------+
-| PAPERS DISAGREE     1 supports · 5 contradict      |
+| PAPERS DISAGREE     1 supports · 4 contradict      |
 |                                                    |
-| A 2010 study reported a rise [1]. Later studies    |
-| could not repeat it [3][5].                        |
+| The original 2010 study reported that high-power   |
+| posing raised testosterone. Several later studies  |
+| did not find this... [1][2][3][4][5]               |
 |                                                    |
 | SUPPORTS                                           |
 | [1] Power Posing: Brief Nonverbal Displays... 2010 |
@@ -31,11 +33,18 @@ Someone types a research question ("What causes fast radio bursts?") or a claim 
 | CONTRADICTS                                        |
 | [3] The effects of power posing on... 2024         |
 |     "Power posing was not found to replicate..."   |
-|                                                    |
-| > How this answer was made                         |
++----------------------------------------------------+
+| HOW THIS ANSWER WAS MADE         8.0 s     $0.0031 |
+| ✓ Limit     35 of 500 characters                   |
+| ✓ Query     "power posing" AND (testo...     2.1 s |
+| ✓ Search    22 papers match                  1.9 s |
+| ✓ Prepare   12 to read, 10 set aside               |
+| ✓ Judge     1 supports, 4 contradict         4.0 s |
+| ✓ Check     5 quotes stand, 0 refused              |
+| ✓ Record                                           |
 +----------------------------------------------------+
 ```
-*A sketch. The papers and quotes are real (section 5); the counts are our own reading of the abstracts, not the output of a program.*
+*A real answer of 27 December 2026, shortened. On a wide screen the steps stand on the right.*
 
 **The label describes the papers we found. It doesn't say what is true.** The page says this next to the label.
 
@@ -82,8 +91,8 @@ Health questions are treated like every other topic (decision D10). Every answer
 
 ```
  Browser: one static page (Vercel)
-     |  question             ^  1. papers
-     v                       |  2. checked answer
+     |  question             ^  each step when it's done,
+     v                       |  papers, checked answer
 +-------------- API on Cloud Run ----------------+
 | 1 limit    length, requests per visitor        |
 | 2 query    small model writes a search query   |
@@ -115,12 +124,14 @@ Only steps 2 and 5 use a language model. The other five are ordinary code, which
 
 | Address | Gets | Returns |
 |---|---|---|
-| `POST /v1/ask` | the text, up to 500 characters | a stream with two events: `papers`, then `answer`. Or `problem`, with a reason the page can show |
+| `POST /v1/ask` | the text, up to 500 characters | a stream of events: a `step` after each step, `papers` after the fourth one, `answer` at the end. Or `problem`, with a reason the page can show |
 | `GET /health` | nothing | "ok". The page calls it when it opens, so the container is awake when the visitor presses Ask |
 
 *The usual name for the second one is `/healthz`. We avoid it: Cloud Run keeps [some addresses that end in "z"](https://docs.cloud.google.com/run/docs/known-issues) for itself and doesn't say which. A call to one of those never reaches our container, so it can't wake it.*
 
-One response with two events lets the visitor read the papers while the model works. The answer isn't streamed word by word, because we check it first.
+One response with several events lets the visitor read the papers while the model works, and see which step is running. The answer isn't streamed word by word, because we check it first.
+
+**A step event is a part of the record** that we keep anyway (section 6): what came out of the step, its time, tokens and cost, and why it failed or had to go another way. So the page can't tell another story than our log. The events add 1.1 kB to a stream of 6 to 8 kB (measured). Step 7 has none: the record is written when the stream ends.
 
 ## 5. One request, step by step
 The claim is **"Power posing increases testosterone"**. Steps 3 and 4 use what OpenAlex returned on 25 December 2026. Steps 2 and 5 show what we expected from the model, before any had run. The first real answer, two days later, had the same label: 1 paper supports, 4 contradict.
@@ -180,7 +191,7 @@ Code checks the query: at most 5 AND/OR/NOT (OpenAlex slows down longer ones), b
 
 A question works the same way, with the stance *answers* in place of supports and contradicts. If no sentence is left, the visitor reads "Not enough evidence" and sees the closest papers. For a claim, the label and the quotes can stand without sentences, because both are checked.
 
-**7 · Record.** One JSON line with everything above: the query, the papers, the form, what was dropped and why, the time and cost of each step, the model and the release.
+**7 · Record.** One JSON line with everything above: the query, the papers, what the model filled in, what was dropped and why, the time and cost of each step, the model and the release.
 
 ### What the check cannot catch
 Paper 5 in this list begins: *"Previous work has found that configuring participants into high-power versus low-power physical postures caused increases in subjective feelings of power, testosterone..."* That sentence is really there, so the quote check would pass it as support. But the paper's own result is: *"We were unable to replicate the findings of the original study."*
@@ -209,8 +220,9 @@ The rule for the words in front has gaps, too. It doesn't see a denial *behind* 
 |---|---|
 | Paper | id, doi, title, year, journal, type, cited_by, retracted, abstract |
 | Judgement | paper, stance, quote (the whole sentence), quote_found |
-| Answer | request_id, kind, label, sentences with paper numbers, papers, release |
-| Run record | request_id, time, text, kind, query, query_by (model or code), found, given, judgements, dropped, label, seconds and tokens per step, cost, model, release, problem, left (the visitor closed the page before the answer) |
+| Step | name, seconds, calls, tokens read and written, cost, problem (why a call failed, also when the repeat worked). The event for the page also has what came out |
+| Answer | request_id, kind, label, supports, contradicts, judgements, sentences with paper numbers, release, model |
+| Run record | request_id, time, text, kind, query, query_by (model or code), found, incomplete, given, retracted, left_out, form (what the model filled in, as numbers), judgements, sentences, dropped, label, steps, cost, model, release, problem, left (the visitor closed the page before the answer) |
 | Test case | id, text, kind, expected fields, key papers, why this case |
 
 A **release** is one commit: code, prompts and model name together. Every answer shows it, so a wrong answer can be traced to the exact version that made it.
@@ -220,12 +232,12 @@ Every request has one deadline of 25 s. Inside it, the query gets 3 s, the searc
 
 | What breaks | What the visitor sees | What the code does |
 |---|---|---|
-| The query call fails or returns a bad query | nothing special | uses the code-written query |
+| The query call fails or returns a bad query | the answer as always; step 2 says that our code wrote the query | uses the code-written query |
 | OpenAlex is slow, busy or down | "The paper search isn't answering. Try again in a minute." The examples still work | one repeat if there's time, then stops. No answer from the model |
 | OpenAlex returned an incomplete result | "Some papers may be missing" | goes on, and notes it |
 | The judge call fails or takes too long | the papers, and "We couldn't write a checked answer this time" | one repeat if there's time |
 | The form is broken | the same | counts as a failed call |
-| Quotes aren't in the abstracts | fewer papers in the answer | drops them, counts them |
+| Quotes aren't in the abstracts | fewer papers in the answer; step 6 says how many it refused, and why | drops them, counts them |
 | No paper answers | "Not enough evidence", and the closest papers | normal result, not an error |
 | Today's free searches or model money are used up | "Today's searches are used up. New ones from 14:30. Here are answers we saved." | stops asking until the time the provider names. OpenAlex refills once a day at a time of its own for each account, OpenRouter at midnight UTC |
 | The container was asleep | the page is there; "Waking up" | the page called `/health` when it opened |
@@ -245,7 +257,9 @@ GitHub runs the tests on every pull request. A release is then one command on th
 
 **So we limit what the model can do.** It has no tools, no keys and nobody's private data. At worst, a hostile abstract makes it write a misleading sentence, backed by a real quote from that same abstract. It can't read files, send anything away or see another visitor's question. The test set has a case with a planted instruction.
 
-**What reaches the page:** plain text only. Links are built by our code from the paper's DOI. A link written by the model is never shown.
+**What reaches the page:** plain text only. Links are built by our code from the paper's DOI. A link written by the model is never shown. What the check refused stays in our record: the page learns only how much it was, and why. The one text of a model that is shown unchecked is its search query.
+
+**The lab** (section 10) can break parts and shows whole records. So it isn't in the container, and it answers only on the laptop where it runs.
 
 **Money.** Per visitor: 5 requests at once, then one a minute, 30 a day. The real protection sits at the providers, where our own bugs can't touch it: the model key has a limit of $0.50 a day, the credit is prepaid without automatic refill, and OpenAlex stops at its free $1 a day.
 
@@ -346,6 +360,14 @@ Everything saved belongs to one exact request, to the model or to the search. If
 
 Every case can run alone, with one command that ends in success or failure. That is for us, and for a second project that will repair this app from its failed cases. Every run is kept in `evals/runs/`, the first one too.
 
+**The lab: the same on a page.** `uv run python -m evals.lab` starts the real app on a laptop, with four things more:
+- a switch that breaks one part: the limit, the model, its form, its speed, a quote, the search;
+- the verdict of the rules under every answer, and for a case what it expects;
+- step 6 alone, with any abstract and any quote;
+- all cases with one button, as `--replay` runs them.
+
+The question of a case gets its saved answers, as slowly as the real ones came, and never costs anything. Every other question goes to the real services. A test makes sure that each broken part does what the page says about it, and that no rule is broken, whatever breaks.
+
 ## 11. As it grows
 The rule for the busiest moment: five times the average.
 
@@ -379,7 +401,7 @@ We reviewed this design against its own promises. What we found, worst first:
 
 | Weak point | What we do about it |
 |---|---|
-| **No model has been measured yet.** Ten real questions gave times, costs and one mistake of ours (step 2), but no score. The model replies in the first six cases are still written by hand: they test our code, not the model | **blocks the rest:** the first live run of the cases replaces them |
+| **No model has been measured yet.** Ten real questions gave times, costs and one mistake of ours (step 2), but no score. Of the seven cases, three have a real reply of the model. The other four replies are written by hand: they test our code, not the model | **blocks the rest:** the first live run of the cases |
 | **We can't see every paper.** Only 156 of 302 million works have an abstract. For Elsevier's articles from 2022-2025 it's 32% (measured). "Not enough evidence" can mean "we can't read it" | before real users: the page says so next to that label |
 | **A real quote can mislead** (section 5) | code refuses a quote whose denial was left out in front, and the page shows the whole sentence. The rest, before real users: test cases, and the hand check |
 | **Counting isn't weighing.** One small study against a large review gives "Papers disagree" | before real users: the counts, year and type stand next to the label. Weighing comes later |
@@ -418,9 +440,9 @@ All six are corrected. Now a test fails for each of 59 safeguards that we remove
 | **3 Online** | someone else uses it on their phone; limits, records and undoing a release work |
 | **4 Real users** | three people have used it, their failures are new cases, and the README lists only what exists |
 
-**On 27 December 2026** the base code of all four steps stands: the whole path with its tests, the command in the terminal, the API and its container, the page, the three judges, the load test and the release script. Of the 40 cases, six are written. The 100 SciFact pairs are chosen and load (34 support, 33 contradict, 33 don't say). Still missing, because they need a key, a cloud account or people: every number for quality and time (R2, R3, R4, R6), the other 34 cases, and the first release.
+**On 27 December 2026** the base code of all four steps stands: the whole path with its tests, the command in the terminal, the API and its container, the page with its live steps, the lab, the three judges, the load test and the release script. Of the 40 cases, seven are written, three of them with real replies. The 100 SciFact pairs are chosen and load (34 support, 33 contradict, 33 don't say). Still missing, because they need money, a cloud account or people: every number for quality (R2, R3, R4), the other 33 cases, and the first release.
 
-If time runs short, these go first, in this order: the panel "How this answer was made", the weekly live run, 50 of the 100 SciFact pairs. The quote check, the "never" list and the spending limits stay.
+If time runs short, these go first, in this order: the weekly live run, 50 of the 100 SciFact pairs. The quote check, the "never" list and the spending limits stay.
 
 ## Appendix: what was measured
 On 25 December 2026, from one laptop, without an API key. Twelve texts: six claims, four questions, two made-up claims.
@@ -458,7 +480,7 @@ On 27 December 2026, the review of the code. No model was asked. SciFact's 5,183
 | Titles that start with "retracted" or "withdrawn" | of 125 from OpenAlex, our first rule called 22 retracted, 5 of them wrongly. Now it's 17, all rightly by our own reading |
 | Safeguards removed one at a time in a copy | 9 of 40 were missed by all tests. Now it's none of 59 |
 
-On 27 December 2026, the first ten real requests: six claims and four questions, three at a time, from a laptop, with Claude Haiku 5.5. This shows time and cost. Whether the answers are right wasn't measured.
+On 27 December 2026, the first ten real requests: six claims and four questions, three at a time, from a laptop, with Claude Haiku 5.5. This shows time and cost. Whether the answers are right wasn't measured. The records are in `evals/runs/first-ten/`.
 
 | What | Result |
 |---|---|

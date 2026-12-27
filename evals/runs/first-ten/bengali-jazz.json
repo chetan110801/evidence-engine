@@ -1,0 +1,203 @@
+{
+  "request_id": "be15ed220992",
+  "time": "2026-12-27T08:24:15.902625Z",
+  "text": "Listening to Bengali jazz makes tomato plants immune to rust",
+  "release": "dev",
+  "model": "anthropic/claude-haiku-5.5",
+  "kind": "claim",
+  "query": "listening OR bengali OR jazz OR tomato OR plants OR immune",
+  "query_by": "code",
+  "found": 5939300,
+  "incomplete": false,
+  "given": [
+    {
+      "id": "https://openalex.org/W4389681035",
+      "doi": "https://doi.org/10.4324/9781003275701-3",
+      "title": "Listening to Jazz",
+      "year": 2023,
+      "journal": "Routledge eBooks",
+      "type": "book-chapter",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.4324/9781003275701-3"
+    },
+    {
+      "id": "https://openalex.org/W3134800312",
+      "doi": "https://doi.org/10.3390/molecules26051337",
+      "title": "Ameliorating the Adverse Effects of Tomato mosaic tobamovirus Infecting Tomato Plants in Egypt by Boosting Immunity in Tomato Plants Using Zinc Oxide Nanoparticles",
+      "year": 2021,
+      "journal": "Molecules",
+      "type": "article",
+      "cited_by": 128,
+      "retracted": false,
+      "link": "https://doi.org/10.3390/molecules26051337"
+    },
+    {
+      "id": "https://openalex.org/W4386776021",
+      "doi": "https://doi.org/10.1016/j.crbiot.2023.100144",
+      "title": "Insight into tomato plant immunity to necrotrophic fungi",
+      "year": 2023,
+      "journal": "Current Research in Biotechnology",
+      "type": "article",
+      "cited_by": 22,
+      "retracted": false,
+      "link": "https://doi.org/10.1016/j.crbiot.2023.100144"
+    },
+    {
+      "id": "https://openalex.org/W1991831546",
+      "doi": "https://doi.org/10.1371/journal.ppat.1002130",
+      "title": "The Plant Pathogen Pseudomonas syringae pv. tomato Is Genetically Monomorphic and under Strong Selection to Evade Tomato Immunity",
+      "year": 2011,
+      "journal": "PLoS Pathogens",
+      "type": "article",
+      "cited_by": 286,
+      "retracted": false,
+      "link": "https://doi.org/10.1371/journal.ppat.1002130"
+    },
+    {
+      "id": "https://openalex.org/W2737816685",
+      "doi": "https://doi.org/10.1105/tpc.16.00953",
+      "title": "MYC2 Orchestrates a Hierarchical Transcriptional Cascade That Regulates Jasmonate-Mediated Plant Immunity in Tomato",
+      "year": 2017,
+      "journal": "The Plant Cell",
+      "type": "article",
+      "cited_by": 437,
+      "retracted": false,
+      "link": "https://doi.org/10.1105/tpc.16.00953"
+    },
+    {
+      "id": "https://openalex.org/W4205200612",
+      "doi": "https://doi.org/10.12987/9780300157765",
+      "title": "What to Listen For in Jazz",
+      "year": 2017,
+      "journal": "Yale University Press eBooks",
+      "type": "book",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.12987/9780300157765"
+    },
+    {
+      "id": "https://openalex.org/W3137040108",
+      "doi": "https://doi.org/10.3390/molecules26071818",
+      "title": "Signaling in the Tomato Immunity against Fusarium oxysporum",
+      "year": 2021,
+      "journal": "Molecules",
+      "type": "article",
+      "cited_by": 53,
+      "retracted": false,
+      "link": "https://doi.org/10.3390/molecules26071818"
+    },
+    {
+      "id": "https://openalex.org/W565592468",
+      "doi": null,
+      "title": "Jazz: Essential Listening",
+      "year": 2009,
+      "journal": null,
+      "type": "book",
+      "cited_by": 2,
+      "retracted": false,
+      "link": "https://openalex.org/W565592468"
+    },
+    {
+      "id": "https://openalex.org/W2066386162",
+      "doi": "https://doi.org/10.1371/journal.pgen.1003964",
+      "title": "Role of Tomato Lipoxygenase D in Wound-Induced Jasmonate Biosynthesis and Plant Immunity to Insect Herbivores",
+      "year": 2013,
+      "journal": "PLoS Genetics",
+      "type": "article",
+      "cited_by": 246,
+      "retracted": false,
+      "link": "https://doi.org/10.1371/journal.pgen.1003964"
+    },
+    {
+      "id": "https://openalex.org/W2128653131",
+      "doi": "https://doi.org/10.5897/ajmr12.120",
+      "title": "Evaluation of microbial elicitors to induce plant immunity for tomato wilt",
+      "year": 2013,
+      "journal": "African Journal of Microbiology Research",
+      "type": "article",
+      "cited_by": 17,
+      "retracted": false,
+      "link": "https://doi.org/10.5897/ajmr12.120"
+    },
+    {
+      "id": "https://openalex.org/W2135353885",
+      "doi": "https://doi.org/10.1105/tpc.106.044016",
+      "title": "The Tomato NBARC-LRR Protein Prf Interacts with Pto Kinase in Vivo to Regulate Specific Plant Immunity",
+      "year": 2006,
+      "journal": "The Plant Cell",
+      "type": "article",
+      "cited_by": 329,
+      "retracted": false,
+      "link": "https://doi.org/10.1105/tpc.106.044016"
+    },
+    {
+      "id": "https://openalex.org/W4220879250",
+      "doi": "https://doi.org/10.1186/s43897-022-00029-w",
+      "title": "Genomic structural variation in tomato and its role in plant immunity",
+      "year": 2022,
+      "journal": "Molecular Horticulture",
+      "type": "review",
+      "cited_by": 16,
+      "retracted": false,
+      "link": "https://doi.org/10.1186/s43897-022-00029-w"
+    }
+  ],
+  "retracted": [],
+  "left_out": {
+    "copy": 2,
+    "not among the first 12": 11
+  },
+  "judgements": [],
+  "sentences": [],
+  "dropped": [],
+  "label": "Not enough evidence",
+  "problem": null,
+  "left": false,
+  "steps": [
+    {
+      "name": "query",
+      "seconds": 2.079,
+      "calls": 1,
+      "tokens_read": 606,
+      "tokens_written": 106,
+      "cost": 0.0001136
+    },
+    {
+      "name": "search",
+      "seconds": 2.124,
+      "calls": 1,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.002
+    },
+    {
+      "name": "prepare",
+      "seconds": 0.002,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0
+    },
+    {
+      "name": "judge",
+      "seconds": 2.608,
+      "calls": 1,
+      "tokens_read": 7265,
+      "tokens_written": 291,
+      "cost": 0.000872
+    },
+    {
+      "name": "check",
+      "seconds": 0.0,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0
+    }
+  ],
+  "supports": 0,
+  "contradicts": 0,
+  "cost": 0.002986,
+  "seconds": 6.813
+}

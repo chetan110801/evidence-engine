@@ -1,0 +1,299 @@
+{
+  "request_id": "e273dbb638ab",
+  "time": "2026-12-27T08:24:08.355454Z",
+  "text": "Willpower is a limited resource that runs out with use",
+  "release": "dev",
+  "model": "anthropic/claude-haiku-5.5",
+  "kind": "claim",
+  "query": "\"ego depletion\" AND (willpower OR \"self-control\" OR \"self-regulation\")",
+  "query_by": "model",
+  "found": 713,
+  "incomplete": false,
+  "given": [
+    {
+      "id": "https://openalex.org/W4402300076",
+      "doi": "https://doi.org/10.1016/j.copsyc.2024.101882",
+      "title": "Self-control and limited willpower: Current status of ego depletion theory and research",
+      "year": 2024,
+      "journal": "Current Opinion in Psychology",
+      "type": "review",
+      "cited_by": 159,
+      "retracted": false,
+      "link": "https://doi.org/10.1016/j.copsyc.2024.101882"
+    },
+    {
+      "id": "https://openalex.org/W1984355279",
+      "doi": "https://doi.org/10.1521/soco.2000.18.2.130",
+      "title": "Ego Depletion: A Resource Model of Volition, Self-Regulation, and Controlled Processing",
+      "year": 2000,
+      "journal": "Social Cognition",
+      "type": "article",
+      "cited_by": 760,
+      "retracted": false,
+      "link": "https://doi.org/10.1521/soco.2000.18.2.130"
+    },
+    {
+      "id": "https://openalex.org/W2060763381",
+      "doi": "https://doi.org/10.1037/a0019486",
+      "title": "Ego depletion and the strength model of self-control: A meta-analysis.",
+      "year": 2010,
+      "journal": "Psychological Bulletin",
+      "type": "article",
+      "cited_by": 2778,
+      "retracted": false,
+      "link": "https://doi.org/10.1037/a0019486"
+    },
+    {
+      "id": "https://openalex.org/W2118108696",
+      "doi": "https://doi.org/10.1177/0956797610384745",
+      "title": "Ego Depletion—Is It All in Your Head? Implicit Theories About Willpower Affect Self-Regulation",
+      "year": 2010,
+      "journal": "Psychological Science",
+      "type": "article",
+      "cited_by": 1119,
+      "retracted": false,
+      "link": "https://doi.org/10.1177/0956797610384745"
+    },
+    {
+      "id": "https://openalex.org/W2000141755",
+      "doi": "https://doi.org/10.1177/1745691612454134",
+      "title": "What Is Ego Depletion? Toward a Mechanistic Revision of the Resource Model of Self-Control",
+      "year": 2012,
+      "journal": "Perspectives on Psychological Science",
+      "type": "article",
+      "cited_by": 1338,
+      "retracted": false,
+      "link": "https://doi.org/10.1177/1745691612454134"
+    },
+    {
+      "id": "https://openalex.org/W2123817056",
+      "doi": "https://doi.org/10.1037/0022-3514.74.5.1252",
+      "title": "Ego depletion: Is the active self a limited resource?",
+      "year": 1998,
+      "journal": "Journal of Personality and Social Psychology",
+      "type": "article",
+      "cited_by": 6879,
+      "retracted": false,
+      "link": "https://doi.org/10.1037/0022-3514.74.5.1252"
+    },
+    {
+      "id": "https://openalex.org/W3124686",
+      "doi": "https://doi.org/10.1080/152988602317319302",
+      "title": "Ego Depletion and Self-Control Failure: An Energy Model of the Self's Executive Function",
+      "year": 2002,
+      "journal": "Self and Identity",
+      "type": "article",
+      "cited_by": 823,
+      "retracted": false,
+      "link": "https://doi.org/10.1080/152988602317319302"
+    },
+    {
+      "id": "https://openalex.org/W2125068113",
+      "doi": "https://doi.org/10.1111/j.1751-9004.2007.00001.x",
+      "title": "Self‐Regulation, Ego Depletion, and Motivation",
+      "year": 2007,
+      "journal": "Social and Personality Psychology Compass",
+      "type": "article",
+      "cited_by": 2203,
+      "retracted": false,
+      "link": "https://doi.org/10.1111/j.1751-9004.2007.00001.x"
+    },
+    {
+      "id": "https://openalex.org/W2794855405",
+      "doi": "https://doi.org/10.1177/1745691617716946",
+      "title": "The Strength Model of Self-Regulation: Conclusions From the Second Decade of Willpower Research",
+      "year": 2018,
+      "journal": "Perspectives on Psychological Science",
+      "type": "article",
+      "cited_by": 465,
+      "retracted": false,
+      "link": "https://doi.org/10.1177/1745691617716946"
+    },
+    {
+      "id": "https://openalex.org/W2481998076",
+      "doi": "https://doi.org/10.1093/acprof:oso/9780195391381.003.0020",
+      "title": "Ego Depletion and the Limited Resource Model of Self-Control",
+      "year": 2010,
+      "journal": "Oxford University Press eBooks",
+      "type": "book-chapter",
+      "cited_by": 24,
+      "retracted": false,
+      "link": "https://doi.org/10.1093/acprof:oso/9780195391381.003.0020"
+    },
+    {
+      "id": "https://openalex.org/W2499154041",
+      "doi": "https://doi.org/10.1177/1745691616652873",
+      "title": "A Multilab Preregistered Replication of the Ego-Depletion Effect",
+      "year": 2016,
+      "journal": "Perspectives on Psychological Science",
+      "type": "article",
+      "cited_by": 1374,
+      "retracted": false,
+      "link": "https://doi.org/10.1177/1745691616652873"
+    },
+    {
+      "id": "https://openalex.org/W3119325546",
+      "doi": "https://doi.org/10.1177/0956797621989733",
+      "title": "A Multisite Preregistered Paradigmatic Test of the Ego-Depletion Effect",
+      "year": 2021,
+      "journal": "Psychological Science",
+      "type": "review",
+      "cited_by": 314,
+      "retracted": false,
+      "link": "https://doi.org/10.1177/0956797621989733"
+    }
+  ],
+  "retracted": [],
+  "left_out": {
+    "abstract too short or too long": 1,
+    "not among the first 12": 12
+  },
+  "judgements": [
+    {
+      "paper": 1,
+      "stance": "supports",
+      "quote": "Ego depletion theory proposes that self-regulation depends on a limited energy resource (willpower).",
+      "quote_found": true
+    },
+    {
+      "paper": 2,
+      "stance": "supports",
+      "quote": "Making choices, responding actively instead of passively, restraining impulses, and other acts of self-control and volition all draw on a common resource that is limited and renewable, akin to strength or energy.",
+      "quote_found": true
+    },
+    {
+      "paper": 3,
+      "stance": "supports",
+      "quote": "Results revealed a significant effect of ego depletion on self-control task performance.",
+      "quote_found": true
+    },
+    {
+      "paper": 4,
+      "stance": "contradicts",
+      "quote": "We propose that whether depletion takes place or not depends on a person's belief about whether willpower is a limited resource.",
+      "quote_found": true
+    },
+    {
+      "paper": 5,
+      "stance": "supports",
+      "quote": "This study proposes a process model of depletion, suggesting that exerting self-control at Time 1 causes temporary shifts in both motivation and attention that undermine self-control at Time 2.",
+      "quote_found": true
+    },
+    {
+      "paper": 6,
+      "stance": "supports",
+      "quote": "These results suggest that the self's capacity for active volition is limited and that a range of seemingly different, unrelated acts share a common resource.",
+      "quote_found": true
+    },
+    {
+      "paper": 7,
+      "stance": "supports",
+      "quote": "A program of laboratory studies suggests that self-control depends on a limited resource, akin to energy or strength.",
+      "quote_found": true
+    },
+    {
+      "paper": 8,
+      "stance": "supports",
+      "quote": "A reduction in ego resources can be temporarily overcome by strong motivation – nevertheless, ego depletion is not solely a loss of motivation: Recent experiments indicate that regulatory resources are rooted in physical energy stores.",
+      "quote_found": true
+    },
+    {
+      "paper": 9,
+      "stance": "supports",
+      "quote": "The weight of evidence continues to support the usefulness of the strength model, albeit amid continuing updates and revisions.",
+      "quote_found": true
+    },
+    {
+      "paper": 10,
+      "stance": "supports",
+      "quote": "This chapter suggests that a major reason why people fail at self-control is because it relies on a limited resource.",
+      "quote_found": true
+    },
+    {
+      "paper": 11,
+      "stance": "contradicts",
+      "quote": "Multiple laboratories (k = 23, total N = 2,141) conducted replications of a standardized ego-depletion protocol based on a sequential-task paradigm by Sripada et al. Meta-analysis of the studies revealed that the size of the ego-depletion effect was small with 95% confidence intervals (CIs) that encompassed zero (d = 0.04, 95% CI [-0.07, 0.15].",
+      "quote_found": true
+    },
+    {
+      "paper": 12,
+      "stance": "contradicts",
+      "quote": "Confirmatory tests found a nonsignificant result (d = 0.06).",
+      "quote_found": true
+    }
+  ],
+  "sentences": [
+    {
+      "text": "Twelve papers, from 1998 to 2024, studied ego depletion, the idea that willpower is a limited resource used up by self-control. Papers 1, 2, 3, 5, 6, 7, 8, 9 and 10 report results supporting the limited-resource view, including a meta-analysis of 83 studies (3) and tests showing reduced persistence after self-control tasks (6).",
+      "papers": [
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "text": "Papers 4, 11 and 12 report results against the claim. Paper 4 found depletion depended on people's beliefs about willpower, and two large multi-lab replications (11 and 12) found small or nonsignificant depletion effects.",
+      "papers": [
+        4,
+        11,
+        12
+      ]
+    }
+  ],
+  "dropped": [],
+  "label": "Papers disagree",
+  "problem": null,
+  "left": false,
+  "steps": [
+    {
+      "name": "query",
+      "seconds": 1.982,
+      "calls": 1,
+      "tokens_read": 599,
+      "tokens_written": 51,
+      "cost": 8.54e-05
+    },
+    {
+      "name": "search",
+      "seconds": 2.034,
+      "calls": 1,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.002
+    },
+    {
+      "name": "prepare",
+      "seconds": 0.001,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0
+    },
+    {
+      "name": "judge",
+      "seconds": 4.762,
+      "calls": 1,
+      "tokens_read": 5663,
+      "tokens_written": 956,
+      "cost": 0.0010443
+    },
+    {
+      "name": "check",
+      "seconds": 0.007,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0
+    }
+  ],
+  "supports": 9,
+  "contradicts": 3,
+  "cost": 0.00313,
+  "seconds": 8.786
+}

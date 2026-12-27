@@ -1,0 +1,264 @@
+{
+  "request_id": "ab4476bc323f",
+  "time": "2026-12-27T08:24:29.938995Z",
+  "text": "Does free will exist?",
+  "release": "dev",
+  "model": "anthropic/claude-haiku-5.5",
+  "kind": "question",
+  "query": "free OR exist",
+  "query_by": "code",
+  "found": 6615216,
+  "incomplete": false,
+  "given": [
+    {
+      "id": "https://openalex.org/W2473997831",
+      "doi": "https://doi.org/10.1017/s1477175615000238",
+      "title": "DOES FREE WILL EXIST?",
+      "year": 2015,
+      "journal": "Think",
+      "type": "article",
+      "cited_by": 8,
+      "retracted": false,
+      "link": "https://doi.org/10.1017/s1477175615000238"
+    },
+    {
+      "id": "https://openalex.org/W7242040191",
+      "doi": null,
+      "title": "The Illusion of Agency: Why Free Will Does Not Exist",
+      "year": null,
+      "journal": "PhilPapers (PhilPapers Foundation)",
+      "type": "article",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://openalex.org/W7242040191"
+    },
+    {
+      "id": "https://openalex.org/W7201839119",
+      "doi": "https://doi.org/10.5281/zenodo.21842178",
+      "title": "CAN FREE WILL EXIST? A First-Principles Inquiry",
+      "year": 2026,
+      "journal": "Zenodo (CERN European Organization for Nuclear Research)",
+      "type": "article",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.5281/zenodo.21842178"
+    },
+    {
+      "id": "https://openalex.org/W4381846305",
+      "doi": "https://doi.org/10.1080/09515089.2023.2228336",
+      "title": "Free will: it unlikely exists in light of psychological theories; it “floats” in the complexity paradigm",
+      "year": 2023,
+      "journal": "Philosophical Psychology",
+      "type": "article",
+      "cited_by": 2,
+      "retracted": false,
+      "link": "https://doi.org/10.1080/09515089.2023.2228336"
+    },
+    {
+      "id": "https://openalex.org/W2337531792",
+      "doi": "https://doi.org/10.21555/top.v36i1.130",
+      "title": "DO FREE MINDS EXIST?",
+      "year": 2009,
+      "journal": "Tópicos Revista de Filosofía",
+      "type": "article",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.21555/top.v36i1.130"
+    },
+    {
+      "id": "https://openalex.org/W2396402040",
+      "doi": null,
+      "title": "Does the free will exist?",
+      "year": 2003,
+      "journal": "PubMed",
+      "type": "article",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://openalex.org/W2396402040"
+    },
+    {
+      "id": "https://openalex.org/W4281682331",
+      "doi": "https://doi.org/10.48550/arxiv.2206.02069",
+      "title": "Only what exists can cause: An intrinsic powers view of free will",
+      "year": 2022,
+      "journal": "arXiv",
+      "type": "preprint",
+      "cited_by": 75,
+      "retracted": false,
+      "link": "https://doi.org/10.48550/arxiv.2206.02069"
+    },
+    {
+      "id": "https://openalex.org/W210635908",
+      "doi": null,
+      "title": "If Free Will Doesn't Exist, Neither Does Water",
+      "year": 2013,
+      "journal": "SSRN Electronic Journal",
+      "type": "preprint",
+      "cited_by": 2,
+      "retracted": false,
+      "link": "https://openalex.org/W210635908"
+    },
+    {
+      "id": "https://openalex.org/W2619615974",
+      "doi": "https://doi.org/10.1080/23273798.2017.1325509",
+      "title": "Does dyslexia exist?",
+      "year": 2017,
+      "journal": "Language, Cognition and Neuroscience",
+      "type": "article",
+      "cited_by": 59,
+      "retracted": false,
+      "link": "https://doi.org/10.1080/23273798.2017.1325509"
+    },
+    {
+      "id": "https://openalex.org/W4402576937",
+      "doi": "https://doi.org/10.5840/pc202426110",
+      "title": "If the Free Will Defense Works, Then God Exists",
+      "year": 2024,
+      "journal": "Philosophia Christi",
+      "type": "article",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.5840/pc202426110"
+    },
+    {
+      "id": "https://openalex.org/W3019499856",
+      "doi": "https://doi.org/10.5455/sajem.030101",
+      "title": "Career Choices: Are you the chosen one or the free will really exists?",
+      "year": 2020,
+      "journal": "South Asian Journal of Emergency Medicine",
+      "type": "article",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.5455/sajem.030101"
+    },
+    {
+      "id": "https://openalex.org/W4389555483",
+      "doi": "https://doi.org/10.7764/esla.62187",
+      "title": "“Whatever exists without my knowledge exists without my consent”: Solipsism versus Free Will in Blood Meridian.",
+      "year": 2016,
+      "journal": "English Studies in Latin America: A Journal of Cultural and Literary Criticism",
+      "type": "article",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.7764/esla.62187"
+    }
+  ],
+  "retracted": [],
+  "left_out": {
+    "not a paper": 4,
+    "copy": 2,
+    "abstract too short or too long": 1,
+    "not among the first 12": 6
+  },
+  "judgements": [
+    {
+      "paper": 1,
+      "stance": "answers",
+      "quote": "In this paper, I establish this; and to do so, I define the common libertarian notion of free will, and show how neuroscience, determinism, indeterminism, theological belief, axioms in logic, and even Einstein's theory of relativity each entail that libertarian free will does not exist.",
+      "quote_found": true
+    },
+    {
+      "paper": 2,
+      "stance": "answers",
+      "quote": "By analyzing the causal structures of the material brain and the biological lottery of birth, it argues that human agency is a post-hoc narrative construction rather than an independent force.",
+      "quote_found": true
+    },
+    {
+      "paper": 4,
+      "stance": "answers",
+      "quote": "In summary, it is concluded that there cannot be a categorical assertion of the permanent existence of free will in human functioning.",
+      "quote_found": true
+    },
+    {
+      "paper": 6,
+      "stance": "answers",
+      "quote": "In other words: subjects experience a conscious will when they interpret that their own thoughts are the cause of their decisions, which seems to be nothing more than an illusion.",
+      "quote_found": true
+    },
+    {
+      "paper": 7,
+      "stance": "answers",
+      "quote": "If IIT is right, we do have free will in a genuine sense: we have alternatives, reasons, and values, we make decisions, and we-not our neurons or atoms-are the cause of our willed actions and bear responsibility for them.",
+      "quote_found": true
+    },
+    {
+      "paper": 8,
+      "stance": "answers",
+      "quote": "Third, the powers that constitute free will are plausibly high-level, multiply realizable properties that resist straightforward reduction to the properties that figure in many sciences.",
+      "quote_found": true
+    }
+  ],
+  "sentences": [
+    {
+      "text": "Several papers argue that free will does not exist, citing neuroscience, determinism, and the idea that human agency is a narrative built after the fact (1, 2, 6).",
+      "papers": [
+        1,
+        2,
+        6
+      ]
+    },
+    {
+      "text": "Paper 4 concludes that free will cannot be asserted as permanently present in human functioning, so it appears only at some times.",
+      "papers": [
+        4
+      ]
+    },
+    {
+      "text": "Papers 7 and 8 argue that free will is real or at least plausible, based on intrinsic powers and high-level properties.",
+      "papers": [
+        7,
+        8
+      ]
+    }
+  ],
+  "dropped": [],
+  "label": null,
+  "problem": null,
+  "left": false,
+  "steps": [
+    {
+      "name": "query",
+      "seconds": 1.411,
+      "calls": 1,
+      "tokens_read": 590,
+      "tokens_written": 76,
+      "cost": 9.7e-05
+    },
+    {
+      "name": "search",
+      "seconds": 1.213,
+      "calls": 1,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.002
+    },
+    {
+      "name": "prepare",
+      "seconds": 0.001,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0
+    },
+    {
+      "name": "judge",
+      "seconds": 4.146,
+      "calls": 1,
+      "tokens_read": 5247,
+      "tokens_written": 699,
+      "cost": 0.0008742
+    },
+    {
+      "name": "check",
+      "seconds": 0.002,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0
+    }
+  ],
+  "supports": 0,
+  "contradicts": 0,
+  "cost": 0.002971,
+  "seconds": 6.773
+}

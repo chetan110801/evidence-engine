@@ -1,0 +1,64 @@
+import { type FormEvent, useState } from "react";
+
+import { tryCheck, type Verdict } from "../lib/lab.ts";
+
+// Our own words, not those of a paper.
+const ABSTRACT =
+  "We asked 200 adults to stand in a powerful or a modest pose for two minutes. " +
+  "We found no evidence that power posing increases testosterone in healthy adults. " +
+  "Participants in the powerful pose reported feeling slightly more in charge.";
+
+const QUOTES: [string, string][] = [
+  ["Word for word", "Participants in the powerful pose reported feeling slightly more in charge"],
+  ["Without its “no”", "power posing increases testosterone in healthy adults"],
+  ["One word changed", "power posing strongly increases testosterone in healthy adults"],
+  ["Too short", "increases testosterone"],
+];
+
+/** Step 6 alone: the same code that checks every quote of every answer. */
+export function TryCheck() {
+  const [abstract, setAbstract] = useState(ABSTRACT);
+  const [quote, setQuote] = useState(QUOTES[1]?.[1] ?? "");
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
+
+  async function look(given: string) {
+    setQuote(given);
+    setVerdict(await tryCheck(abstract, given));
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void look(quote);
+  }
+
+  return (
+    <section className="try" aria-label="Try the check">
+      <h2>Try step 6 alone: does this quote count?</h2>
+      <form onSubmit={submit}>
+        <label htmlFor="abstract">What the paper says</label>
+        <textarea id="abstract" rows={4} value={abstract} onChange={(e) => setAbstract(e.target.value)} />
+        <label htmlFor="quote">What the model quotes</label>
+        <input id="quote" type="text" value={quote} onChange={(e) => setQuote(e.target.value)} />
+        <button>Check it</button>
+      </form>
+      <p className="choices">
+        {QUOTES.map(([name, text]) => (
+          <button key={name} className="link" onClick={() => look(text)}>
+            {name}
+          </button>
+        ))}
+      </p>
+      {verdict && (
+        <p role="status" className="verdict">
+          {verdict.counts ? (
+            <>
+              ✓ It counts. The visitor reads the whole sentence: <mark>{verdict.sentence}</mark>
+            </>
+          ) : (
+            <>✗ Refused: {verdict.why}.</>
+          )}
+        </p>
+      )}
+    </section>
+  );
+}

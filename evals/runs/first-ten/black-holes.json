@@ -1,0 +1,271 @@
+{
+  "request_id": "1a500e4c5792",
+  "time": "2026-12-27T08:24:17.145125Z",
+  "text": "Black holes destroy information",
+  "release": "dev",
+  "model": "anthropic/claude-haiku-5.5",
+  "kind": "claim",
+  "query": "(\"black hole\" OR \"black holes\") AND (\"information paradox\" OR \"information loss\" OR \"Hawking radiation\")",
+  "query_by": "model",
+  "found": 6122,
+  "incomplete": false,
+  "given": [
+    {
+      "id": "https://openalex.org/W1640089626",
+      "doi": "https://doi.org/10.2172/808686",
+      "title": "Black Holes, Hawking Radiation and the Information Paradox",
+      "year": 2002,
+      "journal": "OSTI OAI (U.S. Department of Energy Office of Scientific and Technical Information)",
+      "type": "report",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.2172/808686"
+    },
+    {
+      "id": "https://openalex.org/W7171285903",
+      "doi": "https://doi.org/10.58445/rars.3973",
+      "title": "Hawking Radiation and the Black Hole Information Paradox: A Review of Current Theoretical Perspectives",
+      "year": 2026,
+      "journal": null,
+      "type": "preprint",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.58445/rars.3973"
+    },
+    {
+      "id": "https://openalex.org/W4414404264",
+      "doi": "https://doi.org/10.22541/au.175856457.77876984/v1",
+      "title": "The Black Hole Information Paradox: Thermodynamics and Hawking Radiation",
+      "year": 2025,
+      "journal": "Authorea",
+      "type": "preprint",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.22541/au.175856457.77876984/v1"
+    },
+    {
+      "id": "https://openalex.org/W2144575852",
+      "doi": "https://doi.org/10.1103/physrevd.72.084013",
+      "title": "Information loss in black holes",
+      "year": 2005,
+      "journal": "Physical review. D. Particles, fields, gravitation, and cosmology/Physical review. D. Particles and fields",
+      "type": "article",
+      "cited_by": 582,
+      "retracted": false,
+      "link": "https://doi.org/10.1103/physrevd.72.084013"
+    },
+    {
+      "id": "https://openalex.org/W4390214848",
+      "doi": "https://doi.org/10.48550/arxiv.2312.14287",
+      "title": "Hawking Radiation, Entanglement Entropy, and Information Paradox of Kerr Black Holes",
+      "year": 2023,
+      "journal": "arXiv",
+      "type": "preprint",
+      "cited_by": 6,
+      "retracted": false,
+      "link": "https://doi.org/10.48550/arxiv.2312.14287"
+    },
+    {
+      "id": "https://openalex.org/W2937269110",
+      "doi": "https://doi.org/10.1016/j.nuclphysb.2019.114614",
+      "title": "Information paradox in a Kerr-Newman black hole under generalized Hawking radiation",
+      "year": 2019,
+      "journal": "Nuclear Physics B",
+      "type": "article",
+      "cited_by": 15,
+      "retracted": false,
+      "link": "https://doi.org/10.1016/j.nuclphysb.2019.114614"
+    },
+    {
+      "id": "https://openalex.org/W2108509613",
+      "doi": "https://doi.org/10.1142/s0217732306019980",
+      "title": "INFORMATION LOSS IN BLACK HOLE EVAPORATION",
+      "year": 2006,
+      "journal": "Modern Physics Letters A",
+      "type": "article",
+      "cited_by": 53,
+      "retracted": false,
+      "link": "https://doi.org/10.1142/s0217732306019980"
+    },
+    {
+      "id": "https://openalex.org/W1846377796",
+      "doi": "https://doi.org/10.48550/arxiv.1509.01147",
+      "title": "The Information Paradox for Black Holes",
+      "year": 2015,
+      "journal": "arXiv",
+      "type": "preprint",
+      "cited_by": 153,
+      "retracted": false,
+      "link": "https://doi.org/10.48550/arxiv.1509.01147"
+    },
+    {
+      "id": "https://openalex.org/W1980302813",
+      "doi": "https://doi.org/10.1088/0264-9381/11/3/014",
+      "title": "Black hole evaporation without information loss",
+      "year": 1994,
+      "journal": "Classical and Quantum Gravity",
+      "type": "article",
+      "cited_by": 484,
+      "retracted": false,
+      "link": "https://doi.org/10.1088/0264-9381/11/3/014"
+    },
+    {
+      "id": "https://openalex.org/W1613744782",
+      "doi": "https://doi.org/10.48550/arxiv.hep-th/9508151",
+      "title": "The black hole information paradox",
+      "year": 1995,
+      "journal": "arXiv",
+      "type": "preprint",
+      "cited_by": 130,
+      "retracted": false,
+      "link": "https://doi.org/10.48550/arxiv.hep-th/9508151"
+    },
+    {
+      "id": "https://openalex.org/W4415671420",
+      "doi": "https://doi.org/10.47456/cad.astro.v6n2.49480",
+      "title": "O paradoxo da (des)informação em buracos negros",
+      "year": 2025,
+      "journal": "Cadernos de Astronomia",
+      "type": "article",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.47456/cad.astro.v6n2.49480"
+    },
+    {
+      "id": "https://openalex.org/W4416308091",
+      "doi": "https://doi.org/10.53555/jcr.v7:i2.13337",
+      "title": "ASTROPHYSICS AND BLACK HOLE THERMODYNAMICS: A STUDY OF HAWKING RADIATION AND INFORMATION PARADOX",
+      "year": 2020,
+      "journal": "Journal of Critical Reviews",
+      "type": "article",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.53555/jcr.v7:i2.13337"
+    }
+  ],
+  "retracted": [],
+  "left_out": {
+    "not a paper": 1,
+    "not among the first 12": 12
+  },
+  "judgements": [
+    {
+      "paper": 4,
+      "stance": "contradicts",
+      "quote": "The path integral over metrics with trivial topology is unitary and information preserving.",
+      "quote_found": true
+    },
+    {
+      "paper": 5,
+      "stance": "contradicts",
+      "quote": "Based on the consistent result from both approaches, we formulate the information paradox on top of the time evolution of the entanglement entropy between a Kerr black hole and its Hawking radiation quanta. To resolve the information paradox, we carefully keep track of the ingoing Hawking quanta through the Kerr black hole as a quantum wormhole and microscopically derive the Page curve as a time-delay effect.",
+      "quote_found": true
+    },
+    {
+      "paper": 7,
+      "stance": "supports",
+      "quote": "That is, the factual emission process is irreversible, the unitary theory will not be satisfied and information loss is possible.",
+      "quote_found": true
+    },
+    {
+      "paper": 8,
+      "stance": "contradicts",
+      "quote": "Information can be recovered in principle, but it is lost for all practical purposes.",
+      "quote_found": true
+    },
+    {
+      "paper": 9,
+      "stance": "contradicts",
+      "quote": "An approach to black hole quantization is proposed wherein it is assumed that quantum coherence is preserved.",
+      "quote_found": true
+    },
+    {
+      "paper": 11,
+      "stance": "contradicts",
+      "quote": "In this article, we will review the process of black hole evaporation, showing in particular that there is nothing paradoxical about the loss of information in the end.",
+      "quote_found": true
+    },
+    {
+      "paper": 12,
+      "stance": "contradicts",
+      "quote": "The analysis finds that the thermodynamics of black holes agrees on the existence of an information-preserving evaporation sequence which provides consistency between the classical general relativity and the contemporary quantum gravity theories.",
+      "quote_found": true
+    }
+  ],
+  "sentences": [
+    {
+      "text": "Papers 7 and 11 say information loss is possible or, in the end, not paradoxical, since the evaporation is irreversible or the loss is simply accepted.",
+      "papers": [
+        7,
+        11
+      ]
+    },
+    {
+      "text": "Papers 4, 5, 8, 9 and 12 argue that information is preserved, through unitary path integrals, a Page curve from quantum wormholes, recoverable information in principle, or an information-preserving evaporation sequence.",
+      "papers": [
+        4,
+        5,
+        8,
+        9,
+        12
+      ]
+    }
+  ],
+  "dropped": [
+    {
+      "what": "sentence",
+      "text": "The other papers do not state a result on whether information is destroyed, so the papers disagree and the question is still open.",
+      "why": "no checked quote behind it",
+      "paper": null
+    }
+  ],
+  "label": "Papers disagree",
+  "problem": null,
+  "left": false,
+  "steps": [
+    {
+      "name": "query",
+      "seconds": 1.494,
+      "calls": 1,
+      "tokens_read": 591,
+      "tokens_written": 66,
+      "cost": 9.21e-05
+    },
+    {
+      "name": "search",
+      "seconds": 1.721,
+      "calls": 1,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.002
+    },
+    {
+      "name": "prepare",
+      "seconds": 0.002,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0
+    },
+    {
+      "name": "judge",
+      "seconds": 5.151,
+      "calls": 1,
+      "tokens_read": 5085,
+      "tokens_written": 802,
+      "cost": 0.0009095
+    },
+    {
+      "name": "check",
+      "seconds": 0.005,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0
+    }
+  ],
+  "supports": 1,
+  "contradicts": 6,
+  "cost": 0.003002,
+  "seconds": 8.373
+}

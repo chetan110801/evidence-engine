@@ -1,0 +1,10 @@
+{
+  "id": "two-languages",
+  "text": "Speaking two languages delays dementia",
+  "kind": "claim",
+  "why": "Many papers on both sides. Studies that look back at patients of a clinic find a delay of four years, studies that follow healthy people for years find none, and reviews say so.",
+  "expected": {
+    "label": "Papers disagree"
+  },
+  "key_papers": []
+}
