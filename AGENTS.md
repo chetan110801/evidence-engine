@@ -8,7 +8,7 @@ Someone types a research question or a claim and gets an answer made only from p
 ## Who decides what
 - The owner of this repository decides. An agent lays out the options, recommends one, and writes it into `docs/DESIGN.md` and `docs/DECISIONS.md` as a proposal. No code for it before the owner's OK.
 - A small choice made along the way (a library, a file layout, a setting) gets one line in `docs/TOOLING.md`. The owner can overrule it.
-- The owner commits, pushes and merges.
+- An agent may commit, push, and merge a pull request once all its checks are green. Changing the repository's settings, publishing, a force-push and deleting need the owner's yes.
 
 ## Commands
 - Set up a clone: `uv sync`, then `cp .env.example .env`, then `uv run pre-commit install`.
