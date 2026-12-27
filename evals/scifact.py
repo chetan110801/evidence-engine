@@ -22,7 +22,7 @@ from typing import Any, NamedTuple
 
 import httpx2
 
-from evals.cases import new_folder
+from evals.cases import folder_for
 from evidence_engine.monitor import share
 from evidence_engine.pipeline import FOR_JUDGE
 from evidence_engine.records import ReadPaper, Stance, Step
@@ -144,7 +144,7 @@ async def main() -> None:
     async with httpx2.AsyncClient(timeout=FOR_JUDGE) as client:
         rows = await read(pairs, LiveServices(client, settings), step)
     numbers = {"model": settings.model, **score(rows), "cost": round(step.cost, 4)}
-    folder = new_folder(replay=False)  # kept like every run, so that two can be compared
+    folder = folder_for()  # kept like every run, so that two can be compared
     for name, content in (("pairs", rows), ("summary", numbers)):
         text = json.dumps(content, indent=2, ensure_ascii=False)
         (folder / f"{name}.json").write_text(text + "\n", encoding="utf-8")

@@ -1,0 +1,351 @@
+{
+ "text": "Speaking two languages delays dementia",
+ "by": "app",
+ "steps": [
+  {
+   "name": "limit",
+   "seconds": 0.0,
+   "calls": 0,
+   "tokens_read": 0,
+   "tokens_written": 0,
+   "cost": 0.0,
+   "problem": null,
+   "out": {
+    "characters": 38
+   }
+  },
+  {
+   "name": "query",
+   "seconds": 1.831,
+   "calls": 1,
+   "tokens_read": 595,
+   "tokens_written": 50,
+   "cost": 8.45e-05,
+   "problem": null,
+   "out": {
+    "kind": "claim",
+    "query": "bilingual AND (dementia OR \"cognitive decline\" OR \"Alzheimer\")",
+    "by": "model"
+   }
+  },
+  {
+   "name": "search",
+   "seconds": 1.344,
+   "calls": 1,
+   "tokens_read": 0,
+   "tokens_written": 0,
+   "cost": 0.002,
+   "problem": null,
+   "out": {
+    "found": 1019,
+    "best": 25,
+    "incomplete": false
+   }
+  },
+  {
+   "name": "prepare",
+   "seconds": 0.0,
+   "calls": 0,
+   "tokens_read": 0,
+   "tokens_written": 0,
+   "cost": 0.0,
+   "problem": null,
+   "out": {
+    "kept": 12,
+    "retracted": 0,
+    "left_out": {
+     "not a paper": 3,
+     "copy": 1,
+     "abstract too short or too long": 1,
+     "not among the first 12": 8
+    }
+   }
+  },
+  {
+   "name": "judge",
+   "seconds": 4.23,
+   "calls": 1,
+   "tokens_read": 7190,
+   "tokens_written": 992,
+   "cost": 0.001215,
+   "problem": null,
+   "out": {
+    "contradicts": 3,
+    "supports": 8,
+    "doesnt_say": 1,
+    "sentences": 3
+   }
+  },
+  {
+   "name": "check",
+   "seconds": 0.0,
+   "calls": 0,
+   "tokens_read": 0,
+   "tokens_written": 0,
+   "cost": 0.0,
+   "problem": null,
+   "out": {
+    "quotes": 11,
+    "sentences": 3,
+    "refused": []
+   }
+  }
+ ],
+ "papers": {
+  "request_id": "two-languages",
+  "kind": "claim",
+  "papers": [
+   {
+    "id": "https://openalex.org/W2604256670",
+    "doi": "https://doi.org/10.3233/jad-170131",
+    "title": "The Relationship of Bilingualism Compared to Monolingualism to the Risk of Cognitive Decline or Dementia: A Systematic Review and Meta-Analysis",
+    "year": 2017,
+    "journal": "Journal of Alzheimer's Disease",
+    "type": "review",
+    "cited_by": 173,
+    "retracted": false,
+    "n": 1,
+    "link": "https://doi.org/10.3233/jad-170131"
+   },
+   {
+    "id": "https://openalex.org/W2141845616",
+    "doi": "https://doi.org/10.1037/neu0000014",
+    "title": "Bilingualism does not alter cognitive decline or dementia risk among Spanish-speaking immigrants.",
+    "year": 2014,
+    "journal": "Neuropsychology",
+    "type": "article",
+    "cited_by": 260,
+    "retracted": false,
+    "n": 2,
+    "link": "https://doi.org/10.1037/neu0000014"
+   },
+   {
+    "id": "https://openalex.org/W2963211242",
+    "doi": "https://doi.org/10.3390/bs9070081",
+    "title": "A Systematic Review on the Possible Relationship Between Bilingualism, Cognitive Decline, and the Onset of Dementia",
+    "year": 2019,
+    "journal": "Behavioral Sciences",
+    "type": "review",
+    "cited_by": 72,
+    "retracted": false,
+    "n": 3,
+    "link": "https://doi.org/10.3390/bs9070081"
+   },
+   {
+    "id": "https://openalex.org/W2166360608",
+    "doi": "https://doi.org/10.1017/s136672891400087x",
+    "title": "Bilingualism delays clinical manifestation of Alzheimer's disease",
+    "year": 2014,
+    "journal": "Bilingualism: Language and Cognition",
+    "type": "article",
+    "cited_by": 231,
+    "retracted": false,
+    "n": 4,
+    "link": "https://doi.org/10.1017/s136672891400087x"
+   },
+   {
+    "id": "https://openalex.org/W2164585981",
+    "doi": "https://doi.org/10.1212/wnl.0b013e3181fc2a1c",
+    "title": "Delaying the onset of Alzheimer disease: Bilingualism as a form of cognitive reserve",
+    "year": 2010,
+    "journal": "Neurology",
+    "type": "article",
+    "cited_by": 779,
+    "retracted": false,
+    "n": 5,
+    "link": "https://doi.org/10.1212/wnl.0b013e3181fc2a1c"
+   },
+   {
+    "id": "https://openalex.org/W2066646255",
+    "doi": "https://doi.org/10.1212/wnl.0000000000000400",
+    "title": "Bilingualism delays age at onset of dementia, independent of education and immigration status",
+    "year": 2014,
+    "journal": "Neurology",
+    "type": "letter",
+    "cited_by": 74,
+    "retracted": false,
+    "n": 6,
+    "link": "https://doi.org/10.1212/wnl.0000000000000400"
+   },
+   {
+    "id": "https://openalex.org/W3005335547",
+    "doi": "https://doi.org/10.1186/s13195-020-0581-1",
+    "title": "A cross-sectional and longitudinal study on the protective effect of bilingualism against dementia using brain atrophy and cognitive measures",
+    "year": 2020,
+    "journal": "Alzheimer's Research & Therapy",
+    "type": "article",
+    "cited_by": 94,
+    "retracted": false,
+    "n": 7,
+    "link": "https://doi.org/10.1186/s13195-020-0581-1"
+   },
+   {
+    "id": "https://openalex.org/W2806094702",
+    "doi": "https://doi.org/10.1159/000488485",
+    "title": "The Protective Effect of Cantonese/Mandarin Bilingualism on the Onset of Alzheimer Disease",
+    "year": 2018,
+    "journal": "Dementia and Geriatric Cognitive Disorders",
+    "type": "article",
+    "cited_by": 46,
+    "retracted": false,
+    "n": 8,
+    "link": "https://doi.org/10.1159/000488485"
+   },
+   {
+    "id": "https://openalex.org/W2148539460",
+    "doi": "https://doi.org/10.1097/wco.0000000000000267",
+    "title": "Bilingualism, dementia, cognitive and neural reserve",
+    "year": 2015,
+    "journal": "Current Opinion in Neurology",
+    "type": "review",
+    "cited_by": 199,
+    "retracted": false,
+    "n": 9,
+    "link": "https://doi.org/10.1097/wco.0000000000000267"
+   },
+   {
+    "id": "https://openalex.org/W2753409348",
+    "doi": "https://doi.org/10.1002/gps.4778",
+    "title": "The relationship of bilingualism to cognitive decline: The Australian Longitudinal Study of Ageing",
+    "year": 2017,
+    "journal": "International Journal of Geriatric Psychiatry",
+    "type": "article",
+    "cited_by": 28,
+    "retracted": false,
+    "n": 10,
+    "link": "https://doi.org/10.1002/gps.4778"
+   },
+   {
+    "id": "https://openalex.org/W2512546503",
+    "doi": "https://doi.org/10.1093/arclin/acw043.30",
+    "title": "A-30The Effects of Bilingualism on Cognitive Decline in Mild Cognitive Impairment (MCI) and Alzheimer's Disease (AD)",
+    "year": 2016,
+    "journal": "Archives of Clinical Neuropsychology",
+    "type": "article",
+    "cited_by": 1,
+    "retracted": false,
+    "n": 11,
+    "link": "https://doi.org/10.1093/arclin/acw043.30"
+   },
+   {
+    "id": "https://openalex.org/W2965176924",
+    "doi": "https://doi.org/10.3233/jad-190397",
+    "title": "Bilingualism and Dementia: Cognitive Reserve to Linguistic Competency",
+    "year": 2019,
+    "journal": "Journal of Alzheimer's Disease",
+    "type": "review",
+    "cited_by": 44,
+    "retracted": false,
+    "n": 12,
+    "link": "https://doi.org/10.3233/jad-190397"
+   }
+  ],
+  "retracted": [],
+  "incomplete": false
+ },
+ "answer": {
+  "request_id": "two-languages",
+  "kind": "claim",
+  "label": "Papers disagree",
+  "supports": 8,
+  "contradicts": 3,
+  "judgements": [
+   {
+    "paper": 1,
+    "stance": "contradicts",
+    "quote": "CONCLUSION: We did not find that bilingualism protects from cognitive decline or dementia from prospective studies.",
+    "quote_found": true
+   },
+   {
+    "paper": 2,
+    "stance": "contradicts",
+    "quote": "However, bilingualism was not independently associated with rates of cognitive decline or dementia conversion.",
+    "quote_found": true
+   },
+   {
+    "paper": 3,
+    "stance": "supports",
+    "quote": "Moreover, evidence for a delay of the onset of dementia of between 4 and 5.5 years in bilingual individuals compared to monolinguals was found in several studies, but not in all.",
+    "quote_found": true
+   },
+   {
+    "paper": 4,
+    "stance": "supports",
+    "quote": "Results indicated a significant delay for bilinguals of 4.6 years in manifestation and 4.8 years in diagnosis.",
+    "quote_found": true
+   },
+   {
+    "paper": 5,
+    "stance": "supports",
+    "quote": "RESULTS: We found that the bilingual patients had been diagnosed 4.3 years later and had reported the onset of symptoms 5.1 years later than the monolingual patients.",
+    "quote_found": true
+   },
+   {
+    "paper": 7,
+    "stance": "supports",
+    "quote": "In addition, a longitudinal prospective analysis revealed that monolinguals lost more parenchyma and had more cognitive decline than bilinguals in a mean follow-up period of 7 months.",
+    "quote_found": true
+   },
+   {
+    "paper": 8,
+    "stance": "supports",
+    "quote": "RESULTS: Cantonese/Mandarin bilinguals were found to have an older age at AD onset, and older age at the first clinic visit than Mandarin monolinguals and Cantonese monolinguals.",
+    "quote_found": true
+   },
+   {
+    "paper": 9,
+    "stance": "supports",
+    "quote": "SUMMARY: Lifelong bilingualism represents a powerful cognitive reserve delaying the onset of dementia by approximately 4 years.",
+    "quote_found": true
+   },
+   {
+    "paper": 10,
+    "stance": "contradicts",
+    "quote": "Bilingual and non-bilingual participants did not differ in MMSE decline over time (-0.33 points, P = 0.31) nor on baseline tests of executive function (-0.26, P = 0.051).",
+    "quote_found": true
+   },
+   {
+    "paper": 11,
+    "stance": "supports",
+    "quote": "Data Synthesis: Seven out of the ten studies suggested that the active usage of two languages contributes to the delay of cognitive impairment.",
+    "quote_found": true
+   },
+   {
+    "paper": 12,
+    "stance": "supports",
+    "quote": "Many, but not all, studies indicate a delay in dementia symptom onset but worse hippocampal and mesiotemporal atrophy among bilinguals versus monolinguals with AD.",
+    "quote_found": true
+   }
+  ],
+  "sentences": [
+   {
+    "text": "Studies disagree on whether speaking two languages delays dementia. Several clinic-based and retrospective studies (papers 4, 5, 8, 9) report onset delays of about 4 to 5 years in bilingual patients.",
+    "papers": [
+     4,
+     5,
+     8,
+     9
+    ]
+   },
+   {
+    "text": "Prospective, community-based and longitudinal studies largely find no protective effect (papers 1, 2, 10), though one small study reports slower decline in bilinguals (paper 7).",
+    "papers": [
+     1,
+     2,
+     7,
+     10
+    ]
+   },
+   {
+    "text": "Reviews note that the mixed results likely reflect methodological differences between studies, and that retrospective designs are prone to confounding by education (papers 3, 11, 12).",
+    "papers": [
+     3,
+     11,
+     12
+    ]
+   }
+  ],
+  "release": "example",
+  "model": "anthropic/claude-haiku-5.5"
+ }
+}

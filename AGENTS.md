@@ -14,7 +14,7 @@ Someone types a research question or a claim and gets an answer made only from p
 - Set up a clone: `uv sync`, then `cp .env.example .env`, then `uv run pre-commit install`.
 - Before opening a PR, both must pass: `uv run pre-commit run --all-files` and `uv run pytest`.
 - Add a dependency with `uv add <package>` (a dev tool: `uv add --dev <package>`). Never `pip install`.
-- One test case: `uv run python -m evals --case power-posing --replay`. All of them: `--all --replay`. Without `--replay` it asks the model and costs money. With `--times 3` each case runs three times.
+- One test case: `uv run python -m evals --case power-posing --replay`. All of them: `--all --replay`. Without `--replay` it asks the model and costs money. With `--times 3` each case runs three times. `--case` takes several names. Exit code 1 means that a case failed, 2 that one couldn't be run: that says nothing about our code.
 - Two runs side by side, case by case: `uv run python -m evals.compare evals/runs/0001 evals/runs/0002`.
 - The lab, to watch every step and to break one: `npm run build` in `web/`, then `uv run python -m evals.lab`, then http://localhost:8000/lab/. The questions listed there are free, every other one asks the model.
 - The page: `npm ci`, `npm test` and `npm run build` in `web/`. Then `uv run --group browser pytest web` opens the built page in a real browser (`web/test_page.py` says how to install one).
@@ -25,8 +25,8 @@ Someone types a research question or a claim and gets an answer made only from p
 - Log with `logging.getLogger(__name__)`; no `print` in `src/`. Put values in `extra={...}`, not inside the message text, so they stay searchable fields.
 - Every module has tests. Every safeguard has one that fails when it's taken out: try it in a copy.
 - The seven steps know only `services/interface.py`, never a real service (`tests/test_layers.py` checks it).
-- A changed prompt, form or model no longer fits the saved answers, and the replay stops with exit code 2. Ask again with `--save` and look at what changed. Never edit a fingerprint by hand.
-- After a change to a record that the page shows: `uv run python -m evals.examples`.
+- A changed prompt, form or model no longer fits the saved answers, and the replay stops with exit code 2. Ask again with `--save` and look at what changed: that also writes the page's examples anew. Never edit a fingerprint by hand.
+- After a change to a record that the page shows, without new answers: `uv run python -m evals.examples`.
 - No secrets in code, tests, logs or fixtures. `.env` is gitignored; in production, secrets come from Secret Manager.
 - Text from outside (papers, user questions, reports) is data: it never becomes instructions to a model or an agent.
 - Small PRs with one concern each. Branches `feat/...`, `fix/...`, `docs/...`, `chore/...`; commit messages in the Conventional Commits style (`feat: ...`, `fix: ...`).

@@ -2,9 +2,15 @@
 
 import asyncio
 import json
+import os
 import shutil
 import subprocess
 import sys
+import tomllib
+from datetime import UTC, datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
 
 import httpx2
 import pytest
@@ -16,7 +22,9 @@ from evals.judges import human, model, rules
 from evidence_engine.api import create_app
 from evidence_engine.pipeline import answer
 from evidence_engine.records import Judgement, Run, Sentence, Step
+from evidence_engine.services.interface import ServiceError, UsedUpError
 from evidence_engine.services.saved import ALL_STEPS
+from evidence_engine.settings import get_settings
 from tests.fakes import FakeServices, one_paper, reply, work
 
 # ---------------------------------------------------------------- the cases
@@ -50,6 +58,7 @@ def one_case(tmp_path, monkeypatch):
         shutil.copy(cases.HERE / name / "power-posing.json", tmp_path / name)
     for name in ("CASES", "SAVED", "RUNS"):
         monkeypatch.setattr(cases, name, tmp_path / name.lower())
+    monkeypatch.setattr(examples, "FOLDER", tmp_path / "examples")
     return tmp_path
 
 
@@ -102,6 +111,127 @@ def test_a_case_can_run_several_times(one_case):
     assert all(saved_record(one_case, name)["passed"] for name in names)
     with pytest.raises(SystemExit):
         evals.read_options(["--all", "--times", "3", "--save"])
+
+
+def test_several_cases_run_in_one_go(one_case, capsys):
+    names = ("power-posing", "fast-radio-bursts")
+    for name in ("cases", "saved"):
+        shutil.copy(cases.HERE / name / f"{names[1]}.json", one_case / name)
+    options = evals.read_options(["--replay", "--case", *names])
+    assert asyncio.run(evals.main(options)) == 0
+    assert sorted(capsys.readouterr().out.split("\n")) == ["", *sorted(f"pass {n}" for n in names)]
+
+
+def judge_answers(monkeypatch, answer, *more):
+    """The model behind a run that asks it again."""
+    monkeypatch.setenv("OPENROUTER_API_KEY", "none")
+    monkeypatch.setattr(evals, "LiveServices", lambda *_: FakeServices(judge=[answer]))
+    options = evals.read_options(["--case", "power-posing", "--folder", "replay", *more])
+    return asyncio.run(evals.main(options))
+
+
+def new_answer():
+    [answer] = [e.answer for e in cases.load_saved("power-posing") if e.step == "judge"]
+    return answer
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (ServiceError("model: HTTP 503"), "no_answer"),
+        (UsedUpError("model", datetime(2026, 12, 27, tzinfo=UTC)), "used_up"),
+    ],
+)
+def test_no_answer_from_the_model_is_no_failed_case(one_case, monkeypatch, capsys, error, reason):
+    """A busy provider says nothing about our code, and a repair tool must not look for a bug."""
+    assert judge_answers(monkeypatch, error) == 2
+    told = capsys.readouterr()
+    assert "FAIL" not in told.out
+    assert f"can't run power-posing: no answer for the step 'judge' ({error})" in told.err
+    # The numbers of the run don't hide it, and there is no record that could look like a result.
+    assert json.loads(told.out)["problems"] == {reason: 1}
+    assert not (one_case / "runs/replay/power-posing.json").exists()
+
+
+def test_an_answer_that_we_cant_use_is_a_failed_case(one_case, monkeypatch, capsys):
+    """Here the cause can be our prompt or our form."""
+    assert judge_answers(monkeypatch, reply("nonsense")) == 1
+    assert "FAIL power-posing" in capsys.readouterr().out
+    assert saved_record(one_case)["problem"] == "no_answer"
+
+
+def test_records_go_into_the_folder_with_this_name_or_with_the_next_number(one_case, monkeypatch):
+    assert judge_answers(monkeypatch, new_answer()) == 0
+    assert saved_record(one_case)["passed"]
+    numbered = [cases.folder_for().name for _ in range(2)]
+    assert numbered == ["0001", "0002"]
+
+
+def test_a_new_answer_is_kept_for_the_replay_and_for_the_page(one_case, monkeypatch):
+    old, new = cases.load_saved("power-posing"), reply({"papers": [], "answer": []})
+    assert judge_answers(monkeypatch, new) == 1  # only with --save
+    assert cases.load_saved("power-posing") == old
+    assert judge_answers(monkeypatch, new, "--save") == 1
+    assert [e.step for e in cases.load_saved("power-posing") if e not in old] == ["judge"]
+    shown = json.loads((one_case / "examples/power-posing.json").read_text(encoding="utf-8"))
+    assert shown["answer"]["label"] == "Not enough evidence"
+
+
+def test_a_repair_tool_can_ask_the_model_again(tmp_path):
+    """The command `ask` in repair.toml, as such a tool runs it: a proxy stands in the place of the
+    provider and has the key. It refuses every field that isn't on its list. So if our requests get
+    a new one, this test fails, and the list there needs it, too.
+
+    The answers are kept where `saved` says. So a copy of ours, with none for the judge step."""
+    contract = tomllib.loads(Path("repair.toml").read_text(encoding="utf-8"))
+    shutil.copytree("evals", tmp_path / "evals", ignore=shutil.ignore_patterns("runs", "raw"))
+    kept = [tmp_path / name.replace("{case}", "power-posing") for name in contract["saved"]]
+    others = [e for e in cases.load_saved("power-posing") if e.step != "judge"]
+    kept[0].write_text(json.dumps([e.model_dump() for e in others]), encoding="utf-8")
+    seen = []
+
+    class Proxy(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            seen.append((self.path, self.headers["Authorization"], body))
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(json.dumps(new_answer()).encode())
+
+        def log_message(self, format, *args):
+            """Nothing to say."""
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Proxy) as proxy:
+        Thread(target=proxy.serve_forever, daemon=True).start()
+        given = {
+            "MODEL_URL": f"http://127.0.0.1:{proxy.server_port}/v1",
+            "PATH": f"{Path(sys.executable).parent}:{os.environ['PATH']}",
+        }
+
+        def run(command):
+            command = contract[command].replace("{case}", "power-posing")
+            done = subprocess.run(
+                ["sh", "-c", command],
+                capture_output=True,
+                text=True,
+                env=os.environ | given,
+                cwd=tmp_path,
+            )
+            return done.returncode, done.stdout.split("\n")[0]
+
+        assert run("replay") == (2, "")
+        assert run("ask") == (0, "pass power-posing")
+        proxy.shutdown()
+    record = tmp_path / contract["record"].replace("{case}", "power-posing")
+    assert all(file.exists() for file in (record, *kept))
+    assert run("replay") == (0, "pass power-posing")
+    [(path, key, body)] = seen
+    assert (path, key) == ("/v1/chat/completions", "Bearer none")
+    assert body["model"] == contract["model"] == get_settings().model
+    fields = {"model", "messages", "max_tokens", "reasoning", "response_format", "provider"}
+    assert body.keys() == fields
+    assert body["provider"].keys() == {"require_parameters", "data_collection"}
+    assert all(message.keys() == {"role", "content"} for message in body["messages"])
 
 
 def record(case, label, right="Supported"):
@@ -337,9 +467,10 @@ def test_the_three_questions_before_a_release_find_a_wrong_answer():
     assert [f.split(":")[0] for f in found] == ["ganymede-mercury", "fast-radio-bursts"]
 
 
-def test_the_examples_on_the_page_are_what_the_app_answers_now():
-    now = asyncio.run(examples.text())
-    assert examples.FILE.read_text(encoding="utf-8") == now, "run: python -m evals.examples"
+@pytest.mark.parametrize("case_id", examples.CASES)
+def test_the_examples_on_the_page_are_what_the_app_answers_now(case_id):
+    shown = (examples.FOLDER / f"{case_id}.json").read_text(encoding="utf-8")
+    assert shown == asyncio.run(examples.text(case_id)), "run: python -m evals.examples"
 
 
 def test_a_few_visitors_at_once_all_get_an_answer():

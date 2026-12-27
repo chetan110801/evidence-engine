@@ -4,7 +4,10 @@
 
 They're the real events of saved cases, so the page can't promise more than the app does. An
 example whose model reply was written by hand carries that mark, and the page says so. The page
-builds on the same file, so a field that changes here and not there stops its type check.
+builds on the same files, so a field that changes here and not there stops its type check.
+
+Whoever keeps a new answer for one of these cases (`python -m evals --save`) gets its new
+example, too.
 """
 
 import asyncio
@@ -19,7 +22,7 @@ from evidence_engine.services.saved import SavedServices
 from evidence_engine.settings import get_settings
 
 CASES = ("power-posing", "two-languages", "fast-radio-bursts", "ganymede-mercury")
-FILE = Path(__file__).parents[1] / "web" / "lib" / "examples.json"
+FOLDER = Path(__file__).parents[1] / "web" / "lib" / "examples"
 
 
 async def example(case_id: str) -> dict[str, Any]:
@@ -51,11 +54,20 @@ async def example(case_id: str) -> dict[str, Any]:
     } | others
 
 
-async def text() -> str:
-    all_of_them = [await example(case_id) for case_id in CASES]
-    return json.dumps(all_of_them, indent=1, ensure_ascii=False) + "\n"
+async def text(case_id: str) -> str:
+    return json.dumps(await example(case_id), indent=1, ensure_ascii=False) + "\n"
+
+
+async def write(case_id: str) -> None:
+    FOLDER.mkdir(parents=True, exist_ok=True)
+    (FOLDER / f"{case_id}.json").write_text(await text(case_id), encoding="utf-8")
+
+
+async def main() -> None:
+    for case_id in CASES:
+        await write(case_id)
+    print(f"wrote {len(CASES)} examples")
 
 
 if __name__ == "__main__":
-    FILE.write_text(asyncio.run(text()), encoding="utf-8")
-    print(f"wrote {len(CASES)} examples")
+    asyncio.run(main())
