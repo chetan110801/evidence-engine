@@ -1,0 +1,59 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { judge, type Lab, openLab, set } from "../../lib/lab.ts";
+import { Cases } from "../../parts/Cases.tsx";
+import { Engine } from "../../parts/Engine.tsx";
+import { TryCheck } from "../../parts/TryCheck.tsx";
+
+const hint = (free: boolean) =>
+  free ? "Free: we saved the answers to this one." : "Asks the real services: about $0.001 for the model.";
+
+/** The visitor's page with switches: it needs evals/lab.py on the same laptop. */
+export default function LabPage() {
+  const [lab, setLab] = useState<Lab | null>();
+  const [broken, setBroken] = useState("nothing");
+
+  useEffect(() => {
+    openLab().then(setLab, () => setLab(null));
+  }, []);
+
+  return (
+    <main>
+      <nav aria-label="The two projects">
+        <strong>Evidence engine</strong>
+        <a href="http://localhost:4000">Repair agent</a>
+      </nav>
+      <header>
+        <h1>The lab</h1>
+        <p>The real app on this laptop. Ask something and watch the seven steps. Then break one part and ask again.</p>
+      </header>
+      {lab === null && (
+        <p className="problem">
+          The lab isn&apos;t running. Start it in the project&apos;s folder: <code>uv run python -m evals.lab</code>
+        </p>
+      )}
+      {lab && (
+        <>
+          <Engine before={(shown) => set(broken, shown)} after={judge} cases={lab.cases} hint={hint}>
+            <fieldset>
+              <legend>What breaks?</legend>
+              <div className="choices">
+                {lab.breaks.map(({ name, title }) => (
+                  <label key={name}>
+                    <input type="radio" name="broken" checked={broken === name} onChange={() => setBroken(name)} />
+                    {title}
+                  </label>
+                ))}
+              </div>
+              <p className="note">{lab.breaks.find(({ name }) => name === broken)?.expect}</p>
+            </fieldset>
+          </Engine>
+          <TryCheck />
+          <Cases />
+        </>
+      )}
+    </main>
+  );
+}

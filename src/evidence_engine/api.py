@@ -1,6 +1,7 @@
 """The API: two addresses.
 
-POST /v1/ask   a stream (Server-Sent Events) with `papers`, then `answer`. Or `problem`.
+POST /v1/ask   a stream (Server-Sent Events): a `step` after each step, `papers` as soon as they
+               are there, and `answer` at the end. Or `problem`.
 GET  /health   "ok". The page calls it when it opens, so that a sleeping container wakes up.
 
     uvicorn --factory evidence_engine.api:create_app
@@ -19,8 +20,8 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field
 
 from evidence_engine.logs import configure_logging, request_id
-from evidence_engine.pipeline import DEADLINE, answer
-from evidence_engine.records import Answer, Problem, Run
+from evidence_engine.pipeline import DEADLINE, Event, answer
+from evidence_engine.records import Answer, Papers, Problem, Run, StepDone
 from evidence_engine.services.interface import Services
 from evidence_engine.services.live import LiveServices
 from evidence_engine.settings import get_settings
@@ -28,6 +29,14 @@ from evidence_engine.steps.limit import VisitorLimit, wrong_with
 from evidence_engine.steps.record import record
 
 log = logging.getLogger(__name__)
+
+# The names that the page knows. A renamed class must not change them.
+EVENTS: dict[type, str] = {
+    StepDone: "step",
+    Papers: "papers",
+    Answer: "answer",
+    Problem: "problem",
+}
 
 
 class Question(BaseModel):
@@ -66,7 +75,10 @@ def create_app(services: Services | None = None, limit: VisitorLimit | None = No
         token = request_id.set(run.request_id)
         answered = False
         try:
-            wait = 0.0 if (wrong := wrong_with(run.text)) else visitors.wait(_visitor(request))
+            with run.step("limit") as step:
+                wrong = wrong_with(run.text)
+                wait = 0.0 if wrong else visitors.wait(_visitor(request))
+            yield _event(step.done(characters=len(run.text)))
             if wrong or wait:
                 run.problem = wrong or "slow_down"
                 until = datetime.now(UTC) + timedelta(seconds=wait) if wait else None
@@ -87,8 +99,8 @@ def create_app(services: Services | None = None, limit: VisitorLimit | None = No
     return app
 
 
-def _event(event: BaseModel) -> ServerSentEvent:
-    return ServerSentEvent(event=type(event).__name__.lower(), data=event)
+def _event(event: Event) -> ServerSentEvent:
+    return ServerSentEvent(event=EVENTS[type(event)], data=event)
 
 
 def _visitor(request: Request) -> str:

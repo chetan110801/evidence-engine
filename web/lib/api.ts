@@ -3,6 +3,36 @@
 export type Kind = "claim" | "question";
 export type Stance = "supports" | "contradicts" | "answers";
 
+/** What came out of a step. Each step has a few of these, and one that failed has none. */
+export type Out = {
+  characters?: number;
+  query?: string;
+  by?: string;
+  found?: number;
+  best?: number;
+  kept?: number;
+  retracted?: number;
+  left_out?: Record<string, number | undefined>;
+  supports?: number;
+  contradicts?: number;
+  answers?: number;
+  doesnt_say?: number;
+  sentences?: number;
+  quotes?: number;
+  refused?: { what: string; why: string; paper: number | null }[];
+};
+
+export type Step = {
+  name: string;
+  seconds: number;
+  calls: number;
+  tokens_read: number;
+  tokens_written: number;
+  cost: number;
+  problem: string | null;
+  out: Out;
+};
+
 export type Paper = {
   title: string;
   year: number | null;
@@ -26,17 +56,29 @@ export type Answer = {
   judgements: { paper: number; stance: Stance; quote: string }[];
   sentences: { text: string; papers: number[] }[];
   release: string;
-  how: Record<string, string | number | null | undefined>;
+  model: string;
 };
 
-export type Problem = { reason: string; until: string | null };
+export type Problem = { reason: string; until: string | null; request_id?: string };
 
 export type Event =
+  | { name: "step"; data: Step }
   | { name: "papers"; data: Papers }
   | { name: "answer"; data: Answer }
   | { name: "problem"; data: Problem };
 
-const API = process.env.NEXT_PUBLIC_API ?? "http://localhost:8000";
+/** Everything the page knows about one question: what the events have brought so far. */
+export type Shown = {
+  text: string;
+  steps: Step[];
+  papers?: Papers;
+  answer?: Answer;
+  problem?: Problem;
+  by?: string; // only for an example: who wrote its answer
+  case?: string; // only in the lab: the case whose saved answers are used
+};
+
+export const API = process.env.NEXT_PUBLIC_API ?? "http://localhost:8000";
 
 /** Wake the API while the visitor is still typing. Resolves when it's awake. */
 export async function wake(): Promise<void> {
@@ -55,7 +97,7 @@ export async function* ask(text: string): AsyncGenerator<Event> {
     });
     if (response.ok && response.body) {
       for await (const event of read(response.body)) {
-        finished = event.name !== "papers";
+        finished ||= event.name === "answer" || event.name === "problem";
         yield event;
       }
     }

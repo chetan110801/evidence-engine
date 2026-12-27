@@ -1,0 +1,261 @@
+{
+  "request_id": "2de65e0b7fd5",
+  "time": "2026-12-27T08:24:23.754035Z",
+  "text": "Why do galaxies spin faster than their visible mass allows?",
+  "release": "dev",
+  "model": "anthropic/claude-haiku-5.5",
+  "kind": "question",
+  "query": "(\"galaxy rotation curve\" OR \"rotation curves\") AND (\"dark matter\" OR \"missing mass\")",
+  "query_by": "model",
+  "found": 5961,
+  "incomplete": false,
+  "given": [
+    {
+      "id": "https://openalex.org/W2170991355",
+      "doi": "https://doi.org/10.1046/j.1365-8711.2001.04456.x",
+      "title": "Dwarf galaxy rotation curves and the core problem of dark matter haloes",
+      "year": 2001,
+      "journal": "Monthly Notices of the Royal Astronomical Society",
+      "type": "article",
+      "cited_by": 365,
+      "retracted": false,
+      "link": "https://doi.org/10.1046/j.1365-8711.2001.04456.x"
+    },
+    {
+      "id": "https://openalex.org/W2065726607",
+      "doi": "https://doi.org/10.1086/498208",
+      "title": "Galaxy Rotation Curves without Nonbaryonic Dark Matter",
+      "year": 2006,
+      "journal": "The Astrophysical Journal",
+      "type": "article",
+      "cited_by": 407,
+      "retracted": false,
+      "link": "https://doi.org/10.1086/498208"
+    },
+    {
+      "id": "https://openalex.org/W1872023273",
+      "doi": "https://doi.org/10.1111/j.1365-2966.2007.11401.x",
+      "title": "Low surface brightness galaxy rotation curves in the low energy limit of Rn gravity: no need for dark matter?",
+      "year": 2007,
+      "journal": "Monthly Notices of the Royal Astronomical Society",
+      "type": "article",
+      "cited_by": 425,
+      "retracted": false,
+      "link": "https://doi.org/10.1111/j.1365-2966.2007.11401.x"
+    },
+    {
+      "id": "https://openalex.org/W2952973711",
+      "doi": "https://doi.org/10.4236/ijaa.2019.92010",
+      "title": "A Study of Dark Matter with Spiral Galaxy Rotation Curves. Part II",
+      "year": 2019,
+      "journal": "International Journal of Astronomy and Astrophysics",
+      "type": "article",
+      "cited_by": 7,
+      "retracted": false,
+      "link": "https://doi.org/10.4236/ijaa.2019.92010"
+    },
+    {
+      "id": "https://openalex.org/W2942633336",
+      "doi": "https://doi.org/10.4236/ijaa.2019.92007",
+      "title": "A Study of Dark Matter with Spiral Galaxy Rotation Curves",
+      "year": 2019,
+      "journal": "International Journal of Astronomy and Astrophysics",
+      "type": "article",
+      "cited_by": 28,
+      "retracted": false,
+      "link": "https://doi.org/10.4236/ijaa.2019.92007"
+    },
+    {
+      "id": "https://openalex.org/W4414260131",
+      "doi": "https://doi.org/10.1140/epjc/s10052-025-14705-w",
+      "title": "Perfect fluid dark matter: a viability test with galaxy rotation curves",
+      "year": 2025,
+      "journal": "The European Physical Journal C",
+      "type": "article",
+      "cited_by": 11,
+      "retracted": false,
+      "link": "https://doi.org/10.1140/epjc/s10052-025-14705-w"
+    },
+    {
+      "id": "https://openalex.org/W4322734680",
+      "doi": "https://doi.org/10.3847/1538-4357/acb8bd",
+      "title": "Galaxy Rotation Curves and Universal Scaling Relations: Comparison between Phenomenological and Fermionic Dark Matter Profiles",
+      "year": 2023,
+      "journal": "The Astrophysical Journal",
+      "type": "article",
+      "cited_by": 28,
+      "retracted": false,
+      "link": "https://doi.org/10.3847/1538-4357/acb8bd"
+    },
+    {
+      "id": "https://openalex.org/W2606424867",
+      "doi": "https://doi.org/10.1088/1674-1137/41/5/055101",
+      "title": "Comparing dark matter models, modified Newtonian dynamics and modified gravity in accounting for galaxy rotation curves",
+      "year": 2017,
+      "journal": "Chinese Physics C",
+      "type": "article",
+      "cited_by": 13,
+      "retracted": false,
+      "link": "https://doi.org/10.1088/1674-1137/41/5/055101"
+    },
+    {
+      "id": "https://openalex.org/W1783220829",
+      "doi": "https://doi.org/10.48550/arxiv.astro-ph/0703430",
+      "title": "Disk galaxy rotation curves and dark matter distribution",
+      "year": 2007,
+      "journal": "arXiv",
+      "type": "preprint",
+      "cited_by": 21,
+      "retracted": false,
+      "link": "https://doi.org/10.48550/arxiv.astro-ph/0703430"
+    },
+    {
+      "id": "https://openalex.org/W2010539439",
+      "doi": "https://doi.org/10.1088/1475-7516/2005/05/003",
+      "title": "Gravitational theory, galaxy rotation curves and cosmology without dark matter",
+      "year": 2005,
+      "journal": "Journal of Cosmology and Astroparticle Physics",
+      "type": "article",
+      "cited_by": 177,
+      "retracted": false,
+      "link": "https://doi.org/10.1088/1475-7516/2005/05/003"
+    },
+    {
+      "id": "https://openalex.org/W2736626403",
+      "doi": null,
+      "title": "Galaxy Rotation Curves: is there a Need for Dark Matter?",
+      "year": 2017,
+      "journal": "viXra",
+      "type": "preprint",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://openalex.org/W2736626403"
+    },
+    {
+      "id": "https://openalex.org/W4283463439",
+      "doi": "https://doi.org/10.1088/1361-6382/acaae6",
+      "title": "Understanding galaxy rotation curves with Verlinde’s emergent gravity",
+      "year": 2022,
+      "journal": "Classical and Quantum Gravity",
+      "type": "article",
+      "cited_by": 23,
+      "retracted": false,
+      "link": "https://doi.org/10.1088/1361-6382/acaae6"
+    }
+  ],
+  "retracted": [],
+  "left_out": {
+    "not a paper": 1,
+    "not among the first 12": 12
+  },
+  "judgements": [
+    {
+      "paper": 2,
+      "stance": "answers",
+      "quote": "We apply the modified acceleration law obtained from Einstein gravity coupled to a massive skew-symmetric field F μνλ to the problem of explaining galaxy rotation curves without exotic dark matter.",
+      "quote_found": true
+    },
+    {
+      "paper": 3,
+      "stance": "answers",
+      "quote": "We find a very good agreement between the theoretical rotation curve and the data using only stellar disc and interstellar gas when the slope n of the gravity Lagrangian is set to the value n= 3.5 (giving β= 0.817) obtained by fitting the Type Ia supernova Hubble diagram with the assumed power-law f(R) model and no dark matter.",
+      "quote_found": true
+    },
+    {
+      "paper": 5,
+      "stance": "answers",
+      "quote": "A model that describes a mixture of two self-gravitating non-relativistic ideal gases, “baryons” and “dark matter”, reproduces the measured rotation curves within observational uncertainties.",
+      "quote_found": true
+    },
+    {
+      "paper": 6,
+      "stance": "answers",
+      "quote": "This framework yields two families of static, spherically symmetric solutions: a Power-Law metric and a Logarithmic metric.",
+      "quote_found": true
+    },
+    {
+      "paper": 10,
+      "stance": "answers",
+      "quote": "For weak fields a fit to the flat rotation curves of galaxies is obtained in terms of the mass (mass-to-light ratio M / L ) of galaxies.",
+      "quote_found": true
+    },
+    {
+      "paper": 11,
+      "stance": "answers",
+      "quote": "The apparent red-shift will indicate that the values of the rotation velocities are three times the actual values, which in turn makes the mass of the galaxy nine times larger than the actual mass compare with the luminosity mass ratio and therefore indicating nearly an order of magnitude larger mass for the host galaxy of which about 90% of Dark Matter inferred in the host galaxy.",
+      "quote_found": true
+    },
+    {
+      "paper": 12,
+      "stance": "answers",
+      "quote": "Our results suggest that Verlinde’s emergent gravity could be a good solution to the missing mass problem without introducing dark matter.",
+      "quote_found": true
+    }
+  ],
+  "sentences": [
+    {
+      "text": "Several papers propose that galaxy rotation can be explained without dark matter, using modified gravity or emergent gravity models. Paper 3 fits galaxy rotation curves with a modified gravity law without dark matter, paper 2 reports a fit using a modified acceleration law, and paper 12 finds that Verlinde's emergent gravity matches observed accelerations.",
+      "papers": [
+        2,
+        3,
+        12
+      ]
+    },
+    {
+      "text": "Other papers instead find that rotation curves are well modeled by dark matter, such as a two-gas mixture model with a dark matter component, and fits with dark matter halo profiles. Paper 5 reproduces measured rotation curves with a baryon and dark matter model.",
+      "papers": [
+        5
+      ]
+    }
+  ],
+  "dropped": [],
+  "label": null,
+  "problem": null,
+  "left": false,
+  "steps": [
+    {
+      "name": "query",
+      "seconds": 1.645,
+      "calls": 1,
+      "tokens_read": 603,
+      "tokens_written": 61,
+      "cost": 9.08e-05
+    },
+    {
+      "name": "search",
+      "seconds": 1.411,
+      "calls": 1,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.002
+    },
+    {
+      "name": "prepare",
+      "seconds": 0.002,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0
+    },
+    {
+      "name": "judge",
+      "seconds": 4.407,
+      "calls": 1,
+      "tokens_read": 7041,
+      "tokens_written": 934,
+      "cost": 0.0011711
+    },
+    {
+      "name": "check",
+      "seconds": 0.007,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0
+    }
+  ],
+  "supports": 0,
+  "contradicts": 0,
+  "cost": 0.003262,
+  "seconds": 7.472
+}

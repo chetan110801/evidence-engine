@@ -11,7 +11,7 @@ import uuid
 from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
@@ -94,6 +94,16 @@ class Step(BaseModel):
     tokens_read: int = 0
     tokens_written: int = 0
     cost: float = 0.0
+    problem: str | None = None  # why a call failed. It stays, also when the repeat then worked
+
+    def done(self, **out: object) -> StepDone:
+        return StepDone(**self.model_dump(), out=out)
+
+
+class StepDone(Step):
+    """The event after each step: what it took, and what came out of it. The page draws it live."""
+
+    out: dict[str, Any]
 
 
 class Run(BaseModel):
@@ -113,6 +123,7 @@ class Run(BaseModel):
     given: list[Paper] = []  # what the model read, in this order
     retracted: list[Paper] = []  # shown apart, never counted
     left_out: dict[str, int] = {}  # reason: how many
+    form: dict[str, int] = {}  # what the model filled in, counted before the check
     judgements: list[Judgement] = []
     sentences: list[Sentence] = []
     dropped: list[Dropped] = []
@@ -160,7 +171,7 @@ class Numbered(Paper):
 
 
 class Papers(Record):
-    """The first event: the papers, as soon as the search is done."""
+    """The papers, as soon as the search is done."""
 
     request_id: str
     kind: Kind
@@ -170,7 +181,7 @@ class Papers(Record):
 
 
 class Answer(Record):
-    """The second event: only what passed the check."""
+    """The last event: only what passed the check."""
 
     request_id: str
     kind: Kind
@@ -180,7 +191,7 @@ class Answer(Record):
     judgements: list[Judgement]
     sentences: list[Sentence]
     release: str
-    how: dict[str, str | int | float | None]  # the panel "How this answer was made"
+    model: str
 
 
 class Problem(Record):

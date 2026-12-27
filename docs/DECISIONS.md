@@ -2,9 +2,9 @@
 
 The choices that shape the evidence engine, and what would make us change them. The design itself is in [DESIGN.md](DESIGN.md).
 
-**Status:** proposed on 25 December 2026, D3, D5 and D12 made more exact on 26 December, approved by the owner the same day. D10 is the owner's own decision. D14 was added on 26 December, when the owner asked for all three kinds of judge. D15 was added on 27 December, during a review of the code that the owner had asked for, and waits for the owner's yes.
+**Status:** proposed on 25 December 2026, D3, D5 and D12 made more exact on 26 December, approved by the owner the same day. D10 is the owner's own decision. D14 was added on 26 December, when the owner asked for all three kinds of judge. D15 was added on 27 December, during a review of the code that the owner had asked for, and waits for the owner's yes. D16 was asked for and approved by the owner on 27 December.
 
-"Measured" means: we ran it on 25 December 2026 (for D15 on 27 December); the appendix of DESIGN.md says how. The numbers after "Background" are pages of the author's own study notes, which aren't part of this repository.
+"Measured" means: we ran it on 25 December 2026 (for D15 and D16 on 27 December); the appendix of DESIGN.md says how. The numbers after "Background" are pages of the author's own study notes, which aren't part of this repository.
 
 ---
 
@@ -275,3 +275,23 @@ The choices that shape the evidence engine, and what would make us change them. 
 **What would change our mind:** the hand check finds right quotes among the refused ones, or false labels that the list doesn't see in more than 1 of 20 answers. Then a second model reads the sentences.
 
 *Background: 14, 26*
+
+---
+
+## D16 · Every step is shown live, and a lab breaks them
+**Choice:** after each step, the API sends the page what came out of it, its time and its cost, taken from the record we keep anyway. What the check refused reaches a visitor only as a number with a reason. For ourselves there is the lab: the same page on a laptop, where a switch breaks one part and the evals judge every answer.
+
+**Alternatives**
+- only a waiting sign: less to build, but nobody sees why the answer can be trusted
+- a tracing service such as Langfuse or LangSmith: made for developers, and strong at searching thousands of requests. One more account, one more company that gets the questions, and a visitor sees nothing of it
+- a second address for the details, apart from the answer: two sources can tell two stories
+- broken parts only in the tests: exact and repeatable, and those stay. But nobody can watch them
+- switches in the live service: one mistake, and a visitor finds them
+
+**Reason:** this app promises that an answer can be checked. The steps show how it was made, and they fill a wait of 7.5 s (median, measured). And a safeguard that you have seen at work is easier to trust and to explain than one that only a test knows.
+
+**Cost:** a stream that is 1.1 kB larger, more page to test, and a lab that has to change with the app.
+
+**What would change our mind:** visitors don't open the steps, or the steps confuse them. Then they move into the lab. When reading single records takes too long, a tracing service comes in (DESIGN.md, section 12).
+
+*Background: 06, 27*

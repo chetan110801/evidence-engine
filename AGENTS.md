@@ -16,6 +16,7 @@ Someone types a research question or a claim and gets an answer made only from p
 - Add a dependency with `uv add <package>` (a dev tool: `uv add --dev <package>`). Never `pip install`.
 - One test case: `uv run python -m evals --case power-posing --replay`. All of them: `--all --replay`. Without `--replay` it asks the model and costs money. With `--times 3` each case runs three times.
 - Two runs side by side, case by case: `uv run python -m evals.compare evals/runs/0001 evals/runs/0002`.
+- The lab, to watch every step and to break one: `npm run build` in `web/`, then `uv run python -m evals.lab`, then http://localhost:8000/lab/. The questions listed there are free, every other one asks the model.
 - The page: `npm ci`, `npm test` and `npm run build` in `web/`. Then `uv run --group browser pytest web` opens the built page in a real browser (`web/test_page.py` says how to install one).
 
 ## Rules
@@ -47,6 +48,8 @@ src/evidence_engine/
 evals/
   cases/, saved/  cases and their saved answers
   judges/       rules, a second model, a person
+  lab.py        the app with switches, on a page
+  examples.py   writes the examples of the page
   scifact.py    the reading step alone
   compare.py    two runs, case by case
   load.py       many visitors at once

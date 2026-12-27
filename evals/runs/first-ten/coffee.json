@@ -1,0 +1,278 @@
+{
+  "request_id": "656d64b54076",
+  "time": "2026-12-27T08:24:25.521655Z",
+  "text": "Is coffee healthy?",
+  "release": "dev",
+  "model": "anthropic/claude-haiku-5.5",
+  "kind": "question",
+  "query": "coffee AND (health OR \"cardiovascular risk\" OR mortality OR \"disease risk\")",
+  "query_by": "model",
+  "found": 13450,
+  "incomplete": false,
+  "given": [
+    {
+      "id": "https://openalex.org/W1987139413",
+      "doi": "https://doi.org/10.3109/09637486.2014.940287",
+      "title": "Coffee components and cardiovascular risk: beneficial and detrimental effects",
+      "year": 2014,
+      "journal": "International Journal of Food Sciences and Nutrition",
+      "type": "review",
+      "cited_by": 260,
+      "retracted": false,
+      "link": "https://doi.org/10.3109/09637486.2014.940287"
+    },
+    {
+      "id": "https://openalex.org/W2099130114",
+      "doi": "https://doi.org/10.1056/nejmoa1112010",
+      "title": "Association of Coffee Drinking with Total and Cause-Specific Mortality",
+      "year": 2012,
+      "journal": "New England Journal of Medicine",
+      "type": "article",
+      "cited_by": 671,
+      "retracted": false,
+      "link": "https://doi.org/10.1056/nejmoa1112010"
+    },
+    {
+      "id": "https://openalex.org/W3016517800",
+      "doi": "https://doi.org/10.1177/2047487320914443",
+      "title": "Coffee consumption and mortality from cardiovascular diseases and total mortality: Does the brewing method matter?",
+      "year": 2020,
+      "journal": "European Journal of Preventive Cardiology",
+      "type": "article",
+      "cited_by": 78,
+      "retracted": false,
+      "link": "https://doi.org/10.1177/2047487320914443"
+    },
+    {
+      "id": "https://openalex.org/W2791208273",
+      "doi": "https://doi.org/10.7326/l17-0687",
+      "title": "Coffee Drinking and Mortality in 10 European Countries",
+      "year": 2018,
+      "journal": "Annals of Internal Medicine",
+      "type": "article",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.7326/l17-0687"
+    },
+    {
+      "id": "https://openalex.org/W2771044916",
+      "doi": "https://doi.org/10.1136/bmj.j5024",
+      "title": "Coffee consumption and health: umbrella review of meta-analyses of multiple health outcomes",
+      "year": 2017,
+      "journal": "BMJ",
+      "type": "review",
+      "cited_by": 1055,
+      "retracted": false,
+      "link": "https://doi.org/10.1136/bmj.j5024"
+    },
+    {
+      "id": "https://openalex.org/W2000636395",
+      "doi": "https://doi.org/10.1093/ije/19.4.894",
+      "title": "Coffee and Cardiovascular Risk: Epidemiological Findings in Austria",
+      "year": 1990,
+      "journal": "International Journal of Epidemiology",
+      "type": "article",
+      "cited_by": 13,
+      "retracted": false,
+      "link": "https://doi.org/10.1093/ije/19.4.894"
+    },
+    {
+      "id": "https://openalex.org/W2218478385",
+      "doi": "https://doi.org/10.1161/circulationaha.115.017341",
+      "title": "Association of Coffee Consumption With Total and Cause-Specific Mortality in 3 Large Prospective Cohorts",
+      "year": 2015,
+      "journal": "Circulation",
+      "type": "article",
+      "cited_by": 231,
+      "retracted": false,
+      "link": "https://doi.org/10.1161/circulationaha.115.017341"
+    },
+    {
+      "id": "https://openalex.org/W2093279030",
+      "doi": "https://doi.org/10.7326/0003-4819-148-12-200806170-00003",
+      "title": "The Relationship of Coffee Consumption with Mortality",
+      "year": 2008,
+      "journal": "Annals of Internal Medicine",
+      "type": "article",
+      "cited_by": 219,
+      "retracted": false,
+      "link": "https://doi.org/10.7326/0003-4819-148-12-200806170-00003"
+    },
+    {
+      "id": "https://openalex.org/W2507252693",
+      "doi": "https://doi.org/10.1146/annurev-nutr-071816-064941",
+      "title": "Coffee, Caffeine, and Health Outcomes: An Umbrella Review",
+      "year": 2017,
+      "journal": "Annual Review of Nutrition",
+      "type": "review",
+      "cited_by": 660,
+      "retracted": false,
+      "link": "https://doi.org/10.1146/annurev-nutr-071816-064941"
+    },
+    {
+      "id": "https://openalex.org/W2734939770",
+      "doi": "https://doi.org/10.7326/m16-2945",
+      "title": "Coffee Drinking and Mortality in 10 European Countries: A Multinational Cohort Study",
+      "year": 2017,
+      "journal": "Annals of Internal Medicine",
+      "type": "article",
+      "cited_by": 255,
+      "retracted": false,
+      "link": "https://doi.org/10.7326/m16-2945"
+    },
+    {
+      "id": "https://openalex.org/W4405241621",
+      "doi": "https://doi.org/10.3390/nu16244257",
+      "title": "Coffee and Cardiovascular Health: A Review of Literature",
+      "year": 2024,
+      "journal": "Nutrients",
+      "type": "review",
+      "cited_by": 17,
+      "retracted": false,
+      "link": "https://doi.org/10.3390/nu16244257"
+    },
+    {
+      "id": "https://openalex.org/W2171477413",
+      "doi": "https://doi.org/10.1161/atvbaha.109.201939",
+      "title": "Tea and Coffee Consumption and Cardiovascular Morbidity and Mortality",
+      "year": 2010,
+      "journal": "Arteriosclerosis, Thrombosis, and Vascular Biology",
+      "type": "article",
+      "cited_by": 166,
+      "retracted": false,
+      "link": "https://doi.org/10.1161/atvbaha.109.201939"
+    }
+  ],
+  "retracted": [],
+  "left_out": {
+    "copy": 1,
+    "not among the first 12": 12
+  },
+  "judgements": [
+    {
+      "paper": 2,
+      "stance": "answers",
+      "quote": "In age-adjusted models, the risk of death was increased among coffee drinkers. However, coffee drinkers were also more likely to smoke, and, after adjustment for tobacco-smoking status and other potential confounders, there was a significant inverse association between coffee consumption and mortality.",
+      "quote_found": true
+    },
+    {
+      "paper": 3,
+      "stance": "answers",
+      "quote": "CONCLUSION: Unfiltered brew was associated with higher mortality than filtered brew, and filtered brew was associated with lower mortality than no coffee consumption.",
+      "quote_found": true
+    },
+    {
+      "paper": 5,
+      "stance": "answers",
+      "quote": "Conclusion Coffee consumption seems generally safe within usual levels of intake, with summary estimates indicating largest risk reduction for various health outcomes at three to four cups a day, and more likely to benefit health than harm.",
+      "quote_found": true
+    },
+    {
+      "paper": 7,
+      "stance": "answers",
+      "quote": "CONCLUSIONS: Higher consumption of total coffee, caffeinated coffee, and decaffeinated coffee was associated with lower risk of total mortality.",
+      "quote_found": true
+    },
+    {
+      "paper": 8,
+      "stance": "answers",
+      "quote": "CONCLUSION: Regular coffee consumption was not associated with an increased mortality rate in either men or women.",
+      "quote_found": true
+    },
+    {
+      "paper": 9,
+      "stance": "answers",
+      "quote": "Of the 59 unique outcomes examined in the selected 112 meta-analyses of observational studies, coffee was associated with a probable decreased risk of breast, colorectal, colon, endometrial, and prostate cancers; cardiovascular disease and mortality; Parkinson's disease; and type-2 diabetes.",
+      "quote_found": true
+    },
+    {
+      "paper": 10,
+      "stance": "answers",
+      "quote": "CONCLUSION: Coffee drinking was associated with reduced risk for death from various causes.",
+      "quote_found": true
+    },
+    {
+      "paper": 12,
+      "stance": "answers",
+      "quote": "Our results suggest a slight risk reduction for CHD mortality with moderate coffee consumption and strengthen the evidence on the lower risk of CHD with coffee and tea consumption.",
+      "quote_found": true
+    }
+  ],
+  "sentences": [
+    {
+      "text": "Coffee is linked to lower overall death risk in most large cohort studies, with the lowest risk at about three to four cups a day (papers 2, 3, 5, 7, 8, 10, 12).",
+      "papers": [
+        2,
+        3,
+        5,
+        7,
+        8,
+        10,
+        12
+      ]
+    },
+    {
+      "text": "A broad umbrella review of meta-analyses found coffee more often beneficial than harmful, with a probable lower risk of several cancers, cardiovascular disease and type-2 diabetes (papers 5, 9).",
+      "papers": [
+        5,
+        9
+      ]
+    },
+    {
+      "text": "Unfiltered brew was linked to higher mortality than filtered brew in one Norwegian study, so brewing method may matter (paper 3).",
+      "papers": [
+        3
+      ]
+    }
+  ],
+  "dropped": [],
+  "label": null,
+  "problem": null,
+  "left": false,
+  "steps": [
+    {
+      "name": "query",
+      "seconds": 1.473,
+      "calls": 1,
+      "tokens_read": 592,
+      "tokens_written": 51,
+      "cost": 8.47e-05
+    },
+    {
+      "name": "search",
+      "seconds": 1.195,
+      "calls": 1,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.002
+    },
+    {
+      "name": "prepare",
+      "seconds": 0.004,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0
+    },
+    {
+      "name": "judge",
+      "seconds": 5.488,
+      "calls": 1,
+      "tokens_read": 10886,
+      "tokens_written": 960,
+      "cost": 0.0015686
+    },
+    {
+      "name": "check",
+      "seconds": 0.003,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0
+    }
+  ],
+  "supports": 0,
+  "contradicts": 0,
+  "cost": 0.003653,
+  "seconds": 8.163
+}

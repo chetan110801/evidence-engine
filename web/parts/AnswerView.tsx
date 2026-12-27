@@ -17,13 +17,21 @@ export function AnswerView({ papers, answer }: { papers: Papers; answer: Answer 
       {answer.label && (
         <div className="label">
           <strong>{answer.label}</strong>
-          {papers.kind === "claim" && <span>{countsText(answer.supports, answer.contradicts)}</span>}
+          {used.size > 0 && (
+            <>
+              <span className="sides" aria-hidden="true">
+                {answer.supports > 0 && <span className="supports" style={{ flexGrow: answer.supports }} />}
+                {answer.contradicts > 0 && <span className="contradicts" style={{ flexGrow: answer.contradicts }} />}
+              </span>
+              <span>{countsText(answer.supports, answer.contradicts)}</span>
+            </>
+          )}
           <p className="note">{LABELS[answer.label] ?? ANY_LABEL}</p>
         </div>
       )}
 
       {answer.sentences.length > 0 && (
-        <p>
+        <p className="answer">
           {answer.sentences.map((sentence) => (
             <span key={sentence.text}>
               {sentence.text}{" "}
@@ -43,7 +51,7 @@ export function AnswerView({ papers, answer }: { papers: Papers; answer: Answer 
         if (rows.length === 0) return null;
         return (
           <div key={stance}>
-            <h3>{title}</h3>
+            <h3 className={stance}>{title}</h3>
             <ol className="papers">
               {rows.map((row) => {
                 const paper = papers.papers.find((p) => p.n === row.paper);
@@ -51,7 +59,9 @@ export function AnswerView({ papers, answer }: { papers: Papers; answer: Answer 
                   paper && (
                     <li key={row.paper} id={`paper-${row.paper}`}>
                       <PaperLine paper={paper} />
-                      <blockquote>{row.quote}</blockquote>
+                      <blockquote>
+                        <mark>{row.quote}</mark>
+                      </blockquote>
                     </li>
                   )
                 );
@@ -62,21 +72,10 @@ export function AnswerView({ papers, answer }: { papers: Papers; answer: Answer 
       })}
 
       <details>
-        <summary>{others.papers.length} more papers that we read</summary>
+        <summary>
+          {others.papers.length} more {others.papers.length === 1 ? "paper" : "papers"} that we read
+        </summary>
         <PaperList papers={others} />
-      </details>
-      <details>
-        <summary>How this answer was made</summary>
-        <dl>
-          {Object.entries({ ...answer.how, release: answer.release, request: answer.request_id }).map(
-            ([name, value]) => (
-              <div key={name}>
-                <dt>{name.replaceAll("_", " ")}</dt>
-                <dd>{value}</dd>
-              </div>
-            ),
-          )}
-        </dl>
       </details>
     </>
   );

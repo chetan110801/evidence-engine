@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import pytest
 
 from evidence_engine import pipeline
-from evidence_engine.records import Answer, Papers, Problem, Run
+from evidence_engine.records import Answer, Papers, Problem, Run, StepDone
 from evidence_engine.services.interface import RefusedError, ServiceError, UsedUpError
 from tests.fakes import found, one_paper, reply, work
 
@@ -19,13 +19,45 @@ def _no_pauses(monkeypatch):
     monkeypatch.setattr("evidence_engine.pipeline.random.uniform", lambda *_: 0)
 
 
-def ask(services, text="Power posing raises testosterone"):
+def ask_and_watch(services, text="Power posing raises testosterone"):
+    """The record, and everything that the page hears."""
     run = Run(text=text, release="test", model="a/model")
 
     async def collect():
         return [event async for event in pipeline.answer(run, services)]
 
     return run, asyncio.run(collect())
+
+
+def ask(services, **more):
+    """The same without the steps: what the visitor asked for."""
+    run, events = ask_and_watch(services, **more)
+    return run, [event for event in events if not isinstance(event, StepDone)]
+
+
+def test_the_page_hears_of_each_step_when_it_is_done():
+    run, events = ask_and_watch(one_paper())
+    names = [e.name if isinstance(e, StepDone) else type(e).__name__ for e in events]
+    assert names == ["query", "search", "prepare", "Papers", "judge", "check", "Answer"]
+    steps = {e.name: e for e in events if isinstance(e, StepDone)}
+    assert steps["query"].out["by"] == "model"
+    assert (steps["search"].out["found"], steps["prepare"].out["kept"]) == (1, 1)
+    assert steps["judge"].out == run.form == {"contradicts": 1, "sentences": 1}
+    assert steps["check"].out == {"quotes": 1, "sentences": 1, "refused": []}
+    # What the page adds up is what our record says.
+    assert sum(step.cost for step in steps.values()) == pytest.approx(run.cost)
+
+
+def test_a_failed_step_says_why_and_so_does_one_that_needed_the_repeat():
+    _, [_, search, problem] = ask_and_watch(one_paper(search=[ServiceError("search: HTTP 500")]))
+    assert (search.name, search.problem, search.out) == ("search", "search: HTTP 500", {})
+    assert isinstance(problem, Problem)
+
+    good = one_paper()._answers["judge"]
+    run, events = ask_and_watch(one_paper(judge=[reply("not a form"), *good]))
+    [judge] = [e for e in events if isinstance(e, StepDone) and e.name == "judge"]
+    assert (judge.calls, judge.problem) == (2, "judge: the form is broken")
+    assert run.steps[3].problem == judge.problem  # and it stays in the record
 
 
 def test_the_papers_come_first_and_then_the_checked_answer():
@@ -126,12 +158,19 @@ def test_an_incomplete_search_says_so():
     assert papers.incomplete
 
 
-def test_an_invented_quote_never_reaches_the_page():
+def test_an_invented_quote_never_reaches_the_page_but_how_many_were_refused_does():
     invented = {
         "papers": [{"n": 1, "stance": "supports", "quote": "Testosterone rose in every one"}],
         "answer": [{"text": "It works.", "papers": [1]}],
     }
-    run, [_, answer] = ask(one_paper(judge=[reply(invented)]))
-    assert answer.label == "Not enough evidence"
-    assert "Testosterone rose" not in answer.model_dump_json()
+    run, events = ask_and_watch(one_paper(judge=[reply(invented)]))
+    assert events[-1].label == "Not enough evidence"
+    assert not any("Testosterone rose" in event.model_dump_json() for event in events)
     assert "Testosterone rose" in json.dumps([d.text for d in run.dropped])  # but we can see it
+    [quote, sentence] = events[-2].out["refused"]
+    assert quote == {
+        "what": "row",
+        "why": "the quote isn't in this paper's abstract",
+        "paper": 1,
+    }
+    assert sentence["why"] == "no checked quote behind it"

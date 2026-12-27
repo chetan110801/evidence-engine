@@ -39,8 +39,10 @@ def events(response):
 def test_the_stream_brings_the_papers_and_then_the_answer():
     [response] = talk(create_app(one_paper()), ask())
     assert response.headers["content-type"].startswith("text/event-stream")
-    [(first, papers), (second, answer)] = events(response)
-    assert (first, second) == ("papers", "answer")
+    names = [name for name, _ in events(response)]
+    assert names == ["step", "step", "step", "step", "papers", "step", "step", "answer"]
+    assert events(response)[0][1]["name"] == "limit"
+    papers, answer = (dict(events(response))[name] for name in ("papers", "answer"))
     assert papers["papers"][0]["link"] == "https://doi.org/10.5555/1"
     assert answer["label"] == "Contradicted"
     assert papers["request_id"] == answer["request_id"]
@@ -50,7 +52,8 @@ def test_the_stream_brings_the_papers_and_then_the_answer():
 def test_a_text_that_cant_be_answered_costs_nothing(text, reason):
     services = one_paper()
     [response] = talk(create_app(services), ask(text))
-    assert events(response)[0][1]["reason"] == reason
+    [(_, step), (_, problem)] = events(response)
+    assert (step["name"], problem["reason"]) == ("limit", reason)
     assert services.asked == []
 
 
