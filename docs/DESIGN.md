@@ -153,7 +153,7 @@ Code checks the query: at most 5 AND/OR/NOT (OpenAlex slows down longer ones), b
 - removes what isn't a paper. Here: a dataset in place 8;
 - sets retracted papers aside: those that OpenAlex marks, and those whose title starts with a publisher's mark, such as "RETRACTED:". The word alone isn't enough, because papers *about* retractions use it, too. Here: none;
 - merges copies of the same title and keeps the newest one with an abstract we can read. Here: none. For "Vitamin C prevents the common cold", four of 25 results were versions of one review (measured);
-- skips abstracts under 30 or over 1,000 words, which are fragments or whole texts;
+- skips abstracts under 30 words, over 1,000 words or over 10,000 characters: fragments and whole texts. Characters count too, because Chinese has hardly any spaces and the model is paid by length;
 - keeps the first 12, and sends their titles to the page.
 
 **5 · Judge.** The model gets the claim, the 12 abstracts and a form to fill in. Three of its rows should look like this:

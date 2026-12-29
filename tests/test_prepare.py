@@ -25,6 +25,18 @@ def test_only_kinds_we_know_and_texts_of_a_sensible_length():
     assert ready.left_out == {"not a paper": 2, "abstract too short or too long": 2}
 
 
+def test_a_text_without_spaces_is_limited_too():
+    # 40 "words", 12,000 characters. The model is paid by length, whatever the language.
+    chinese = work(1, " ".join(["\u5b57" * 300] * 40))
+    ready = prepare([chinese, work(2)])
+    assert [p.title for p in ready.papers] == ["Paper 2"]
+    assert ready.left_out == {"abstract too short or too long": 1}
+
+
+def test_a_title_has_an_end():
+    assert len(prepare([work(1, title="a" * 5000)]).papers[0].title) == 1000
+
+
 def test_copies_count_once_and_the_newest_stays():
     old = work(1, title="Sleep and Memory", publication_year=2018)
     new = work(2, title="Sleep and memory.", publication_year=2021)

@@ -14,6 +14,9 @@ from evidence_engine.services.interface import Json
 
 MOST_PAPERS = 12
 FEWEST_WORDS, MOST_WORDS = 30, 1000  # shorter is a fragment, longer is a whole text
+# Chinese has hardly any spaces, so words alone are no limit, and the model is paid by length.
+# The longest abstract we have read so far has 6,249 characters.
+MOST_CHARACTERS, MOST_IN_A_TITLE = 10_000, 1000
 # A list of what counts, not of what doesn't: a kind we don't know stays out.
 PAPER_TYPES = frozenset(
     {"article", "review", "preprint", "letter", "report", "dissertation", "book-chapter", "book"}
@@ -46,7 +49,7 @@ def prepare(works: list[Json]) -> Prepared:
     retracted: list[ReadPaper] = []
     for copies in groups.values():
         left_out["copy"] += len(copies) - 1
-        readable = [p for p in copies if FEWEST_WORDS <= len(p.abstract.split()) <= MOST_WORDS]
+        readable = [p for p in copies if _can_be_read(p.abstract)]
         newest = max(readable or copies, key=lambda p: p.year or 0)
         if any(p.retracted for p in copies):  # one mark is enough for all copies
             retracted.append(newest.model_copy(update={"retracted": True}))
@@ -65,9 +68,14 @@ def rebuild(index: dict[str, list[int]] | None) -> str:
     return " ".join(word for _, word in sorted(places))
 
 
+def _can_be_read(abstract: str) -> bool:
+    words = len(abstract.split())
+    return FEWEST_WORDS <= words <= MOST_WORDS and len(abstract) <= MOST_CHARACTERS
+
+
 def _paper(work: Json) -> ReadPaper:
     source = (work.get("primary_location") or {}).get("source") or {}
-    title = re.sub(r"</?[a-zA-Z][^>]*>", "", html.unescape(work["title"]))
+    title = re.sub(r"</?[a-zA-Z][^>]*>", "", html.unescape(work["title"][:MOST_IN_A_TITLE]))
     return ReadPaper(
         id=work["id"],
         doi=work.get("doi"),
