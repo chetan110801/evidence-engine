@@ -18,7 +18,7 @@ export function Table({ label, className, ...props }: ComponentProps<"table"> & 
 }
 
 export function TableRow({ className, ...props }: ComponentProps<"tr">) {
-  return <tr className={cn("border-b last:border-b-0 in-[thead]:border-b", className)} {...props} />;
+  return <tr className={cn("border-b in-[tbody]:last:border-b-0", className)} {...props} />;
 }
 
 export function TableHead({ className, ...props }: ComponentProps<"th">) {
