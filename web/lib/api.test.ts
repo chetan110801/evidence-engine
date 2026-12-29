@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { type Answer, ask, type Event, type Out, read, type Shown, type Stance, type Step } from "./api.ts";
-import { funnel, groups, pieces } from "./papers.ts";
+import { funnel, groups, pieces, sides, sidesText } from "./papers.ts";
 import { price, result, spent, states, STEPS, trouble } from "./steps.ts";
 import { caption, headline, problemText } from "./texts.ts";
 
@@ -57,6 +57,17 @@ test("what a visitor stops is no problem", async (t) => {
     signal?.throwIfAborted();
   });
   assert.deepEqual(await all(ask("x", stop.signal)), []);
+});
+
+test("after a stop nothing comes any more, also nothing that had arrived already", async (t) => {
+  const stop = new AbortController();
+  t.mock.method(globalThis, "fetch", async () => new Response(chunks(STREAM, 10_000))); // all at once
+  const seen: string[] = [];
+  for await (const { name } of ask("x", stop.signal)) {
+    seen.push(name);
+    stop.abort();
+  }
+  assert.deepEqual(seen, ["papers"]);
 });
 
 // ---------------------------------------------------------------- the steps
@@ -157,6 +168,18 @@ test("every paper stands in one group", () => {
   assert.deepEqual(titles(refused).at(-1), ["1 not counted", 3]);
   const question = withPapers(1, { answer: answer([[1, "answers"]], null) });
   assert.deepEqual(titles(question), [["1 answers it", 1]]);
+});
+
+test("the card of a saved answer says in a few words what its papers say", () => {
+  const both = withPapers(4, { answer: answer([[4, "contradicts"], [2, "supports"], [1, "supports"]]) });
+  assert.equal(sidesText(both), "2 support, 1 contradicts");
+  assert.deepEqual(sides(both).map(({ side, papers }) => [side, papers.length]), [["supports", 2], ["contradicts", 1]]);
+  const question = withPapers(3, { answer: answer([[1, "answers"], [2, "answers"]], null) });
+  assert.equal(sidesText(question), "2 papers answer it");
+  const silent = withPapers(2, { answer: answer([], "Not enough evidence") });
+  assert.equal(sidesText(silent), "2 papers read, none says it");
+  assert.deepEqual(sides(silent).map(({ side, papers }) => [side, papers.length]), [["rest", 2]]);
+  assert.equal(sidesText(withPapers(0, { answer: answer([], "Not enough evidence") })), "No paper found");
 });
 
 test("the numbers of the papers stand where the model names them", () => {

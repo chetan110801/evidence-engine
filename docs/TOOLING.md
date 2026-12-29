@@ -28,7 +28,7 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **Server-Sent Events from FastAPI itself** (`fastapi.sse`), no extra library. The page reads them with `fetch`, because the browser's `EventSource` can only send GET requests.
 - **No SDK for the model**: one POST request and a Pydantic class. `services/live.py` is the only file that knows the provider.
 - **`require_parameters` in every model request**: two of the five companies that run Haiku don't support forms with a fixed schema, and without this line OpenRouter may pick one of them.
-- **Model replies in the saved cases are marked** `"by": "hand"` or `"by": "live"`. The first six were written by hand, because no key existed yet. Three cases have real replies since 27 December. The page says which kind it plays.
+- **Model replies in the saved cases are marked** `"by": "hand"` or `"by": "live"`. The first six were written by hand, because no key existed yet. Three cases have real replies since 27 December. The page says which kind it shows.
 - **pytest-xdist** runs the tests side by side on the laptop (`-n 6`).
 - **Next.js as plain files** (`output: "export"`), without a library for the look or for the state: one page doesn't need them. Its tests use Node's own test runner.
 - **The page's examples come from the cases** (`python -m evals.examples`), and a test compares them. So a changed field in the API stops the page's type check.
@@ -57,7 +57,6 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **One page with two entrances**, `/` and `/lab/`: what we try out in the lab is what visitors get.
 - **The page sends its switches right before each question.** A state that only the server knows can differ from what the page shows, and in our first version it did.
 - **No library for charts**: a bar that shows seconds is one element with a width.
-- **The examples play four times as fast as they were**, and they say so. For people who switched animations off, they appear at once.
 - **`trailingSlash` in Next.js**: a plain file server then finds `/lab/` without a rule of its own.
 
 ## 29 December 2026 · before the first release
@@ -78,3 +77,11 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **Enter asks, Shift+Enter begins a new line**, as in other apps that have such a box.
 - **The numbers stand in a sentence where the model wrote them**, not in a row at its end: so a reader sees which paper says which part.
 - **Never more than two columns of papers**: in three, a quote is one narrow strip.
+
+## 29 December 2026 · the start page
+- **A saved answer opens at once.** Before, its steps were played again, four times as fast as they were. Whoever opens a saved answer wants to read it, and the steps with their real times are one click away.
+- **The part of an address behind `#` says what is shown** (`/#power-posing`): ready-made files need no server for that, and a browser never sends this part to anybody. The other way was a page of its own for each saved answer: more files, for the same thing.
+- **An answer to one's own question is called `#answer`**, whatever was asked, and it's kept only until the page is closed. To keep it longer, it would have to lie in the browser or with us.
+- **The saved answers are links and not buttons**: they can be copied, opened in a second tab and reached with the keyboard, without code of ours.
+- **The example on the start page is read from a saved answer**, title, year, side and sentence. So it can't promise something that the app doesn't do.
+- **After a stop nothing is shown any more, also nothing that had already arrived**: several events can come in one piece.

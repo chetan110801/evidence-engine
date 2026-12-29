@@ -101,6 +101,7 @@ export async function* ask(text: string, stop: AbortSignal): AsyncGenerator<Even
     });
     if (response.ok && response.body) {
       for await (const event of read(response.body)) {
+        if (stop.aborted) return; // several events can arrive at once
         finished ||= event.name === "answer" || event.name === "problem";
         yield event;
       }

@@ -206,7 +206,7 @@ The rule for the words in front has gaps, too. It doesn't see a denial *behind* 
 |---|---|---|
 | Papers | at OpenAlex; in our memory during a request | seconds |
 | Record of a request | Cloud Logging | 30 days, then deleted |
-| Example answers | files in the page | until the next release |
+| The saved answers of the start page | files in the page | until the next release |
 | Prompts, test cases, saved search results, test runs | files in this repository | for good |
 | Requests per visitor | memory of the running container | until it stops |
 | Keys | Google Secret Manager; `.env` on a laptop | until replaced |
@@ -267,6 +267,7 @@ GitHub runs the tests on every pull request. A release is then one command on th
 
 **Privacy:**
 - We store the question and the answer for 30 days, without a name or an address. The page says so, and asks people not to type personal details. Test cases are public and stay, so a visitor's question becomes one only after we have rewritten it.
+- A question never stands in the page's address, because addresses are kept by the browser and passed on. Only the answers that we saved have one.
 - The page also says who else gets the text: OpenRouter and the company that runs the model get the whole question, OpenAlex gets the search query made from it.
 - Cloud Run writes a log of its own with the visitor's IP address. We switch that one off with an exclusion rule.
 - OpenRouter is told to use only hosts that don't collect the text (`data_collection: "deny"`).
@@ -402,7 +403,7 @@ The rule for the busiest moment: five times the average.
 | 10,000 | 30,000 a day, 1.7 a second at peak | money: $60 a day for searches, $36 for the model. The free $1 lasts for 500 searches | keep answers to repeated questions in a database; OpenAlex's $10,000-a-year plan includes $100 a day, less than half the price of paying per search; two or more containers |
 | 1,000,000 | 3 million a day, 174 a second at peak | OpenAlex allows 30 requests a second; searches would cost $6,000 a day | our own search index. The data is free to copy: 156 million abstracts, about 200 GB of text (estimate) |
 
-The seven steps stay the same at every size. What changes is where the papers come from and where answers are kept. The page is a set of ready-made files: a first visit loads up to 12 of them, 243 kB (measured in a browser, compressed), and [Vercel's free plan](https://vercel.com/docs/plans/hobby) ends at 1,000,000 files a month. That's about 2,700 first visits a day. After that, the same files go to a paid plan or to another host.
+The seven steps stay the same at every size. What changes is where the papers come from and where answers are kept. The page is a set of ready-made files: a first visit loads up to 12 of them, 244 kB (measured in a browser, compressed), and [Vercel's free plan](https://vercel.com/docs/plans/hobby) ends at 1,000,000 files a month. That's about 2,700 first visits a day. After that, the same files go to a paid plan or to another host.
 
 ## 12. What stays out, and when it comes in
 
@@ -472,7 +473,7 @@ All six are corrected. Now a test fails for each of 59 safeguards that we remove
 
 **On 27 December 2026** the base code of all four steps stands: the whole path with its tests, the command in the terminal, the API and its container, the page with its live steps, the lab, the three judges, the load test and the release script. Of the 40 cases, seven are written, three of them with real replies. One of these three fails because of a mistake that we know (section 13). The 100 SciFact pairs (34 support, 33 contradict, 33 don't say) are measured since 29 December. Still missing, because they need money, a cloud account or people: the numbers for whole answers (R2, R3), the other 33 cases, and the first release.
 
-**The new pages** (decision D17) come in four parts. Since 29 December the first one is there: the answer, on its way with *Stop* and finished, and the lab in the same look. The start page and the page *Quality* with its four buttons follow.
+**The new pages** (decision D17) come in four parts. Since 29 December two of them are there. The first is the answer, on its way with *Stop* and finished, and the lab in the same look. The second is the start page: one checked sentence as an example, and four saved answers that open at once. The page *Quality* and the four buttons follow.
 
 If time runs short, these go first, in this order: the weekly live run, 50 of the 100 SciFact pairs. The quote check, the "never" list and the spending limits stay.
 
@@ -511,7 +512,7 @@ On 27 December 2026, the review of the code. No model was asked. SciFact's 5,183
 | Finding the end of a sentence | 96.5% of the data set's ends are found; 0.5% of what the rule finds isn't one there |
 | Titles that start with "retracted" or "withdrawn" | of 125 from OpenAlex, our first rule called 22 retracted, 5 of them wrongly. Now it's 17, all rightly by our own reading |
 | Safeguards removed one at a time in a copy | 9 of 40 were missed by all tests. Now it's none of 59 |
-| Mistakes planted in the new page, one at a time in a copy (29 December) | 4 of 16 were missed by all tests. Now it's none of 17 |
+| Mistakes planted in the new page, one at a time in a copy (29 December) | 4 of the first 16 were missed by all tests. Now it's none of 32 |
 
 On 27 December 2026, the first ten real requests: six claims and four questions, three at a time, from a laptop, with Claude Haiku 5.5. This shows time and cost. Whether the answers are right wasn't measured. The records are in `evals/runs/first-ten/`.
 

@@ -5,11 +5,19 @@ import { useEffect, useState } from "react";
 import { judge, type Lab, openLab, set } from "../../lib/lab.ts";
 import { Cases } from "../../parts/Cases.tsx";
 import { Engine } from "../../parts/Engine.tsx";
+import { Timeline } from "../../parts/Steps.tsx";
 import { Top } from "../../parts/Top.tsx";
 import { TryCheck } from "../../parts/TryCheck.tsx";
 
 const hint = (free: boolean) =>
   free ? "Free: we saved the answers to this one." : "Asks the real services: about $0.001 for the model.";
+
+const STEPS = (
+  <section className="part">
+    <h2>What happens when you ask</h2>
+    <Timeline />
+  </section>
+);
 
 /** The visitor's page with switches: it needs evals/lab.py on the same laptop. */
 export default function LabPage() {
@@ -43,7 +51,13 @@ export default function LabPage() {
         )}
         {lab && (
           <>
-            <Engine before={(question) => set(broken, question)} after={judge} cases={lab.cases} hint={hint}>
+            <Engine
+              before={(question) => set(broken, question)}
+              after={judge}
+              cases={lab.cases}
+              hint={hint}
+              below={STEPS}
+            >
               <fieldset className="part">
                 <legend>What breaks?</legend>
                 <div className="choices">
