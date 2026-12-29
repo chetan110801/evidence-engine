@@ -195,6 +195,21 @@ def test_the_lab_breaks_a_part_and_judges_what_comes_out(tmp_path, monkeypatch):
         expect(evals.get_by_role("status")).to_contain_text("Rules broken: 0")
 
 
+def test_two_cases_with_the_same_words_stay_apart(tmp_path, monkeypatch):
+    """Whoever has chosen the second one and presses Ask gets the second one again."""
+    monkeypatch.chdir(tmp_path)
+    texts = {case_id: cases.load(case_id).text for case_id in cases.all_ids()}
+    first, second = [case_id for case_id in texts if texts[case_id] == texts["retracted"]]
+    with running(create_lab(pace=0)), browser_at("http://localhost:8000/lab/", 1200) as page:
+        with page.expect_request("**/v1/lab/switch") as chosen:
+            page.get_by_role("button", name=texts[second]).nth(1).click()
+        assert chosen.value.post_data_json["case"] == second
+        expect(page.get_by_role("region", name="What the evals say")).to_be_visible()
+        with page.expect_request("**/v1/lab/switch") as again:
+            page.get_by_role("button", name="Ask", exact=True).click()
+        assert again.value.post_data_json["case"] == second != first
+
+
 def test_the_lab_says_so_when_it_isnt_running(services):
     with browser_at("http://localhost:3000/lab/", 360) as page:
         expect(page.get_by_text("The lab isn't running")).to_be_visible()
