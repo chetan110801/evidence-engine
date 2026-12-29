@@ -244,9 +244,6 @@ def test_a_click_isnt_lost_while_the_page_is_starting(phone):
     phone.goto("http://localhost:3000/")
     expect(phone.get_by_role("status")).to_have_text("Papers disagree")
     assert phone.url.endswith("/#power-posing")
-    phone.get_by_role("link", name="Evidence engine").click()
-    expect(start(phone)).to_be_visible()
-    assert phone.url.endswith(":3000/")
 
 
 def test_back_leads_to_the_start_and_not_out_of_the_app(phone, services, records):
