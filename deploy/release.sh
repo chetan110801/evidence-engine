@@ -37,6 +37,14 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 release=$(git rev-parse --short HEAD)
 
+# The newest version of a key, as a number. With "latest", a new key would reach the visitors
+# whenever the container happens to start again, without a single question asked.
+newest() {
+  gcloud secrets versions describe latest --secret "$1" --format 'value(name)' | sed 's|.*/||'
+}
+model_key=$(newest openrouter-api-key)
+search_key=$(newest openalex-api-key)
+
 without_visitors=(--no-traffic)
 old=$(version percent 100 revisionName 2>/dev/null || true)
 if [ -z "$old" ]; then without_visitors=(); fi # the very first version: nobody to keep away
@@ -45,7 +53,7 @@ if [ -z "$old" ]; then without_visitors=(); fi # the very first version: nobody 
 run deploy "$SERVICE" --source . --tag candidate ${without_visitors[@]+"${without_visitors[@]}"} \
   --allow-unauthenticated --max-instances 1 --concurrency 40 --cpu 1 --memory 512Mi --timeout 60 \
   --set-env-vars "RELEASE=$release,PAGE_ORIGIN=$PAGE_ORIGIN" \
-  --set-secrets "OPENROUTER_API_KEY=openrouter-api-key:latest,OPENALEX_API_KEY=openalex-api-key:latest"
+  --set-secrets "OPENROUTER_API_KEY=openrouter-api-key:$model_key,OPENALEX_API_KEY=openalex-api-key:$search_key"
 
 if ! uv run --locked python -m evals.smoke "$(version tag candidate url)"; then
   echo "Not released: the visitors stay on ${old:-the page without an API}." >&2

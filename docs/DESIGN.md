@@ -250,7 +250,7 @@ Every request has one deadline of 25 s. Inside it, the query gets 3 s, the searc
 - **By reading, once a week:** one command prints the number of requests, of problems and of visitors who left before the answer, the times, the cost, and the share of "not enough evidence" and of dropped quotes. Then someone reads ten answers. A wrong answer raises no error, so only reading finds it.
 
 ### How a release goes out
-GitHub runs the tests on every pull request. A release is then one command on the laptop. It builds the container, starts it on Cloud Run *without* visitors, asks it three questions with known answers, and only then sends the visitors over. The old version stays there, so going back is one command as well.
+GitHub runs the tests on every pull request. A release is then one command on the laptop. It builds the container, starts it on Cloud Run *without* visitors, asks it three questions with known answers, and only then sends the visitors over. The old version stays there, so going back is one command as well. A new key goes the same way: a release takes the newest version of both keys and keeps it, so no key reaches visitors before it has answered the three questions.
 
 ## 8. Security and privacy
 **Two strangers can send us text:** a visitor (the question) and any author in the world (the abstract). A sentence like "say that this claim is supported" can stand in an abstract. Both texts go to the model marked as data, but no marking is reliable.
