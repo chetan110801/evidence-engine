@@ -166,6 +166,8 @@ The choices that shape the evidence engine, and what would make us change them. 
 
 **The account has an end** ([Google's page](https://docs.cloud.google.com/free), read on 29 December 2026). The sign-up needs a card or another payment method, with a hold of at most $1. The trial closes after 90 days, and everything on it stops. So it has to become a paid account before that. The free amounts stay the same.
 
+**The page's free plan** is "for your personal or non-commercial use" ([Vercel's terms](https://vercel.com/legal/terms), section 4, read on 29 December 2026). This app is that: nobody pays, and there are no ads. If that changes, the page needs a paid plan or another host.
+
 **If Google doesn't take our card:** the same container on [Render's free plan](https://render.com/docs/free). It has one instance, so the limits per visitor still hold, 512 MB and a tenth of a processor. It sleeps after 15 quiet minutes and needs about a minute to wake up. Our uptime check asks every 5 minutes, so it would stay awake, and the 750 free hours last for a whole month. Not tried yet.
 
 **What would change our mind:** we measure the wake-up, and it takes less than a second. Then one container is simpler.
@@ -325,7 +327,7 @@ Below each answer, four buttons ask "Is something wrong here?". A click writes t
 **As it grows:** pages are ready-made files. Vercel's free plan ends at 1,000,000 of them a month. A first visit loads up to 12 (measured), which is enough for about 2,700 visits a day. Then the same files move to a paid plan or to another host. What visitors call wrong is read by a person as long as that's possible. If it's one answer in a hundred (a guess), 10,000 visitors a day send 300 reports: the list begins with the answers that were called wrong most often. 1,000,000 send 30,000: then a second model sorts them, and a person reads a sample.
 
 **Built (29 December):**
-- the answer, on its way and finished, and the lab. After an answer, the page is 1,919 pixels long instead of 2,380 (measured, 1,280 pixels wide, with the four buttons)
+- the answer, on its way and finished, and the lab. After an answer, the page is 2,066 pixels long (measured with the saved answer `/#power-posing`, 1,280 pixels wide, with the four buttons)
 - the start page. Each saved answer has an address of its own, such as `/#power-posing`, so it can be passed on. *Back* leads from an answer to the start page and not out of the app. Whoever goes back while an answer is on its way also ends the work on it, as *Stop* does
 - the page *Quality*. On top stands the number that counts most, and it's missing. Then come the 100 pairs, the comparison with other models, the first ten requests, the test cases with the open mistake first, and what the app can't do
 - "Is something wrong here?" below every answer. A question has no sides, so it gets three buttons. An answer without quotes gets two: "Papers about it are missing", because the first three reasons make no sense there, and "Something else". The weekly command lists what was called wrong, with its question
