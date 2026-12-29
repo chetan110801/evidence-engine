@@ -425,7 +425,6 @@ The seven steps stay the same at every size. What changes is where the papers co
 | An agent that follows citations | the failed cases show that one search isn't enough |
 | The second model inside a request, before the visitor sees the answer | the hand check finds too many sentences that don't follow from their quotes |
 | Weighing studies by size and type | the simple count gives labels that experts disagree with |
-| A tracing product such as Langfuse | reading the records by hand takes too long |
 | Releasing to a few visitors first | there are enough visitors to see a difference. Ten a day are not |
 | Releases that go out by themselves | we release more than once a day |
 | A text field for what is wrong | the reasons alone don't tell us enough. Then what people type has to be protected |
@@ -482,6 +481,8 @@ All six are corrected. Now a test fails for each of 59 safeguards that we remove
 **On 27 December 2026** the base code of all four steps stands: the whole path with its tests, the command in the terminal, the API and its container, the page with its live steps, the lab, the three judges, the load test and the release script. Of the 40 cases, seven are written, three of them with real replies. One of these three fails because of a mistake that we know (section 13). The 100 SciFact pairs (34 support, 33 contradict, 33 don't say) are measured since 29 December. Still missing, because they need money, a cloud account or people: the numbers for whole answers (R2, R3), the other 33 cases, and the first release.
 
 **The new pages** (decision D17) come in four parts. Since 29 December all of them are there. The first is the answer, on its way with *Stop* and finished, and the lab in the same look. The second is the start page: one checked sentence as an example, and four saved answers that open at once. The third is the page *Quality* (section 10). The fourth stands below every answer: "Is something wrong here?" (sections 7 and 8).
+
+**Decided on 29 December, not built yet** (decision D19): ready-made tools carry the steps, the calls of the model, the traces and the parts of the page. What this design promises stays, and the same tests and cases have to say so before and after.
 
 If time runs short, these go first, in this order: the weekly live run, 50 of the 100 SciFact pairs. The quote check, the "never" list and the spending limits stay.
 

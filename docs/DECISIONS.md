@@ -2,7 +2,7 @@
 
 The choices that shape the evidence engine, and what would make us change them. The design itself is in [DESIGN.md](DESIGN.md).
 
-**Status:** proposed on 25 December 2026, D3, D5 and D12 made more exact on 26 December, approved by the owner the same day. D10 is the owner's own decision. D14 was added on 26 December, when the owner asked for all three kinds of judge. D15 was added on 27 December, during a review of the code that the owner had asked for, and waits for the owner's yes. D16 was asked for and approved by the owner on 27 December. D17 was proposed on 29 December and approved the same day. D18 was proposed on 29 December, after the first measurement, and waits for the owner's OK.
+**Status:** proposed on 25 December 2026, D3, D5 and D12 made more exact on 26 December, approved by the owner the same day. D10 is the owner's own decision. D14 was added on 26 December, when the owner asked for all three kinds of judge. D15 was added on 27 December, during a review of the code that the owner had asked for, and waits for the owner's yes. D16 was asked for and approved by the owner on 27 December. D17 was proposed on 29 December and approved the same day. D18 was proposed on 29 December, after the first measurement, and waits for the owner's OK. D19 was decided by the owner in the evening of that day, and isn't built yet.
 
 "Measured" means: we ran it on 25 December 2026 (for D15 and D16 on 27 December); the appendix of DESIGN.md says how. The numbers after "Background" are pages of the author's own study notes, which aren't part of this repository.
 
@@ -298,14 +298,14 @@ The choices that shape the evidence engine, and what would make us change them. 
 
 **Cost:** a stream that is 1.1 kB larger, more page to test, and a lab that has to change with the app.
 
-**What would change our mind:** visitors don't open the steps, or the steps confuse them. Then they move into the lab. When reading single records takes too long, a tracing service comes in (DESIGN.md, section 12).
+**What would change our mind:** visitors don't open the steps, or the steps confuse them. Then they move into the lab. A tracing service for ourselves comes in with D19.
 
 *Background: 06, 27*
 
 ---
 
 ## D17 · New pages: the conclusion first, its proof one click away
-**Status:** proposed on 29 December 2026, approved by the owner the same day.
+**Status:** proposed on 29 December 2026, approved by the owner the same day. The ready-made parts that were turned down here come in with D19.
 
 **Choice:** three pages instead of one long one.
 - *Ask:* the box, one example of a checked quote, and the saved answers.
@@ -358,3 +358,42 @@ Below each answer, four buttons ask "Is something wrong here?". A click writes t
 **What would change our mind:** the 40 cases show something else. SciFact is about biology and medicine, and each of its pairs has one paper, not twelve.
 
 *Background: 08, 26*
+
+---
+
+## D19 · Ready-made tools carry the steps, our own code keeps the promise
+**Status:** decided by the owner on 29 December 2026: every part uses the best tool there is today. Which tool takes which part was settled by a trial the same day. Not built yet.
+
+**Choice:**
+
+| Part | Tool |
+|---|---|
+| The steps: their order, a time limit for each, one repeat, what happens after a failure | LangGraph |
+| The two calls of the model | LangChain: it sends them to OpenRouter and fills in our forms |
+| Watching: one trace for each question, with the time and the cost of every step | LangSmith, without the visitor's words |
+| Measuring: the cases as a data set, and each version as an experiment next to the others | LangSmith |
+| The parts of the page | shadcn/ui with Tailwind CSS, still on Next.js and React |
+
+Our own code stays where the app keeps its promise: the check of the quotes, the label, the search at OpenAlex, the limits for each visitor, and one record for each request. What a visitor sees of the steps still comes from that record.
+
+**Alternatives**
+- our own pipeline, as until now: 164 lines and no new package. But whatever it should do next, we have to write
+- only LangSmith, on top of our own functions: the traces without the graph. The smallest change, and the way back if the graph doesn't earn its place
+- LangGraph's own server, together with LangChain's parts for React: less code between the page and the steps. But both are made for conversations with a history, and here every question stands alone
+- Vercel's AI SDK for the stream: made for chats that write word by word. Here an answer is shown only after its check (D8)
+- Langfuse in place of LangSmith: open source, and we could run it ourselves. That would be one more server to look after
+
+**Reason:** LangGraph has ready-made what our pipeline does by hand. In a trial with pretend services it did the same in all six cases: all well, the query's model hangs, the search fails once, its budget is used up, the judge is down, the judge hangs. And LangSmith puts an old prompt next to a new one, question by question. With single records we'd have to do that by hand.
+
+**Cost** (measured in the trial, on a laptop):
+- the graph adds 2 ms to a question, the tracing 7 more. If LangSmith can't be reached, a question takes no longer
+- the program starts in 1.1 s instead of 0.4 s. Whoever comes first after a pause waits for that, and a small server in the cloud needs longer than a laptop
+- it runs with 50 packages instead of 20, and all of them want updates
+- one more company learns when somebody asks, and how long each step takes. The visitor's words are taken out before anything leaves: in the trial, none of them stood in the 3 MB that were sent. A test has to keep it that way
+- the steps are almost a straight line. So LangGraph brings less here than in a program that waits or goes back
+
+**As it grows:** LangSmith's free plan holds 5,000 traces a month, each for 14 days. Thirty questions a day are 900. At 30,000 a day we'd send a sample, one in 200.
+
+**What would change our mind:** the same cases, before and after: worse answers, or clearly slower ones. Or an update breaks the steps twice in a month. Then our own pipeline comes back: it's one file behind one function.
+
+*Background: 17, 26, 27*
