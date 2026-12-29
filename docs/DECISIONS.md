@@ -316,18 +316,19 @@ Below each answer, four buttons ask "Is something wrong here?". A click writes t
 - polish the one page: the least work, but after an answer it stays 2,380 pixels long (measured)
 - ready-made parts (shadcn/ui, with AI Elements by Vercel): many parts at once, and other developers know them. But they bring a second system for styles and more packages to update
 - a text field for complaints: it says more than four reasons. But people type private things into it, and those have to be protected
-- no buttons until strangers visit, as section 12 of the design says today
+- no buttons until strangers visit, as section 12 of the design said until then
 
 **Reason:** a visitor wants to know two things: what do the papers say, and can I trust it? Both belong on the first screen. And a wrong answer raises no error, so only a reader finds it. The buttons turn what readers find into test cases.
 
-**Cost:** the page and its tests in the browser are written anew. Three font files that we serve ourselves, 84 kB (measured). A second address in the API that takes the number of an answer and one of four reasons, with the same limits as a question.
+**Cost:** the page and its tests in the browser are written anew. Three font files that we serve ourselves, 84 kB (measured). A second address in the API that takes the number of an answer and a reason, with the same limits as a question.
 
-**As it grows:** pages are ready-made files. Vercel's free plan ends at 1,000,000 of them a month. A first visit loads up to 12 (measured), which is enough for about 2,700 visits a day. Then the same files move to a paid plan or to another host.
+**As it grows:** pages are ready-made files. Vercel's free plan ends at 1,000,000 of them a month. A first visit loads up to 12 (measured), which is enough for about 2,700 visits a day. Then the same files move to a paid plan or to another host. What visitors call wrong is read by a person as long as that's possible. If it's one answer in a hundred (a guess), 10,000 visitors a day send 300 reports: the list begins with the answers that were called wrong most often. 1,000,000 send 30,000: then a second model sorts them, and a person reads a sample.
 
-**Built so far (29 December):**
-- the answer, on its way and finished, and the lab. After an answer, the page is 1,749 pixels long instead of 2,380 (measured, 1,280 pixels wide)
+**Built (29 December):**
+- the answer, on its way and finished, and the lab. After an answer, the page is 1,919 pixels long instead of 2,380 (measured, 1,280 pixels wide, with the four buttons)
 - the start page. Each saved answer has an address of its own, such as `/#power-posing`, so it can be passed on. *Back* leads from an answer to the start page and not out of the app. Whoever goes back while an answer is on its way also ends the work on it, as *Stop* does
 - the page *Quality*. On top stands the number that counts most, and it's missing. Then come the 100 pairs, the comparison with other models, the first ten requests, the test cases with the open mistake first, and what the app can't do
+- "Is something wrong here?" below every answer. A question has no sides, so it gets three buttons. An answer without quotes gets two: "Papers about it are missing", because the first three reasons make no sense there, and "Something else". The weekly command lists what was called wrong, with its question
 
 **What would change our mind:** we watch three visitors, and they miss the evidence. Or more than three people work on the page: then ready-made parts.
 

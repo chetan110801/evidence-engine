@@ -509,6 +509,17 @@ a.square:hover {
   }
 }
 
+/* ---------------------------------------------------------------- is something wrong here? */
+
+.wrong {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.wrong [role="status"] {
+  max-width: 64ch;
+}
+
 /* ---------------------------------------------------------------- how good it is: the test cases */
 
 .tried {

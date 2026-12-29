@@ -13,6 +13,7 @@ A language model writes convincing sentences whether or not a source supports th
 - **A claim gets a label:** *Supported*, *Contradicted*, *Papers disagree* or *Not enough evidence*. Code computes it from the checked quotes. The model doesn't choose it.
 - **Retracted papers stand apart** and never count as evidence.
 - **No papers, no answer.** If the search fails, the model doesn't fill the gap from what it learned in training.
+- **Readers find what tests miss.** Below every answer, one click says what is wrong with it. A real mistake becomes a test case.
 
 The label describes the papers that were found. It doesn't say what is true, and it isn't medical advice.
 

@@ -95,3 +95,9 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **The menu stands in one part** (`Top.tsx`). Visitors get two places, the lab two more.
 - **The first sentence of a case's `why` is its line on the page.** Two texts for one case would soon say different things.
 - **The browser tests look for words that are broken in two,** in every state they check, because we had overlooked one on a phone. Only what is longer than 20 letters may break, such as an address.
+
+## 29 December 2026 · "Is something wrong here?"
+- **What visitors call wrong is one line more in the log.** There, it stands next to the record of the answer and is deleted with it after 30 days. A database would be one more thing to protect.
+- **The limit for reports is a second one of the same kind** (`VisitorLimit`), not the one for questions: whoever helps us shouldn't have to wait for an answer.
+- **The API answers with nothing (204),** because the sentence that thanks belongs to the page, like all the others.
+- **After the click, the keyboard goes on at the thanks.** The pressed button is gone, and the browser would begin at the top of the page again.

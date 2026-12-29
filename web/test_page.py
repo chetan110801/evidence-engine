@@ -94,6 +94,26 @@ def records():
     log.removeHandler(records)
 
 
+class Reports(logging.Handler):
+    """What the app writes down when somebody calls an answer wrong."""
+
+    def __init__(self) -> None:
+        super().__init__(logging.INFO)
+        self.seen: list[Json] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.seen.append(vars(record)["report"])
+
+
+@pytest.fixture
+def reports():
+    reports = Reports()
+    log = logging.getLogger("evidence_engine.report")
+    log.addHandler(reports)
+    yield reports.seen
+    log.removeHandler(reports)
+
+
 def the_only(records):
     """The app notices a moment later that a visitor has gone."""
     for _ in range(100):
@@ -173,6 +193,11 @@ def start(page):
     return page.get_by_role("heading", name="What do research papers say about it?")
 
 
+def headline(page):
+    """The largest line of an answer: what happens right now, and later the conclusion."""
+    return page.get_by_role("region", name="Result").get_by_role("status")
+
+
 def step(page, name):
     """A step in the list beside the papers, with its state in the class."""
     steps = page.get_by_role("complementary", name="Steps").get_by_role("listitem")
@@ -207,7 +232,7 @@ def read_saved(name):
 
 
 def test_a_saved_answer_has_an_address_and_opens_at_once(phone):
-    result = phone.get_by_role("status")
+    result = headline(phone)
     saved(phone, LANGUAGES).click()
     expect(result).to_have_text("Papers disagree")
     expect(phone.get_by_role("heading", name=LANGUAGES)).to_be_focused()
@@ -242,27 +267,27 @@ history.replaceState = function (...given) {
 def test_a_click_isnt_lost_while_the_page_is_starting(phone):
     phone.add_init_script(EARLY_CLICK)
     phone.goto("http://localhost:3000/")
-    expect(phone.get_by_role("status")).to_have_text("Papers disagree")
+    expect(headline(phone)).to_have_text("Papers disagree")
     assert phone.url.endswith("/#power-posing")
 
 
 def test_back_leads_to_the_start_and_not_out_of_the_app(phone, services, records):
     ask(phone, CLAIM)
-    expect(phone.get_by_role("status")).to_have_text("Reading 12 papers")
+    expect(headline(phone)).to_have_text("Reading 12 papers")
     assert phone.url.endswith("/#answer")  # nobody finds the question in the address
     phone.go_back()
     expect(start(phone)).to_be_visible()
     assert the_only(records)["left"]  # nobody waits any more, so the work has stopped, too
     services.go.set()
     phone.go_forward()
-    expect(phone.get_by_role("status")).to_have_text("Stopped")
+    expect(headline(phone)).to_have_text("Stopped")
 
     press(phone, "Ask")  # the question still stands in the box
-    expect(phone.get_by_role("status")).to_have_text("Papers disagree")
+    expect(headline(phone)).to_have_text("Papers disagree")
     phone.go_back()
     expect(start(phone)).to_be_visible()
     phone.go_forward()  # an answer is kept as long as the page is open
-    expect(phone.get_by_role("status")).to_have_text("Papers disagree")
+    expect(headline(phone)).to_have_text("Papers disagree")
     expect(phone.get_by_label("A question or a claim")).to_have_value(CLAIM)
 
 
@@ -271,7 +296,7 @@ def test_a_visitor_types_a_claim_and_watches_the_steps(phone, services):
     ask(phone, CLAIM)
 
     # The papers are there before the model has read them.
-    expect(phone.get_by_role("status")).to_have_text("Reading 12 papers")
+    expect(headline(phone)).to_have_text("Reading 12 papers")
     expect(result.get_by_role("group", name="12 papers to read")).to_be_visible()
     expect(result.get_by_role("link")).to_have_count(12)
     expect(phone.locator("blockquote")).to_have_count(0)
@@ -283,7 +308,7 @@ def test_a_visitor_types_a_claim_and_watches_the_steps(phone, services):
     expect(step(phone, "Check")).to_have_class("waiting")
 
     services.go.set()
-    expect(phone.get_by_role("status")).to_have_text("Papers disagree")
+    expect(headline(phone)).to_have_text("Papers disagree")
     expect(result.get_by_role("group", name="1 supports")).to_have_text("1 supports1")
     expect(result.get_by_role("group", name="4 contradict").get_by_role("link")).to_have_count(4)
     expect(result.get_by_role("group", name="7 don't say").get_by_role("link")).to_have_count(7)
@@ -315,7 +340,7 @@ def test_a_visitor_types_a_claim_and_watches_the_steps(phone, services):
 def test_every_number_leads_to_its_paper(phone, services):
     services.go.set()
     ask(phone, LANGUAGES)
-    expect(phone.get_by_role("status")).to_have_text("Papers disagree")
+    expect(headline(phone)).to_have_text("Papers disagree")
     expect(phone.locator("blockquote")).to_have_count(6)  # three on each side at first
     numbers = phone.locator(".sentences").get_by_role("link")
     assert numbers.count() >= 10
@@ -334,32 +359,32 @@ def test_every_number_leads_to_its_paper(phone, services):
 
 def test_stop_ends_the_work_and_not_only_the_waiting(phone, services, records):
     ask(phone, CLAIM)
-    expect(phone.get_by_role("status")).to_have_text("Reading 12 papers")
+    expect(headline(phone)).to_have_text("Reading 12 papers")
     press(phone, "Stop")
-    expect(phone.get_by_role("status")).to_have_text("Stopped")
+    expect(headline(phone)).to_have_text("Stopped")
     expect(step(phone, "Judge")).to_have_class("skipped")
     run = the_only(records)
     assert run["left"]
     assert run["judgements"] == []
     phone.wait_for_timeout(300)
-    expect(phone.get_by_role("status")).to_have_text("Stopped")  # and it stays like that
+    expect(headline(phone)).to_have_text("Stopped")  # and it stays like that
 
     # Some people always press twice. By then the button says "Stop".
     services.go.set()
     phone.get_by_role("button", name="Ask", exact=True).dblclick()
-    expect(phone.get_by_role("status")).to_have_text("Papers disagree")
+    expect(headline(phone)).to_have_text("Papers disagree")
 
 
 def test_when_something_fails_the_visitor_reads_a_sentence(phone):
     ask(phone, "No saved case has this text")
-    expect(phone.get_by_role("status")).to_have_text("Something went wrong on our side")
+    expect(headline(phone)).to_have_text("Something went wrong on our side")
     expect(step(phone, "Query")).to_have_class("failed")
     expect(in_full(phone, "Record")).to_contain_text("goes into our log")
     everybody_can_use(phone)
 
     phone.context.set_offline(True)
     ask(phone, CLAIM)
-    expect(phone.get_by_role("status")).to_have_text("The app can't be reached")
+    expect(headline(phone)).to_have_text("The app can't be reached")
 
     # The saved answers are part of the page: they open without the API.
     saved(phone, CLAIM).click()
@@ -381,7 +406,7 @@ def test_a_keyboard_is_enough(services):
         expect(page.get_by_role("region", name="Result")).to_have_count(0)
         keys.type(CLAIM)
         keys.press("Enter")
-        expect(page.get_by_role("status")).to_have_text("Papers disagree")
+        expect(headline(page)).to_have_text("Papers disagree")
         keys.press("Tab")  # the button
         keys.press("Tab")  # the first square
         keys.press("Enter")
@@ -394,10 +419,10 @@ def test_everybody_can_use_every_state(services, width, scheme):
     with browser_at("http://localhost:3000", width, scheme) as page:
         everybody_can_use(page)
         ask(page, CLAIM)
-        expect(page.get_by_role("status")).to_have_text("Reading 12 papers")
+        expect(headline(page)).to_have_text("Reading 12 papers")
         everybody_can_use(page)
         services.go.set()
-        expect(page.get_by_role("status")).to_have_text("Papers disagree")
+        expect(headline(page)).to_have_text("Papers disagree")
         everybody_can_use(page)
         for tab in ("How it was made", "Also read (7)"):
             press(page, tab)
@@ -447,6 +472,67 @@ def test_how_good_it_is(services, width, scheme):
         everybody_can_use(page)
 
 
+# ---------------------------------------------------------------- is something wrong here?
+
+
+def wrong(page):
+    return page.get_by_role("region", name="Is something wrong here?")
+
+
+def test_a_visitor_calls_an_answer_wrong_without_a_word(services, records, reports):
+    with browser_at("http://localhost:3000", 360) as page:
+        ask(page, CLAIM)
+        expect(headline(page)).to_have_text("Reading 12 papers")
+        expect(wrong(page)).to_have_count(0)  # there is no answer yet
+        services.go.set()
+        press(page, "A paper is on the wrong side")
+        thanks = wrong(page).get_by_role("status")
+        expect(thanks).to_contain_text("Thank you. A person reads this.")
+        expect(thanks).to_be_focused()  # the button is gone, and a keyboard goes on from here
+        expect(wrong(page).get_by_role("button")).to_have_count(0)
+        everybody_can_use(page)
+    number = the_only(records)["request_id"]
+    assert reports == [{"request_id": number, "reason": "wrong_side"}]
+
+
+def test_the_api_takes_every_reason_that_the_page_offers(services, reports):
+    offered = {
+        "power-posing": 4,  # a claim
+        "fast-radio-bursts": 3,  # a question has no sides
+        "ganymede-mercury": 2,  # no quotes, so nothing to say about them
+    }
+    said = []
+    with browser_at("http://localhost:3000", 1200) as page:
+        for name, many in offered.items():
+            page.goto(f"http://localhost:3000/#{name}")
+            expect(wrong(page).get_by_role("button")).to_have_count(many)
+        for n in range(4):
+            page.goto("http://localhost:3000/#two-languages")
+            wrong(page).get_by_role("button").nth(n).dblclick()  # still one report
+            expect(wrong(page)).to_contain_text("Thank you.")
+            page.goto("http://localhost:3000/")  # a new look at an answer begins anew
+            said.append("two-languages")
+        page.goto("http://localhost:3000/#ganymede-mercury")
+        press(page, "Papers about it are missing")
+        expect(wrong(page)).to_contain_text("Thank you.")
+    assert [seen["request_id"] for seen in reports] == [*said, "ganymede-mercury"]
+    assert len({seen["reason"] for seen in reports}) == 5
+
+
+def test_a_report_that_gets_lost_can_be_sent_again(services, reports):
+    with browser_at("http://localhost:3000/#power-posing", 360, "dark") as page:
+        page.route("**/v1/wrong", lambda route: route.abort())
+        press(page, "The answer says more than its papers")
+        expect(wrong(page).get_by_role("status")).to_have_text(
+            "That didn't reach us. Please try again in a minute."
+        )
+        everybody_can_use(page)
+        page.unroute("**/v1/wrong")
+        press(page, "The answer says more than its papers")
+        expect(wrong(page).get_by_role("status")).to_contain_text("Thank you.")
+    assert reports == [{"request_id": "power-posing", "reason": "says_more"}]
+
+
 # ---------------------------------------------------------------- the lab
 
 
@@ -466,6 +552,8 @@ def test_the_lab_breaks_a_part_and_judges_what_comes_out(tmp_path, monkeypatch):
         expect(judged).to_contain_text("✗ label: Contradicted. This case expects: Papers disagree")
         expect(in_full(page, "Check").locator("s")).to_contain_text("certainly")
         everybody_can_use(page)
+        press(page, "A quote doesn't fit the claim")
+        expect(wrong(page)).to_contain_text("Thank you.")
 
         # Chosen while a question runs, a switch waits for the next question.
         page.get_by_label("The paper search is down").check()

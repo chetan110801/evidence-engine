@@ -10,6 +10,7 @@ import { Clock } from "./Clock.tsx";
 import { Judged } from "./Judged.tsx";
 import { EmptySquares, PaperItem, Squares, ToPaper } from "./Papers.tsx";
 import { Progress, Timeline } from "./Steps.tsx";
+import { Wrong } from "./Wrong.tsx";
 
 type Props = {
   shown: Shown;
@@ -104,6 +105,7 @@ export function Result({ shown, busy, awake, first, judged }: Props) {
           goTo={goTo}
         />
       )}
+      {answer && <Wrong shown={shown} answer={answer.request_id} />}
       {problem && shown.steps.length > 0 && (
         <section className="part">
           <h2>How far it got</h2>

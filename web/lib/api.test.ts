@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { type Answer, ask, type Event, type Out, read, type Shown, type Stance, type Step } from "./api.ts";
+import { type Answer, ask, type Event, type Out, read, report, type Shown, type Stance, type Step } from "./api.ts";
 import { funnel, groups, pieces, sides, sidesText } from "./papers.ts";
 import { price, result, spent, states, STEPS, trouble } from "./steps.ts";
-import { caption, headline, problemText } from "./texts.ts";
+import { caption, doubts, headline, problemText } from "./texts.ts";
 
 const STREAM =
   'event: papers\ndata: {"kind": "claim", "papers": []}\n\n' +
@@ -47,6 +47,15 @@ test("a stream that ends too early and a dead network are problems, not silence"
 
   fetch.mock.mockImplementation(async () => Promise.reject(new TypeError("no network")));
   assert.deepEqual((await all(ask("x", NEVER))).at(-1)?.data, { reason: "offline", until: null });
+});
+
+test("a report that doesn't arrive isn't thanked for", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 204 }));
+  assert.equal(await report("abc", "wrong_side"), true);
+  fetch.mock.mockImplementation(async () => new Response(null, { status: 429 }));
+  assert.equal(await report("abc", "wrong_side"), false);
+  fetch.mock.mockImplementation(async () => Promise.reject(new TypeError("no network")));
+  assert.equal(await report("abc", "wrong_side"), false);
 });
 
 test("what a visitor stops is no problem", async (t) => {
@@ -180,6 +189,25 @@ test("the card of a saved answer says in a few words what its papers say", () =>
   assert.equal(sidesText(silent), "2 papers read, none says it");
   assert.deepEqual(sides(silent).map(({ side, papers }) => [side, papers.length]), [["rest", 2]]);
   assert.equal(sidesText(withPapers(0, { answer: answer([], "Not enough evidence") })), "No paper found");
+});
+
+test("only what an answer has can be called wrong", () => {
+  const texts = (shown: Shown) => doubts(shown).map(([, text]) => text);
+  const claim = withPapers(1, { answer: answer([[1, "supports"]]) });
+  assert.deepEqual(texts(claim), [
+    "A quote doesn't fit the claim",
+    "A paper is on the wrong side",
+    "The answer says more than its papers",
+    "Something else",
+  ]);
+  const papers = claim.papers && { ...claim.papers, kind: "question" as const };
+  assert.deepEqual(texts({ ...claim, papers }), [
+    "A quote doesn't fit the question",
+    "The answer says more than its papers",
+    "Something else",
+  ]);
+  const silent = withPapers(1, { answer: answer([], "Not enough evidence") });
+  assert.deepEqual(texts(silent), ["Papers about it are missing", "Something else"]);
 });
 
 test("the numbers of the papers stand where the model names them", () => {
