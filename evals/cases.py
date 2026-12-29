@@ -19,7 +19,7 @@ class Case(BaseModel):
     id: str
     text: str
     kind: Kind
-    why: str  # why this case is worth having
+    why: str  # why this case is worth having. Its first sentence stands on the page Quality
     expected: dict[str, Any]  # fields of the run and the values they must have
     key_papers: tuple[
         str, ...

@@ -131,11 +131,16 @@ def scores(records: list[dict[str, Any]], runs: list[Run]) -> dict[str, Any]:
     }
 
 
-def made_with() -> dict[str, str]:
+def made_with(command: str) -> dict[str, str]:
     """What a score belongs to. The prompts have a fingerprint, also before they're committed."""
     settings = get_settings()
     texts = {name: prompts.load(name) for name in ("query", "judge")}
-    return {"model": settings.model, "release": settings.release, "prompts": fingerprint(texts)}
+    return {
+        "command": command,
+        "model": settings.model,
+        "release": settings.release,
+        "prompts": fingerprint(texts),
+    }
 
 
 async def main(options: argparse.Namespace) -> int:
@@ -190,7 +195,8 @@ async def main(options: argparse.Namespace) -> int:
                 group.create_task(one(case_id, n, live))
 
     if not options.replay:
-        text = json.dumps(made_with() | scores(records, runs), indent=2, ensure_ascii=False)
+        score = made_with(options.command) | scores(records, runs)
+        text = json.dumps(score, indent=2, ensure_ascii=False)
         (folder / "summary.json").write_text(text + "\n", encoding="utf-8")
         print(text)
     good = all(r["passed"] or (options.all and r["known"]) for r in records)
@@ -212,6 +218,7 @@ def read_options(words: list[str]) -> argparse.Namespace:
     options = parser.parse_args(words)
     if options.save and options.times > 1:
         parser.error("--save keeps one answer for each case, so it doesn't go with --times")
+    options.command = " ".join(words)
     return options
 
 

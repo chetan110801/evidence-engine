@@ -166,6 +166,7 @@ pre {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+  white-space: nowrap; /* or each letter gets a line of its own */
 }
 
 /* As wide as text may get, in the middle of the screen */
@@ -587,7 +588,8 @@ mark {
 /* ---------------------------------------------------------------- 10. rows with columns */
 
 .scroll {
-  overflow-x: auto; /* a wide table scrolls, the page doesn't */
+  overflow-x: auto; /* a wide table scrolls: the page doesn't, and no word gets broken */
+  overflow-wrap: normal;
 }
 
 table {
@@ -609,7 +611,94 @@ thead th {
   font-weight: 600;
 }
 
-/* ---------------------------------------------------------------- 11. the end of every page */
+/* ---------------------------------------------------------------- 11. what was measured */
+
+/* The number that counts most, and how far off it could be */
+.counts-most {
+  display: grid;
+  align-items: center;
+  gap: 1.1rem 3.5rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: 0.75rem;
+  background: var(--box);
+}
+
+.counts-most > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.counts-most h2 {
+  font-size: 1.05rem;
+}
+
+.value {
+  font-size: 1.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.counts-most .value {
+  font-size: clamp(1.8rem, 4vw, 2.25rem);
+}
+
+.could-be {
+  height: 0.75rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.375rem;
+  background: var(--page);
+  overflow: hidden;
+}
+
+.could-be span {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(135deg, var(--accent) 0 3px, var(--track) 3px 8px);
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem clamp(1rem, 4vw, 2.5rem);
+}
+
+.numbers + .small {
+  max-width: 84ch;
+}
+
+.numbers li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-top: 0.7rem;
+  border-top: 3px solid var(--text);
+}
+
+@media (width >= 60rem) {
+  .numbers {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .counts-most {
+    grid-template-columns: 1fr 2fr;
+  }
+}
+
+/* What only some want to know */
+summary {
+  padding-block: 0.6rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.soft {
+  max-width: 76ch; /* a longer line is hard to read */
+  color: var(--soft);
+}
+
+/* ---------------------------------------------------------------- 12. the end of every page */
 
 .bottom {
   border-top: 1px solid var(--line);

@@ -85,3 +85,12 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **The saved answers are links and not buttons**: they can be copied, opened in a second tab and reached with the keyboard, without code of ours.
 - **The example on the start page is read from a saved answer**, title, year, side and sentence. So it can't promise something that the app doesn't do.
 - **After a stop nothing is shown any more, also nothing that had already arrived**: several events can come in one piece.
+
+## 29 December 2026 · the page Quality
+- **One file with all its numbers** (`web/lib/quality.json`), written by `evals/quality.py`, as the examples are. The page could count them itself, but then the rules for counting would stand in two languages.
+- **"Open mistake" comes from the note in the file of the case** (`fails_today`), not from a run. A test already makes sure that every case without such a note passes. And a repair agent, which may not touch the page, would otherwise break our own test with every good repair.
+- **Every score now names its command and its day.** So the page can tell a run with everything asked anew from one with saved papers. The seven runs of 29 December got their day afterwards, from the commit that brought them.
+- **The range around a share is computed in a few lines** (Clopper and Pearson's exact interval), without a library: SciPy would be the largest package that the evals need. We compared the two for 384 counts, and none differs by more than rounding.
+- **The menu stands in one part** (`Top.tsx`). Visitors get two places, the lab two more.
+- **The first sentence of a case's `why` is its line on the page.** Two texts for one case would soon say different things.
+- **The browser tests look for words that are broken in two,** in every state they check, because we had overlooked one on a phone. Only what is longer than 20 letters may break, such as an address.

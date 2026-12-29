@@ -509,6 +509,48 @@ a.square:hover {
   }
 }
 
+/* ---------------------------------------------------------------- how good it is: the test cases */
+
+.tried {
+  border-top: 1px solid var(--line);
+}
+
+.tried li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.4rem 2.5rem;
+  padding-block: 0.9rem;
+  border-bottom: 1px solid var(--line);
+}
+
+/* On a phone, only "Passes" is short enough to stand beside something */
+.tried li > div {
+  grid-column: 1 / -1;
+}
+
+.good {
+  color: var(--good-text);
+}
+
+.bad {
+  background: var(--bad-soft);
+  color: var(--bad-text);
+}
+
+@media (min-width: 50rem) {
+  .tried li {
+    grid-template-columns: 1fr 13rem 13rem;
+  }
+
+  .tried li > div {
+    grid-column: auto;
+  }
+
+  .tried span {
+    display: block;
+  }
+}
+
 /* ---------------------------------------------------------------- the lab, only on a laptop */
 
 .try {

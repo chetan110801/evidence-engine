@@ -1,4 +1,5 @@
 {
+  "day": "2026-12-29",
   "set": "exam",
   "model": "openai/gpt-6-luna",
   "thinking": "none",

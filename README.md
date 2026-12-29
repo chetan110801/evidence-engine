@@ -2,7 +2,7 @@
 
 Type a research question or a claim. Get a short answer made only from the abstracts of published papers, with the exact sentence from each paper it rests on.
 
-**Status: the base code.** The whole path runs and has tests, and it has answered ten real questions. How well it reads a single paper [is measured](docs/DESIGN.md#10-how-we-measure-quality): 76 of 100, and for 15 of 100 a visitor would see the paper on a wrong side. How often a whole answer is right isn't measured yet, and nothing is online. Read [the design](docs/DESIGN.md) and [the decisions behind it](docs/DECISIONS.md).
+**Status: the base code.** The whole path runs and has tests, and it has answered ten real questions. How well it reads a single paper [is measured](docs/DESIGN.md#10-how-we-measure-quality): 75 of 100 stand where experts see them, 15 stand on a wrong side. How often a whole answer is right isn't measured yet, and nothing is online. Read [the design](docs/DESIGN.md) and [the decisions behind it](docs/DECISIONS.md).
 
 ![A claim with its label, one square for each paper, the answer, and below it the sentences from the papers](docs/page.png)
 

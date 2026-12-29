@@ -30,15 +30,7 @@ export default function LabPage() {
 
   return (
     <>
-      <Top>
-        <nav aria-label="Pages">
-          <a href="/">Ask</a>
-          <a href="/lab/" aria-current="page">
-            Lab
-          </a>
-          <a href="http://localhost:4000">Repair agent</a>
-        </nav>
-      </Top>
+      <Top here="Lab" />
       <main className="wide">
         <div className="part">
           <h1>The lab</h1>
