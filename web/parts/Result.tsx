@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { useEffect, useRef, useState } from "react";
 
 import type { Answer, Shown } from "../lib/api.ts";
@@ -5,6 +6,9 @@ import type { Judged as Verdicts } from "../lib/lab.ts";
 import { funnel, groups, pieces, sideOf } from "../lib/papers.ts";
 import { dollars, large, spent } from "../lib/steps.ts";
 import { caption, headline, savedText, WARNING } from "../lib/texts.ts";
+import { Button } from "../ui/button.tsx";
+import { card } from "../ui/card.tsx";
+import { Notice } from "../ui/notice.tsx";
 import { Behind, type Tab } from "./Behind.tsx";
 import { Clock } from "./Clock.tsx";
 import { Judged } from "./Judged.tsx";
@@ -57,32 +61,40 @@ export function Result({ shown, busy, awake, first, judged }: Props) {
 
   return (
     <>
-      <section className="result" aria-label="Result">
-        <div className="said">
+      <section
+        className="grid items-start gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_19rem]"
+        aria-label="Result"
+      >
+        <div className="flex flex-col gap-6">
           <div>
-            <h1 className="asked" ref={title} tabIndex={-1}>
+            <h1
+              className="text-xl leading-snug font-medium tracking-normal text-wrap text-soft outline-none"
+              ref={title}
+              tabIndex={-1}
+            >
               {shown.text}
             </h1>
-            <p role="status" className="big">
-              {headline(shown, busy, awake)}
+            <p role="status" className="mt-1 mb-1.5 text-[clamp(2.125rem,5vw,3.125rem)]/[1.12] font-semibold tracking-tight">
+              <span className={cn(busy && "shimmer")}>{headline(shown, busy, awake)}</span>
             </p>
             {busy && (
-              <p className="narrow small quiet time">
+              // On a phone, the steps stand far below. So the time stands here as well.
+              <p className="text-sm text-muted-foreground tabular-nums lg:hidden">
                 Step {Math.min(7, shown.steps.length + 1)} of 7, <Clock shown={shown} plus={spent(shown, "seconds")} />{" "}
                 seconds so far
               </p>
             )}
-            {shown.by && <p className="small quiet">{savedText(shown.by)}</p>}
+            {shown.by && <p className="text-sm text-muted-foreground">{savedText(shown.by)}</p>}
           </div>
           {busy && !papers && <EmptySquares />}
-          {papers && <Squares groups={groups(shown, busy)} go={answer && goTo} />}
-          <p className={problem ? undefined : "small quiet"}>{caption(shown, busy)}</p>
+          {papers && <Squares groups={groups(shown, busy)} shown={shown} go={answer && goTo} />}
+          <p className={cn(!problem && "text-sm text-muted-foreground")}>{caption(shown, busy)}</p>
           {papers?.incomplete && (
-            <p className="small quiet">The search ran out of time: some papers may be missing.</p>
+            <p className="text-sm text-muted-foreground">The search ran out of time: some papers may be missing.</p>
           )}
           {answer && <Sentences shown={shown} answer={answer} go={goTo} />}
           {!answer && papers && (
-            <ol className="papers two">
+            <ol className="grid items-start gap-4 md:grid-cols-2">
               {papers.papers.map((paper) => (
                 <PaperItem key={paper.n} paper={paper} />
               ))}
@@ -107,7 +119,7 @@ export function Result({ shown, busy, awake, first, judged }: Props) {
       )}
       {answer && <Wrong shown={shown} answer={answer.request_id} />}
       {problem && shown.steps.length > 0 && (
-        <section className="part">
+        <section className="flex flex-col gap-5">
           <h2>How far it got</h2>
           <Timeline shown={shown} />
         </section>
@@ -121,16 +133,16 @@ function Sentences({ shown, answer, go }: { shown: Shown; answer: Answer; go: (p
   return (
     <>
       {answer.sentences.length > 0 && (
-        <div className="sentences">
+        <div data-slot="sentences" className="flex max-w-[66ch] flex-col gap-4 text-xl/8.5">
           {answer.sentences.map((sentence) => (
             <p key={sentence.text}>
               {pieces(sentence).map((piece, at) =>
                 typeof piece === "string" ? (
                   piece
                 ) : (
-                  <span key={at} className="sources">
+                  <span key={at} className="inline-flex flex-wrap gap-0.75 align-[2px]">
                     {piece.map((n) => (
-                      <ToPaper key={n} n={n} side={sideOf(shown, n)} look="source" go={go} />
+                      <ToPaper key={n} n={n} shown={shown} kind="source" go={go} />
                     ))}
                   </span>
                 ),
@@ -139,7 +151,9 @@ function Sentences({ shown, answer, go }: { shown: Shown; answer: Answer; go: (p
           ))}
         </div>
       )}
-      <p className="notice">{WARNING}</p>
+      <Notice variant="warn" className="max-w-[72ch]">
+        {WARNING}
+      </Notice>
     </>
   );
 }
@@ -149,27 +163,27 @@ function Funnel({ shown, goToSteps }: { shown: Shown; goToSteps: () => void }) {
   const { title, rows } = funnel(shown);
   const seconds = spent(shown, "seconds"); // a sample written by hand took no time
   return (
-    <aside className="side" aria-label="From papers to quotes">
-      <h2>{title}</h2>
+    <aside className={card()} aria-label="From papers to quotes">
+      <h2 className="text-lg text-balance">{title}</h2>
       {rows.length > 0 && (
-        <dl className="funnel">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3.5 gap-y-2.5">
           {rows.map(([n, text]) => (
-            <div key={text}>
-              <dt className="number">{large(n)}</dt>
-              <dd>{text}</dd>
+            <div key={text} className="col-span-2 grid grid-cols-subgrid items-baseline">
+              <dt className="text-right text-xl font-semibold tabular-nums">{large(n)}</dt>
+              <dd className="text-soft">{text}</dd>
             </div>
           ))}
         </dl>
       )}
-      <div className="foot">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 border-t pt-2">
         {seconds > 0 && (
-          <span className="small time">
+          <span className="text-sm text-muted-foreground tabular-nums">
             {seconds.toFixed(1)} seconds, {dollars(spent(shown, "cost"))}
           </span>
         )}
-        <button className="link" onClick={goToSteps}>
+        <Button variant="link" onClick={goToSteps}>
           See every step
-        </button>
+        </Button>
       </div>
     </aside>
   );

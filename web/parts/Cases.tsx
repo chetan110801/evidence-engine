@@ -1,6 +1,8 @@
 import { Fragment, useState } from "react";
 
 import { type Ran, runCases, value } from "../lib/lab.ts";
+import { Button } from "../ui/button.tsx";
+import { Table, TableCell, TableHead, TableRow } from "../ui/table.tsx";
 
 /** All cases at once, with their saved answers: what runs before every merge, on the page. */
 export function Cases() {
@@ -8,56 +10,54 @@ export function Cases() {
   const passed = done?.cases.filter((one) => one.passed).length;
   const known = done?.cases.filter((one) => one.known).length;
   return (
-    <section className="part" aria-label="The evals">
+    <section className="flex flex-col items-start gap-5" aria-label="The evals">
       <h2>Run the evals</h2>
-      <p className="try">
+      <p className="max-w-[80ch] text-soft">
         Every case is a question whose right result we know. They run here with saved answers: that is free, and it
         tests our code. How good the model is, only a run with the real model can tell (about $0.001 for each case).
       </p>
-      <button className="button first" onClick={async () => setDone(await runCases())}>
-        Run all cases
-      </button>
+      <Button onClick={async () => setDone(await runCases())}>Run all cases</Button>
       {done && (
         <>
           <p role="status">
             {passed} of {done.cases.length} passed{known ? `, ${known} failed because of a mistake that we know` : ""}.
             Rules broken: {value(done.scores["rules broken (must be 0)"])}.
           </p>
-          <div className="scroll small" tabIndex={0} role="region" aria-label="All cases">
-            <table>
+          <div className="w-full">
+            <Table label="All cases" className="text-sm">
               <thead>
-                <tr>
-                  <th>Case</th>
-                  <th>Expected</th>
-                  <th>Got</th>
-                </tr>
+                <TableRow>
+                  <TableHead>Case</TableHead>
+                  <TableHead>Expected</TableHead>
+                  <TableHead>Got</TableHead>
+                </TableRow>
               </thead>
               <tbody>
                 {done.cases.map((one) => (
                   <Fragment key={one.case}>
-                    <tr>
-                      <td>
+                    <TableRow>
+                      <TableCell>
                         {one.passed ? "✓" : "✗"} {one.case}
-                      </td>
+                      </TableCell>
                       {[one.expected, one].map((from, n) => (
-                        <td key={n}>
+                        <TableCell key={n}>
                           {Object.keys(one.expected).map((field) => (
                             <div key={field}>
                               {field}: {value(from[field])}
                             </div>
                           ))}
-                        </td>
+                        </TableCell>
                       ))}
-                    </tr>
+                    </TableRow>
                     {one.known && (
-                      <tr>
-                        <td colSpan={3}>We know: {Object.values(one.fails_today).join(" ")}</td>
-                      </tr>
+                      <TableRow>
+                        <TableCell colSpan={3}>We know: {Object.values(one.fails_today).join(" ")}</TableCell>
+                      </TableRow>
                     )}
                   </Fragment>
                 ))}
               </tbody>
-            </table>
+            </Table>
           </div>
         </>
       )}

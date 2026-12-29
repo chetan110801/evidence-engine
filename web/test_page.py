@@ -167,7 +167,7 @@ def everybody_can_use(page):
     found = Axe().run(page, options={"runOnly": levels, "resultTypes": ["violations"]})
     assert found.violations_count == 0, found.generate_report()
     # WCAG lets links inside a sentence be smaller. A thumb doesn't.
-    small = page.locator("button, .source, .square").evaluate_all(
+    small = page.locator("button, [data-slot=source], [data-slot=square]").evaluate_all(
         "all => all.filter(a => a.offsetHeight < 24 || a.offsetWidth < 24).map(a => a.outerHTML)"
     )
     assert small == []
@@ -176,6 +176,10 @@ def everybody_can_use(page):
 
 def press(page, name):
     page.get_by_role("button", name=name, exact=True).click()
+
+
+def open_tab(page, name):
+    page.get_by_role("tab", name=name, exact=True).click()
 
 
 def ask(page, text):
@@ -199,7 +203,7 @@ def headline(page):
 
 
 def step(page, name):
-    """A step in the list beside the papers, with its state in the class."""
+    """A step in the list beside the papers. It says itself how far it is."""
     steps = page.get_by_role("complementary", name="Steps").get_by_role("listitem")
     return steps.nth(STEPS.index(name))
 
@@ -222,7 +226,8 @@ def test_the_first_look_shows_what_an_answer_is_made_of(phone):
         expect(card).to_contain_text(one["answer"]["label"] or "A question: no label")
         sides = [row["stance"] for row in one["answer"]["judgements"]]
         for side in ("supports", "contradicts", "answers"):
-            expect(card.locator(f".patch.{side}")).to_have_count(sides.count(side))
+            patches = card.locator(f"[data-slot=patch][data-side={side}]")
+            expect(patches).to_have_count(sides.count(side))
     expect(saved(phone, "Ganymede")).to_contain_text("2 papers read, none says it")
     expect(phone.get_by_text("Free, no sign-up")).to_have_count(1)
 
@@ -302,10 +307,11 @@ def test_a_visitor_types_a_claim_and_watches_the_steps(phone, services):
     expect(phone.locator("blockquote")).to_have_count(0)
     expect(result).to_contain_text(re.compile(r"Step 5 of 7, \d+\.\d seconds so far"))
     for name in STEPS[:4]:
-        expect(step(phone, name)).to_have_class("done")
-    expect(step(phone, "Judge")).to_have_class("running")
+        expect(step(phone, name)).to_have_attribute("data-state", "done")
+    expect(step(phone, "Judge")).to_have_attribute("data-state", "running")
+    expect(step(phone, "Judge")).to_contain_text("Judge, running")  # for whoever listens
     expect(step(phone, "Judge")).to_contain_text("The model reads the 12 abstracts")
-    expect(step(phone, "Check")).to_have_class("waiting")
+    expect(step(phone, "Check")).to_have_attribute("data-state", "waiting")
 
     services.go.set()
     expect(headline(phone)).to_have_text("Papers disagree")
@@ -326,12 +332,12 @@ def test_a_visitor_types_a_claim_and_watches_the_steps(phone, services):
     expect(phone.get_by_role("contentinfo")).to_contain_text("it isn't medical advice")
 
     # What stands behind it: one press away each.
-    expect(phone.get_by_role("button", name="Evidence", pressed=True)).to_be_visible()
+    expect(phone.get_by_role("tab", name="Evidence", selected=True)).to_be_visible()
     press(phone, "See every step")
-    expect(phone.get_by_role("button", name="Evidence", pressed=False)).to_be_visible()
+    expect(phone.get_by_role("tab", name="Evidence", selected=False)).to_be_visible()
     expect(in_full(phone, "Search")).to_contain_text("22 papers match")
     expect(in_full(phone, "Check")).to_contain_text("5 quotes stand in their papers, 0 refused")
-    press(phone, "Also read (7)")
+    open_tab(phone, "Also read (7)")
     expect(phone.get_by_role("region", name="Behind the answer").get_by_role("link")).to_have_count(
         7
     )
@@ -342,11 +348,11 @@ def test_every_number_leads_to_its_paper(phone, services):
     ask(phone, LANGUAGES)
     expect(headline(phone)).to_have_text("Papers disagree")
     expect(phone.locator("blockquote")).to_have_count(6)  # three on each side at first
-    numbers = phone.locator(".sentences").get_by_role("link")
+    numbers = phone.locator("[data-slot=sentences]").get_by_role("link")
     assert numbers.count() >= 10
     for number in numbers.all():
         n = number.inner_text()
-        press(phone, "How it was made")  # from wherever the visitor is
+        open_tab(phone, "How it was made")  # from wherever the visitor is
         number.click()
         paper = phone.locator(f"#paper-{n}")
         expect(paper).to_be_focused()
@@ -357,12 +363,28 @@ def test_every_number_leads_to_its_paper(phone, services):
     expect(phone.locator("#paper-6 blockquote")).to_have_count(0)
 
 
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_the_pointer_sees_what_stands_behind_a_number(services, scheme):
+    with browser_at("http://localhost:3000/#power-posing", 1200, scheme) as page:
+        answer, card = read_saved("power-posing"), page.locator("[data-slot=hover-card]")
+        third = answer["answer"]["judgements"][2]
+        [paper] = [one for one in answer["papers"]["papers"] if one["n"] == third["paper"]]
+        page.locator("[data-slot=sentences]").get_by_role("link").nth(2).hover()
+        expect(card).to_contain_text(paper["title"])
+        expect(card.locator("mark")).to_have_text(third["quote"])
+        everybody_can_use(page)
+        page.get_by_role("link", name="Paper 6, which doesn't count").hover()
+        expect(card).to_contain_text("No checked sentence from this one")
+        page.mouse.move(5, 5)
+        expect(card).to_have_count(0)
+
+
 def test_stop_ends_the_work_and_not_only_the_waiting(phone, services, records):
     ask(phone, CLAIM)
     expect(headline(phone)).to_have_text("Reading 12 papers")
     press(phone, "Stop")
     expect(headline(phone)).to_have_text("Stopped")
-    expect(step(phone, "Judge")).to_have_class("skipped")
+    expect(step(phone, "Judge")).to_have_attribute("data-state", "skipped")
     run = the_only(records)
     assert run["left"]
     assert run["judgements"] == []
@@ -378,7 +400,7 @@ def test_stop_ends_the_work_and_not_only_the_waiting(phone, services, records):
 def test_when_something_fails_the_visitor_reads_a_sentence(phone):
     ask(phone, "No saved case has this text")
     expect(headline(phone)).to_have_text("Something went wrong on our side")
-    expect(step(phone, "Query")).to_have_class("failed")
+    expect(step(phone, "Query")).to_have_attribute("data-state", "failed")
     expect(in_full(phone, "Record")).to_contain_text("goes into our log")
     everybody_can_use(phone)
 
@@ -392,7 +414,7 @@ def test_when_something_fails_the_visitor_reads_a_sentence(phone):
     expect(phone.get_by_role("region", name="Result")).to_contain_text(
         "A real answer that we saved"
     )
-    press(phone, "How it was made")
+    open_tab(phone, "How it was made")
     expect(in_full(phone, "Judge")).to_contain_text("4.0 s")  # the time of the real request
 
 
@@ -412,6 +434,13 @@ def test_a_keyboard_is_enough(services):
         keys.press("Enter")
         expect(page.locator("#paper-1")).to_be_focused()
 
+        page.get_by_role("tab", name="Evidence").focus()
+        keys.press("ArrowRight")  # the next tab opens at once
+        expect(in_full(page, "Judge")).to_be_visible()
+        keys.press("ArrowRight")
+        keys.press("ArrowRight")  # after the last one comes the first
+        expect(page.locator("#paper-1")).to_be_visible()
+
 
 @pytest.mark.parametrize("width", [360, 1200])
 @pytest.mark.parametrize("scheme", ["light", "dark"])
@@ -425,7 +454,7 @@ def test_everybody_can_use_every_state(services, width, scheme):
         expect(headline(page)).to_have_text("Papers disagree")
         everybody_can_use(page)
         for tab in ("How it was made", "Also read (7)"):
-            press(page, tab)
+            open_tab(page, tab)
             everybody_can_use(page)
 
 
@@ -447,7 +476,7 @@ def test_how_good_it_is(services, width, scheme):
         marked = f"{exam['marked']:.0%}"
         counted = [f"{exam[kind]} of 100" for kind in ("right", "wrong_side", "says_less")]
         requests = ["0 of 68", "7.5 s", "$0.0032", "10 of 10"]
-        expect(page.locator(".value")).to_have_text(
+        expect(page.locator("[data-slot=value]")).to_have_text(
             ["Not measured yet", *counted, marked, *requests]
         )
         low, high = exam["between"]
@@ -459,7 +488,7 @@ def test_how_good_it_is(services, width, scheme):
         expect(versions.nth(1)).to_have_text("Claude Haiku 5.5 · today77%13%10%2.0 s")
         expect(versions.nth(2)).to_have_text("Claude Haiku 5.5, thinking first83%9%9%2.8 s")
 
-        tried = page.locator(".tried li")
+        tried = page.locator("[data-slot=cases] > li")
         expect(tried).to_have_count(len(cases.all_ids()))
         known = [one for one in shown["cases"] if one["mistake"]]
         expect(page.get_by_text("Open mistake")).to_have_count(len(known))
@@ -559,9 +588,9 @@ def test_the_lab_breaks_a_part_and_judges_what_comes_out(tmp_path, monkeypatch):
         page.get_by_label("The paper search is down").check()
         press(page, CLAIM)
         page.get_by_label("Nothing", exact=True).check()
-        expect(step(page, "Search")).to_have_class("failed")
+        expect(step(page, "Search")).to_have_attribute("data-state", "failed")
         expect(in_full(page, "Search")).to_contain_text("HTTP 503")
-        expect(step(page, "Judge")).to_have_class("skipped")
+        expect(step(page, "Judge")).to_have_attribute("data-state", "skipped")
 
         # Step 6 alone, with a quote that lost its "no".
         check = page.get_by_role("region", name="Try the check")

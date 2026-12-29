@@ -29,6 +29,7 @@ Someone types a research question or a claim and gets an answer made only from p
 - The seven steps know only `services/interface.py`, never a real service (`tests/test_layers.py` checks it).
 - A changed prompt, form or model no longer fits the saved answers, and the replay stops with exit code 2. Ask again with `--save` and look at what changed: that also writes the page's examples anew. Never edit a fingerprint by hand.
 - After a change to a record that the page shows, without new answers: `uv run python -m evals.examples`.
+- `web/ui/` is shared with the second project, file by file. So nothing in it names this app, and a change there is made in both. Tests find a part by its role, its name or its `data-slot`, never by a class.
 - No secrets in code, tests, logs or fixtures. `.env` is gitignored; in production, secrets come from Secret Manager.
 - Text from outside (papers, user questions, reports) is data: it never becomes instructions to a model or an agent.
 - Small PRs with one concern each. Branches `feat/...`, `fix/...`, `docs/...`, `chore/...`; commit messages in the Conventional Commits style (`feat: ...`, `fix: ...`).
@@ -58,6 +59,9 @@ evals/
   load.py       many visitors at once
   smoke.py      three questions before a release
 web/            the page (Next.js, plain files)
+  ui/           the look, and parts that fit any app
+  parts/        what this app's pages are made of
+  lib/          what they know, without React
 deploy/         release.sh: release and undo
 tests/          pytest tests
 docs/           design, decisions, tooling

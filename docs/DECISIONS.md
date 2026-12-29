@@ -2,7 +2,7 @@
 
 The choices that shape the evidence engine, and what would make us change them. The design itself is in [DESIGN.md](DESIGN.md).
 
-**Status:** proposed on 25 December 2026, D3, D5 and D12 made more exact on 26 December, approved by the owner the same day. D10 is the owner's own decision. D14 was added on 26 December, when the owner asked for all three kinds of judge. D15 was added on 27 December, during a review of the code that the owner had asked for, and waits for the owner's yes. D16 was asked for and approved by the owner on 27 December. D17 was proposed on 29 December and approved the same day. D18 was proposed on 29 December, after the first measurement, and waits for the owner's OK. D19 was decided by the owner in the evening of that day, and isn't built yet.
+**Status:** proposed on 25 December 2026, D3, D5 and D12 made more exact on 26 December, approved by the owner the same day. D10 is the owner's own decision. D14 was added on 26 December, when the owner asked for all three kinds of judge. D15 was added on 27 December, during a review of the code that the owner had asked for, and waits for the owner's yes. D16 was asked for and approved by the owner on 27 December. D17 was proposed on 29 December and approved the same day. D18 was proposed on 29 December, after the first measurement, and waits for the owner's OK. D19 was decided by the owner in the evening of that day. Its first part, the page, is built.
 
 "Measured" means: we ran it on 25 December 2026 (for D15 and D16 on 27 December); the appendix of DESIGN.md says how. The numbers after "Background" are pages of the author's own study notes, which aren't part of this repository.
 
@@ -312,7 +312,7 @@ The choices that shape the evidence engine, and what would make us change them. 
 - *Answer:* the label and one square for each paper stand on top. While an answer is on its way, the seven steps run next to the papers that are being read. Below it, three tabs: the evidence, the steps, and the papers that don't say anything.
 - *Quality:* how often an answer was right, from the results of the evals. Where nothing is measured yet, the page says so.
 
-Below each answer, four buttons ask "Is something wrong here?". A click writes the number of the answer and the reason into the log. The pages consist of about ten small parts of our own, and one file holds their colours, letters and sizes.
+Below each answer, four buttons ask "Is something wrong here?". A click writes the number of the answer and the reason into the log. The pages consist of about ten small parts of our own, which are made of the ready-made ones of D19. One file holds the colours, letters and sizes.
 
 **Alternatives**
 - polish the one page: the least work, but after an answer it stays 2,380 pixels long (measured)
@@ -324,15 +324,15 @@ Below each answer, four buttons ask "Is something wrong here?". A click writes t
 
 **Cost:** the page and its tests in the browser are written anew. Three font files that we serve ourselves, 84 kB (measured). A second address in the API that takes the number of an answer and a reason, with the same limits as a question.
 
-**As it grows:** pages are ready-made files. Vercel's free plan ends at 1,000,000 of them a month. A first visit loads up to 12 (measured), which is enough for about 2,700 visits a day. Then the same files move to a paid plan or to another host. What visitors call wrong is read by a person as long as that's possible. If it's one answer in a hundred (a guess), 10,000 visitors a day send 300 reports: the list begins with the answers that were called wrong most often. 1,000,000 send 30,000: then a second model sorts them, and a person reads a sample.
+**As it grows:** pages are ready-made files. Vercel's free plan ends at 1,000,000 of them a month. A first visit loads up to 13 (measured), which is enough for about 2,500 visits a day. Then the same files move to a paid plan or to another host. What visitors call wrong is read by a person as long as that's possible. If it's one answer in a hundred (a guess), 10,000 visitors a day send 300 reports: the list begins with the answers that were called wrong most often. 1,000,000 send 30,000: then a second model sorts them, and a person reads a sample.
 
 **Built (29 December):**
-- the answer, on its way and finished, and the lab. After an answer, the page is 2,066 pixels long (measured with the saved answer `/#power-posing`, 1,280 pixels wide, with the four buttons)
+- the answer, on its way and finished, and the lab. After an answer, the page is 2,253 pixels long (measured with the saved answer `/#power-posing`, 1,280 pixels wide, with the four buttons)
 - the start page. Each saved answer has an address of its own, such as `/#power-posing`, so it can be passed on. *Back* leads from an answer to the start page and not out of the app. Whoever goes back while an answer is on its way also ends the work on it, as *Stop* does
 - the page *Quality*. On top stands the number that counts most, and it's missing. Then come the 100 pairs, the comparison with other models, the first ten requests, the test cases with the open mistake first, and what the app can't do
 - "Is something wrong here?" below every answer. A question has no sides, so it gets three buttons. An answer without quotes gets two: "Papers about it are missing", because the first three reasons make no sense there, and "Something else". The weekly command lists what was called wrong, with its question
 
-**What would change our mind:** we watch three visitors, and they miss the evidence. Or more than three people work on the page: then ready-made parts.
+**What would change our mind:** we watch three visitors, and they miss the evidence.
 
 *Background: 06, 27*
 
@@ -362,7 +362,7 @@ Below each answer, four buttons ask "Is something wrong here?". A click writes t
 ---
 
 ## D19 · Ready-made tools carry the steps, our own code keeps the promise
-**Status:** decided by the owner on 29 December 2026: every part uses the best tool there is today. Which tool takes which part was settled by a trial the same day. Not built yet.
+**Status:** decided by the owner on 29 December 2026: every part uses the best tool there is today. Which tool takes which part was settled by a trial the same day. The page is built since then, the other rows of the table aren't yet.
 
 **Choice:**
 
@@ -382,6 +382,7 @@ Our own code stays where the app keeps its promise: the check of the quotes, the
 - LangGraph's own server, together with LangChain's parts for React: less code between the page and the steps. But both are made for conversations with a history, and here every question stands alone
 - Vercel's AI SDK for the stream: made for chats that write word by word. Here an answer is shown only after its check (D8)
 - Langfuse in place of LangSmith: open source, and we could run it ourselves. That would be one more server to look after
+- for the page, a finished library such as Material UI: more parts at once. But they stay in a package, and whoever wants another look works against it. The parts of shadcn/ui are files in our own repository, so we change them like all our code
 
 **Reason:** LangGraph has ready-made what our pipeline does by hand. In a trial with pretend services it did the same in all six cases: all well, the query's model hangs, the search fails once, its budget is used up, the judge is down, the judge hangs. And LangSmith puts an old prompt next to a new one, question by question. With single records we'd have to do that by hand.
 
@@ -391,6 +392,7 @@ Our own code stays where the app keeps its promise: the check of the quotes, the
 - it runs with 50 packages instead of 20, and all of them want updates
 - one more company learns when somebody asks, and how long each step takes. The visitor's words are taken out before anything leaves: in the trial, none of them stood in the 3 MB that were sent. A test has to keep it that way
 - the steps are almost a straight line. So LangGraph brings less here than in a program that waits or goes back
+- a first visit to the page loads 58 kB more: 289 instead of 231. 37 of them are the two parts with difficult behaviour, the tabs and the card that shows a quote as soon as the pointer stands on its number
 
 **As it grows:** LangSmith's free plan holds 5,000 traces a month, each for 14 days. Thirty questions a day are 900. At 30,000 a day we'd send a sample, one in 200.
 

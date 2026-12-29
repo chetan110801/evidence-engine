@@ -1,8 +1,8 @@
 /** The end of every page for visitors: what happens to a question, and how far to trust an answer. */
 export function Bottom() {
   return (
-    <footer className="bottom">
-      <div className="wide">
+    <footer className="border-t bg-muted text-sm text-soft">
+      <div className="wide grid gap-x-16 gap-y-5 pt-8 pb-10 md:grid-cols-2">
         <p>
           <strong>Your question.</strong> We keep it and the answer for 30 days, without your name or address.
           OpenRouter and the company that runs the language model get the question, OpenAlex gets the search made from it.

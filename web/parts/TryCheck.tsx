@@ -1,6 +1,10 @@
+import { cn } from "cn";
 import { type FormEvent, useState } from "react";
 
 import { tryCheck, type Verdict } from "../lib/lab.ts";
+import { Button } from "../ui/button.tsx";
+import { card } from "../ui/card.tsx";
+import { Input, Label, Textarea } from "../ui/field.tsx";
 
 // Our own words, not those of a paper.
 const ABSTRACT =
@@ -32,39 +36,43 @@ export function TryCheck() {
   }
 
   return (
-    <section className="part try" aria-label="Try the check">
+    <section className="flex max-w-3xl flex-col gap-5" aria-label="Try the check">
       <h2>Try step 6 alone: does this quote count?</h2>
-      <form className="part" onSubmit={submit}>
-        <div>
-          <label htmlFor="abstract">What the paper says</label>
-          <textarea id="abstract" rows={4} value={abstract} onChange={(e) => setAbstract(e.target.value)} />
+      <form className="flex flex-col gap-4" onSubmit={submit}>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="abstract">What the paper says</Label>
+          <Textarea id="abstract" rows={4} value={abstract} onChange={(e) => setAbstract(e.target.value)} />
         </div>
-        <div>
-          <label htmlFor="quote">What the model quotes</label>
-          <input id="quote" type="text" value={quote} onChange={(e) => setQuote(e.target.value)} />
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="quote">What the model quotes</Label>
+          <Input id="quote" type="text" value={quote} onChange={(e) => setQuote(e.target.value)} />
         </div>
-        <div className="row">
-          <button className="button first">Check it</button>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+          <Button type="submit">Check it</Button>
           {QUOTES.map(([name, text]) => (
-            <button key={name} type="button" className="link" onClick={() => look(text)}>
+            <Button key={name} variant="link" onClick={() => look(text)}>
               {name}
-            </button>
+            </Button>
           ))}
         </div>
       </form>
       {verdict && (
-        <p role="status" className="box">
+        <div role="status" className={cn(card({ variant: "quiet" }), "gap-2")}>
           {verdict.counts ? (
             <>
-              <span>✓ It counts. The visitor reads the whole sentence:</span>
-              <span className="serif">
+              <p>
+                <span className="font-semibold text-good">✓</span> It counts. The visitor reads the whole sentence:
+              </p>
+              <blockquote>
                 <mark>{verdict.sentence}</mark>
-              </span>
+              </blockquote>
             </>
           ) : (
-            <>✗ Refused: {verdict.why}.</>
+            <p>
+              <span className="font-semibold text-destructive">✗</span> Refused: {verdict.why}.
+            </p>
           )}
-        </p>
+        </div>
       )}
     </section>
   );
