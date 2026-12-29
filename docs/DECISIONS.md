@@ -2,7 +2,7 @@
 
 The choices that shape the evidence engine, and what would make us change them. The design itself is in [DESIGN.md](DESIGN.md).
 
-**Status:** proposed on 25 December 2026, D3, D5 and D12 made more exact on 26 December, approved by the owner the same day. D10 is the owner's own decision. D14 was added on 26 December, when the owner asked for all three kinds of judge. D15 was added on 27 December, during a review of the code that the owner had asked for, and waits for the owner's yes. D16 was asked for and approved by the owner on 27 December.
+**Status:** proposed on 25 December 2026, D3, D5 and D12 made more exact on 26 December, approved by the owner the same day. D10 is the owner's own decision. D14 was added on 26 December, when the owner asked for all three kinds of judge. D15 was added on 27 December, during a review of the code that the owner had asked for, and waits for the owner's yes. D16 was asked for and approved by the owner on 27 December. D17 was proposed on 29 December and waits for the owner's OK.
 
 "Measured" means: we ran it on 25 December 2026 (for D15 and D16 on 27 December); the appendix of DESIGN.md says how. The numbers after "Background" are pages of the author's own study notes, which aren't part of this repository.
 
@@ -293,5 +293,33 @@ The choices that shape the evidence engine, and what would make us change them. 
 **Cost:** a stream that is 1.1 kB larger, more page to test, and a lab that has to change with the app.
 
 **What would change our mind:** visitors don't open the steps, or the steps confuse them. Then they move into the lab. When reading single records takes too long, a tracing service comes in (DESIGN.md, section 12).
+
+*Background: 06, 27*
+
+---
+
+## D17 · New pages: the conclusion first, its proof one click away
+**Status:** proposed on 29 December 2026, waits for the owner's OK. No code before that.
+
+**Choice:** three pages instead of one long one.
+- *Ask:* the box, one example of a checked quote, and the saved answers.
+- *Answer:* the label and one square for each paper stand on top. While an answer is on its way, the seven steps run next to the papers that are being read. Below it, three tabs: the evidence, the steps, and the papers that don't say anything.
+- *Quality:* how often an answer was right, from the results of the evals. Where nothing is measured yet, the page says so.
+
+Below each answer, four buttons ask "Is something wrong here?". A click writes the number of the answer and the reason into the log. The pages consist of about ten small parts of our own, and one file holds their colours, letters and sizes.
+
+**Alternatives**
+- polish the one page: the least work, but after an answer it stays 2,380 pixels long (measured)
+- ready-made parts (shadcn/ui, with AI Elements by Vercel): many parts at once, and other developers know them. But they bring a second system for styles and more packages to update
+- a text field for complaints: it says more than four reasons. But people type private things into it, and those have to be protected
+- no buttons until strangers visit, as section 12 of the design says today
+
+**Reason:** a visitor wants to know two things: what do the papers say, and can I trust it? Both belong on the first screen. And a wrong answer raises no error, so only a reader finds it. The buttons turn what readers find into test cases.
+
+**Cost:** the page and its tests in the browser are written anew. Three font files that we serve ourselves, 80 kB (measured). A second address in the API that takes the number of an answer and one of four reasons, with the same limits as a question.
+
+**As it grows:** pages are ready-made files. Vercel's free plan ends at 1,000,000 of them a month, about 2,700 first visits a day. Then the same files move to a paid plan or to another host.
+
+**What would change our mind:** we watch three visitors, and they miss the evidence. Or more than three people work on the page: then ready-made parts.
 
 *Background: 06, 27*
