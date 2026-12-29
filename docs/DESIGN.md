@@ -288,6 +288,8 @@ GitHub runs the tests on every pull request. A release is then one command on th
 
 **One month:** 30 requests a day are 900 a month. The searches cost $0.06 a day and stay inside OpenAlex's free $1. The model costs 900 × $0.0012 = **about $1 a month**.
 
+**One date to keep in mind:** Google's trial account closes 90 days after the sign-up, and then the app stops. Before that it has to become a paid account. That still costs nothing below the free amounts (decision D9).
+
 *A new OpenAlex account starts slower: it may spend its first $1 at no more than $0.10 in five minutes ([its rules](https://help.openalex.org/api/authentication/)). That's 50 searches: enough for one live run of our 40 test cases, not for two in a row.*
 
 **The search costs more than the model.** That is the opposite of what most people expect, and it decides what we change first when the app grows.

@@ -164,6 +164,10 @@ The choices that shape the evidence engine, and what would make us change them. 
 
 **Cost:** two places to release to, and the API must allow calls from the page's address.
 
+**The account has an end** ([Google's page](https://docs.cloud.google.com/free), read on 29 December 2026). The sign-up needs a card or another payment method, with a hold of at most $1. The trial closes after 90 days, and everything on it stops. So it has to become a paid account before that. The free amounts stay the same.
+
+**If Google doesn't take our card:** the same container on [Render's free plan](https://render.com/docs/free). It has one instance, so the limits per visitor still hold, 512 MB and a tenth of a processor. It sleeps after 15 quiet minutes and needs about a minute to wake up. Our uptime check asks every 5 minutes, so it would stay awake, and the 750 free hours last for a whole month. Not tried yet.
+
 **What would change our mind:** we measure the wake-up, and it takes less than a second. Then one container is simpler.
 
 *Background: 05, 06*
