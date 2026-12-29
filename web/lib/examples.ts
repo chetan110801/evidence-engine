@@ -16,16 +16,24 @@ export const EXAMPLES = [
   ganymedeMercury,
 ] as Example[];
 
-const FASTER = 4;
+export const FASTER = 4;
 
 /** The events of a saved answer in their order, with their real pauses, four times as fast. */
-export async function* play(example: Example): AsyncGenerator<Event> {
+export async function* play(example: Example, stop: AbortSignal): AsyncGenerator<Event> {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   for (const step of example.steps) {
-    const pause = still ? 0 : (step.seconds * 1000) / FASTER;
-    await new Promise((go) => setTimeout(go, pause));
+    await pause(still ? 0 : (step.seconds * 1000) / FASTER, stop);
+    if (stop.aborted) return;
     yield { name: "step", data: step };
     if (step.name === "prepare") yield { name: "papers", data: example.papers };
   }
   yield { name: "answer", data: example.answer };
+}
+
+/** Ends early when the visitor stops it. */
+function pause(length: number, stop: AbortSignal): Promise<void> {
+  return new Promise((go) => {
+    const timer = setTimeout(go, length);
+    stop.addEventListener("abort", () => (clearTimeout(timer), go()), { once: true });
+  });
 }

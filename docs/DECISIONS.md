@@ -320,9 +320,11 @@ Below each answer, four buttons ask "Is something wrong here?". A click writes t
 
 **Reason:** a visitor wants to know two things: what do the papers say, and can I trust it? Both belong on the first screen. And a wrong answer raises no error, so only a reader finds it. The buttons turn what readers find into test cases.
 
-**Cost:** the page and its tests in the browser are written anew. Three font files that we serve ourselves, 80 kB (measured). A second address in the API that takes the number of an answer and one of four reasons, with the same limits as a question.
+**Cost:** the page and its tests in the browser are written anew. Three font files that we serve ourselves, 84 kB (measured). A second address in the API that takes the number of an answer and one of four reasons, with the same limits as a question.
 
-**As it grows:** pages are ready-made files. Vercel's free plan ends at 1,000,000 of them a month. Today a first visit loads 9 (measured), which is enough for about 3,700 visits a day. With the three font files it's 12, enough for about 2,700. Then the same files move to a paid plan or to another host.
+**As it grows:** pages are ready-made files. Vercel's free plan ends at 1,000,000 of them a month. A first visit loads up to 12 (measured), which is enough for about 2,700 visits a day. Then the same files move to a paid plan or to another host.
+
+**Built so far:** the answer, on its way and finished, and the lab (29 December). After an answer, the page is 1,727 pixels long instead of 2,380 (measured, 1,280 pixels wide).
 
 **What would change our mind:** we watch three visitors, and they miss the evidence. Or more than three people work on the page: then ready-made parts.
 

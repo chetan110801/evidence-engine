@@ -32,27 +32,34 @@ export function TryCheck() {
   }
 
   return (
-    <section className="try" aria-label="Try the check">
+    <section className="part try" aria-label="Try the check">
       <h2>Try step 6 alone: does this quote count?</h2>
-      <form onSubmit={submit}>
-        <label htmlFor="abstract">What the paper says</label>
-        <textarea id="abstract" rows={4} value={abstract} onChange={(e) => setAbstract(e.target.value)} />
-        <label htmlFor="quote">What the model quotes</label>
-        <input id="quote" type="text" value={quote} onChange={(e) => setQuote(e.target.value)} />
-        <button>Check it</button>
+      <form className="part" onSubmit={submit}>
+        <div>
+          <label htmlFor="abstract">What the paper says</label>
+          <textarea id="abstract" rows={4} value={abstract} onChange={(e) => setAbstract(e.target.value)} />
+        </div>
+        <div>
+          <label htmlFor="quote">What the model quotes</label>
+          <input id="quote" type="text" value={quote} onChange={(e) => setQuote(e.target.value)} />
+        </div>
+        <div className="row">
+          <button className="button first">Check it</button>
+          {QUOTES.map(([name, text]) => (
+            <button key={name} type="button" className="link" onClick={() => look(text)}>
+              {name}
+            </button>
+          ))}
+        </div>
       </form>
-      <p className="choices">
-        {QUOTES.map(([name, text]) => (
-          <button key={name} className="link" onClick={() => look(text)}>
-            {name}
-          </button>
-        ))}
-      </p>
       {verdict && (
-        <p role="status" className="verdict">
+        <p role="status" className="box">
           {verdict.counts ? (
             <>
-              ✓ It counts. The visitor reads the whole sentence: <mark>{verdict.sentence}</mark>
+              <span>✓ It counts. The visitor reads the whole sentence:</span>
+              <span className="serif">
+                <mark>{verdict.sentence}</mark>
+              </span>
             </>
           ) : (
             <>✗ Refused: {verdict.why}.</>

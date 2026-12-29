@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { judge, type Lab, openLab, set } from "../../lib/lab.ts";
 import { Cases } from "../../parts/Cases.tsx";
 import { Engine } from "../../parts/Engine.tsx";
+import { Top } from "../../parts/Top.tsx";
 import { TryCheck } from "../../parts/TryCheck.tsx";
 
 const hint = (free: boolean) =>
@@ -20,40 +21,47 @@ export default function LabPage() {
   }, []);
 
   return (
-    <main>
-      <nav aria-label="The two projects">
-        <strong>Evidence engine</strong>
-        <a href="http://localhost:4000">Repair agent</a>
-      </nav>
-      <header>
-        <h1>The lab</h1>
-        <p>The real app on this laptop. Ask something and watch the seven steps. Then break one part and ask again.</p>
-      </header>
-      {lab === null && (
-        <p className="problem">
-          The lab isn&apos;t running. Start it in the project&apos;s folder: <code>uv run python -m evals.lab</code>
-        </p>
-      )}
-      {lab && (
-        <>
-          <Engine before={(shown) => set(broken, shown)} after={judge} cases={lab.cases} hint={hint}>
-            <fieldset>
-              <legend>What breaks?</legend>
-              <div className="choices">
-                {lab.breaks.map(({ name, title }) => (
-                  <label key={name}>
-                    <input type="radio" name="broken" checked={broken === name} onChange={() => setBroken(name)} />
-                    {title}
-                  </label>
-                ))}
-              </div>
-              <p className="note">{lab.breaks.find(({ name }) => name === broken)?.expect}</p>
-            </fieldset>
-          </Engine>
-          <TryCheck />
-          <Cases />
-        </>
-      )}
-    </main>
+    <>
+      <Top>
+        <nav aria-label="Pages">
+          <a href="/">Ask</a>
+          <a href="/lab/" aria-current="page">
+            Lab
+          </a>
+          <a href="http://localhost:4000">Repair agent</a>
+        </nav>
+      </Top>
+      <main className="wide">
+        <div className="part">
+          <h1>The lab</h1>
+          <p>The real app on this laptop. Ask something and watch the seven steps. Then break one part and ask again.</p>
+        </div>
+        {lab === null && (
+          <p className="notice">
+            The lab isn&apos;t running. Start it in the project&apos;s folder: <code>uv run python -m evals.lab</code>
+          </p>
+        )}
+        {lab && (
+          <>
+            <Engine before={(question) => set(broken, question)} after={judge} cases={lab.cases} hint={hint}>
+              <fieldset className="part">
+                <legend>What breaks?</legend>
+                <div className="choices">
+                  {lab.breaks.map(({ name, title }) => (
+                    <label key={name}>
+                      <input type="radio" name="broken" checked={broken === name} onChange={() => setBroken(name)} />
+                      {title}
+                    </label>
+                  ))}
+                </div>
+                <p>{lab.breaks.find(({ name }) => name === broken)?.expect}</p>
+              </fieldset>
+            </Engine>
+            <TryCheck />
+            <Cases />
+          </>
+        )}
+      </main>
+    </>
   );
 }

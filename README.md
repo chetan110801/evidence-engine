@@ -4,7 +4,7 @@ Type a research question or a claim. Get a short answer made only from the abstr
 
 **Status: the base code.** The whole path runs and has tests, and it has answered ten real questions. How well it reads a single paper [is measured](docs/DESIGN.md#10-how-we-measure-quality): 76 of 100, and for 15 of 100 a visitor would see the paper on a wrong side. How often a whole answer is right isn't measured yet, and nothing is online. Read [the design](docs/DESIGN.md) and [the decisions behind it](docs/DECISIONS.md).
 
-![A claim with its label, the answer, and the seven steps that made it, each with its time](docs/page.png)
+![A claim with its label, one square for each paper, the answer, and below it the sentences from the papers](docs/page.png)
 
 ## The idea
 A language model writes convincing sentences whether or not a source supports them. So here the model never has the last word:
@@ -31,7 +31,7 @@ uv run python -m evidence_engine "Is coffee healthy?"
 ```
 Without a key, the last command still shows the papers, but no answer. If it says `search_down`, OpenAlex is probably overloaded. It then refuses searches that come without a key of its own, which is [free](https://help.openalex.org/api/authentication/).
 
-**The lab** shows the real app at work: every step lights up when it's done, and a switch breaks one part of your choice. You need [Node.js](https://nodejs.org) to build the page once.
+**The lab** shows the real app at work, step by step, and a switch breaks one part of your choice. You need [Node.js](https://nodejs.org) to build the page once.
 
 ```bash
 (cd web && npm ci && npm run build)

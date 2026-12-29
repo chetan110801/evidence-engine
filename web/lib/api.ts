@@ -67,10 +67,12 @@ export type Event =
   | { name: "answer"; data: Answer }
   | { name: "problem"; data: Problem };
 
-/** Everything the page knows about one question: what the events have brought so far. */
+/** Everything the page knows about one question: what the events have brought so far. Whatever ends
+ *  without an answer and without a problem was stopped by the visitor. */
 export type Shown = {
   text: string;
   steps: Step[];
+  since: number; // when the step began that is running now, on the clock of the browser
   papers?: Papers;
   answer?: Answer;
   problem?: Problem;
@@ -85,8 +87,9 @@ export async function wake(): Promise<void> {
   await fetch(`${API}/health`);
 }
 
-/** Ask, and get the events as they arrive. Always ends with an answer or a problem. */
-export async function* ask(text: string): AsyncGenerator<Event> {
+/** Ask, and get the events as they arrive. Ends with an answer or a problem, or without a word when
+ *  the visitor stops it. Then the connection closes, and that tells the API to stop its work, too. */
+export async function* ask(text: string, stop: AbortSignal): AsyncGenerator<Event> {
   let finished = false;
   try {
     // Not EventSource: that can only GET, and a question doesn't belong in an address.
@@ -94,6 +97,7 @@ export async function* ask(text: string): AsyncGenerator<Event> {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text }),
+      signal: stop,
     });
     if (response.ok && response.body) {
       for await (const event of read(response.body)) {
@@ -103,7 +107,7 @@ export async function* ask(text: string): AsyncGenerator<Event> {
     }
     if (!finished) yield { name: "problem", data: { reason: "broken", until: null } };
   } catch {
-    yield { name: "problem", data: { reason: "offline", until: null } };
+    if (!stop.aborted) yield { name: "problem", data: { reason: "offline", until: null } };
   }
 }
 

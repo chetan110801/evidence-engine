@@ -67,3 +67,13 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **A known mistake stands in the file of its case** (`fails_today`), not on a branch that waits for the repair: there, the numbers of `main` would look better than the app is. And not in a list of its own, because that would have to be kept in step with the cases.
 - **It names the field that comes out wrong,** not only the case: a note for the whole case would also excuse the next mistake in it.
 - **When the case passes again, that's a line on the screen and no error.** Otherwise the pull request with the repair would turn red because of its own success.
+
+## 29 December 2026 · the new look
+- **IBM Plex, from our own address** (three files, 84 kB, SIL Open Font License), not from Google Fonts: a visitor's address goes to no further company, and a browser loads only the letters that it needs. *Sans* is the app. *Serif* on yellow is copied word for word from a paper. *Mono* is what a machine wrote. No other use, so nobody mistakes our words for a paper's.
+- **`look.css` holds the colours, the letters and the parts that every page is made of**, `globals.css` only what this app has. The second project uses the same file.
+- **`light-dark()` in CSS**, not a second list of colours for the dark: each colour has both of its values in one line, so neither gets forgotten.
+- **axe-core looks at every state of the page** (`axe-playwright-python`, in the browser tests). Not Lighthouse, which opens a page once and sees no answer. A program finds unreadable text and buttons without a name. Whether a page makes sense, it can't tell.
+- **One button that says *Ask* or *Stop***, not two: two would change places under the pointer. In our first version, a press on *Stop* also asked again at once, and the browser test found it.
+- **Enter asks, Shift+Enter begins a new line**, as in other apps that have such a box.
+- **The numbers stand in a sentence where the model wrote them**, not in a row at its end: so a reader sees which paper says which part.
+- **Never more than two columns of papers**: in three, a quote is one narrow strip.

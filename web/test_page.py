@@ -7,6 +7,7 @@ Not part of a plain `pytest`, because it needs the built page (web/out) and a br
 """
 
 import asyncio
+import logging
 import re
 import threading
 import time
@@ -17,10 +18,11 @@ from pathlib import Path
 
 import pytest
 import uvicorn
+from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import expect, sync_playwright
 
 from evals import cases
-from evals.lab import create_lab
+from evals.lab import Records, create_lab
 from evidence_engine.api import create_app
 from evidence_engine.services.interface import Json
 from evidence_engine.services.saved import SavedServices
@@ -80,11 +82,11 @@ def services(tmp_path, monkeypatch):
 
 
 @contextmanager
-def browser_at(address, width):
+def browser_at(address, width, scheme="light"):
     """A page in a browser. Afterwards: no error, and nothing wider than the screen."""
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        page = browser.new_page(viewport={"width": width, "height": 740})
+        page = browser.new_page(viewport={"width": width, "height": 740}, color_scheme=scheme)
         errors = []
         page.on("pageerror", errors.append)
         page.goto(address)
@@ -101,63 +103,186 @@ def phone(services):
         yield page
 
 
+def everybody_can_use(page):
+    """The checks of axe-core for WCAG 2.2, levels A and AA: text that can be read, a name for
+    everything that can be pressed, and enough room to press it."""
+    levels = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
+    found = Axe().run(page, options={"runOnly": levels, "resultTypes": ["violations"]})
+    assert found.violations_count == 0, found.generate_report()
+    # WCAG lets links inside a sentence be smaller. A thumb doesn't.
+    small = page.locator("button, .source, .square").evaluate_all(
+        "all => all.filter(a => a.offsetHeight < 24 || a.offsetWidth < 24).map(a => a.outerHTML)"
+    )
+    assert small == []
+
+
+def press(page, name):
+    page.get_by_role("button", name=name, exact=True).click()
+
+
 def ask(page, text):
     page.get_by_label("A question or a claim").fill(text)
-    page.get_by_role("button", name="Ask", exact=True).click()
+    press(page, "Ask")
 
 
 def step(page, name):
-    """A step's row, with its state in the class."""
-    return page.get_by_role("region", name="Steps").locator("li").nth(STEPS.index(name))
+    """A step in the list beside the papers, with its state in the class."""
+    steps = page.get_by_role("complementary", name="Steps").get_by_role("listitem")
+    return steps.nth(STEPS.index(name))
+
+
+def in_full(page, name):
+    """The same step with everything about it."""
+    return page.locator("#every-step > li").nth(STEPS.index(name))
 
 
 def test_a_visitor_types_a_claim_and_watches_the_steps(phone, services):
     result = phone.get_by_role("region", name="Result")
-    expect(step(phone, "Judge")).to_have_class("waiting")
     ask(phone, CLAIM)
 
-    # The papers are there before the model has read them, and nobody can ask twice.
-    expect(phone.get_by_role("status")).to_have_text("Reading 12 papers…")
+    # The papers are there before the model has read them.
+    expect(phone.get_by_role("status")).to_have_text("Reading 12 papers")
+    expect(result.get_by_role("group", name="12 papers to read")).to_be_visible()
     expect(result.get_by_role("link")).to_have_count(12)
-    expect(result.locator("blockquote")).to_have_count(0)
-    expect(phone.get_by_role("button", name="Asking…")).to_be_disabled()
+    expect(phone.locator("blockquote")).to_have_count(0)
+    expect(result).to_contain_text(re.compile(r"Step 5 of 7, \d+\.\d seconds so far"))
     for name in STEPS[:4]:
         expect(step(phone, name)).to_have_class("done")
-    expect(step(phone, "Search")).to_contain_text("22 papers match")
     expect(step(phone, "Judge")).to_have_class("running")
+    expect(step(phone, "Judge")).to_contain_text("The model reads the 12 abstracts")
     expect(step(phone, "Check")).to_have_class("waiting")
 
     services.go.set()
-    expect(result).to_contain_text("Papers disagree")
-    expect(result).to_contain_text("1 supports · 4 contradict")
-    expect(result.locator("blockquote")).to_have_count(5)
+    expect(phone.get_by_role("status")).to_have_text("Papers disagree")
+    expect(result.get_by_role("group", name="1 supports")).to_have_text("1 supports1")
+    expect(result.get_by_role("group", name="4 contradict").get_by_role("link")).to_have_count(4)
+    expect(result.get_by_role("group", name="7 don't say").get_by_role("link")).to_have_count(7)
+    expect(phone.locator("blockquote")).to_have_count(5)
+    quote = phone.locator("#paper-1 blockquote")
+    expect(quote).to_contain_text("High-power posers experienced elevations in testosterone")
     expect(phone.get_by_role("button", name="Ask", exact=True)).to_be_enabled()
-    for name in STEPS:
-        expect(step(phone, name)).to_have_class("done")
-    expect(step(phone, "Check")).to_contain_text("5 quotes stand in their papers, 0 refused")
 
-    # Every number in the answer leads to a paper with its quote.
-    marks = [mark.get_attribute("href") for mark in result.locator("a[href^='#']").all()]
-    assert marks
-    for mark in marks:
-        expect(result.locator(f"{mark} blockquote")).to_be_visible()
+    # What every answer says about itself, and the page about the question.
+    expect(result).to_contain_text("It doesn't say what is true")
+    expect(result).to_contain_text("It can be wrong: open the papers before you rely on it")
+    expect(phone.get_by_role("contentinfo")).to_contain_text(
+        "We keep it and the answer for 30 days"
+    )
+    expect(phone.get_by_role("contentinfo")).to_contain_text("This is not medical advice")
+
+    # What stands behind it: one press away each.
+    expect(phone.get_by_role("button", name="Evidence", pressed=True)).to_be_visible()
+    press(phone, "See every step")
+    expect(phone.get_by_role("button", name="Evidence", pressed=False)).to_be_visible()
+    expect(in_full(phone, "Search")).to_contain_text("22 papers match")
+    expect(in_full(phone, "Check")).to_contain_text("5 quotes stand in their papers, 0 refused")
+    press(phone, "Also read (7)")
+    expect(phone.get_by_role("region", name="Behind the answer").get_by_role("link")).to_have_count(
+        7
+    )
+
+
+def test_every_number_leads_to_its_paper(phone, services):
+    services.go.set()
+    ask(phone, "Speaking two languages delays dementia")
+    expect(phone.get_by_role("status")).to_have_text("Papers disagree")
+    expect(phone.locator("blockquote")).to_have_count(6)  # three on each side at first
+    numbers = phone.locator(".sentences").get_by_role("link")
+    assert numbers.count() >= 10
+    for number in numbers.all():
+        n = number.inner_text()
+        press(phone, "How it was made")  # from wherever the visitor is
+        number.click()
+        paper = phone.locator(f"#paper-{n}")
+        expect(paper).to_be_focused()
+        expect(paper.locator("blockquote")).to_be_in_viewport()
+    # Paper 6 is the one that says nothing about it.
+    phone.get_by_role("link", name="Paper 6, which doesn't count").click()
+    expect(phone.locator("#paper-6")).to_be_focused()
+    expect(phone.locator("#paper-6 blockquote")).to_have_count(0)
+
+
+def test_stop_ends_the_work_and_not_only_the_waiting(phone, services):
+    records = Records()
+    log = logging.getLogger("evidence_engine.request")
+    log.addHandler(records)
+    try:
+        ask(phone, CLAIM)
+        expect(phone.get_by_role("status")).to_have_text("Reading 12 papers")
+        press(phone, "Stop")
+        expect(phone.get_by_role("status")).to_have_text("Stopped")
+        expect(step(phone, "Judge")).to_have_class("skipped")
+        for _ in range(100):
+            if not records.runs:
+                time.sleep(0.05)
+        [run] = records.runs.values()
+        assert run["left"]
+        assert run["judgements"] == []
+        phone.wait_for_timeout(300)
+        expect(phone.get_by_role("status")).to_have_text("Stopped")  # and it stays like that
+
+        # Some people always press twice. By then the button says "Stop".
+        services.go.set()
+        phone.get_by_role("button", name="Ask", exact=True).dblclick()
+        expect(phone.get_by_role("status")).to_have_text("Papers disagree")
+    finally:
+        log.removeHandler(records)
 
 
 def test_when_something_fails_the_visitor_reads_a_sentence(phone):
-    result = phone.get_by_role("region", name="Result")
     ask(phone, "No saved case has this text")
-    expect(result).to_contain_text("Something went wrong on our side")
+    expect(phone.get_by_role("status")).to_have_text("Something went wrong on our side")
     expect(step(phone, "Query")).to_have_class("failed")
+    expect(in_full(phone, "Record")).to_contain_text("goes into our log")
+    everybody_can_use(phone)
 
     phone.context.set_offline(True)
     ask(phone, CLAIM)
-    expect(result).to_contain_text("The app can't be reached")
+    expect(phone.get_by_role("status")).to_have_text("The app can't be reached")
 
     # The examples are part of the page: they play without the API.
-    phone.get_by_role("button", name=CLAIM).click()
-    expect(result.locator("blockquote")).to_have_count(5)
-    expect(result).to_contain_text("A real answer that we saved")
-    expect(step(phone, "Judge")).to_contain_text("4.0 s")  # the time of the real request
+    press(phone, CLAIM)
+    expect(phone.locator("blockquote")).to_have_count(5)
+    expect(phone.get_by_role("region", name="Result")).to_contain_text(
+        "A real answer that we saved"
+    )
+    press(phone, "How it was made")
+    expect(in_full(phone, "Judge")).to_contain_text("4.0 s")  # the time of the real request
+
+
+def test_a_keyboard_is_enough(services):
+    services.go.set()
+    with browser_at("http://localhost:3000", 1200) as page:
+        keys = page.keyboard
+        keys.press("Tab")  # the name of the app
+        keys.press("Tab")
+        keys.press("Enter")  # nothing typed yet, so nothing is asked
+        expect(page.get_by_role("region", name="Result")).to_have_count(0)
+        keys.type(CLAIM)
+        keys.press("Enter")
+        expect(page.get_by_role("status")).to_have_text("Papers disagree")
+        keys.press("Tab")  # the button
+        keys.press("Tab")  # the first square
+        keys.press("Enter")
+        expect(page.locator("#paper-1")).to_be_focused()
+
+
+@pytest.mark.parametrize(("width", "scheme"), [(360, "dark"), (1200, "light")])
+def test_everybody_can_use_every_state(services, width, scheme):
+    with browser_at("http://localhost:3000", width, scheme) as page:
+        everybody_can_use(page)
+        ask(page, CLAIM)
+        expect(page.get_by_role("status")).to_have_text("Reading 12 papers")
+        everybody_can_use(page)
+        services.go.set()
+        expect(page.get_by_role("status")).to_have_text("Papers disagree")
+        everybody_can_use(page)
+        for tab in ("How it was made", "Also read (7)"):
+            press(page, tab)
+            everybody_can_use(page)
+
+
+# ---------------------------------------------------------------- the lab
 
 
 def test_the_lab_breaks_a_part_and_judges_what_comes_out(tmp_path, monkeypatch):
@@ -165,37 +290,38 @@ def test_the_lab_breaks_a_part_and_judges_what_comes_out(tmp_path, monkeypatch):
     with running(create_lab(pace=0)), browser_at("http://localhost:8000/lab/", 1200) as page:
         result = page.get_by_role("region", name="Result")
         judged = page.get_by_role("region", name="What the evals say")
-        page.get_by_role("button", name=CLAIM).click()
+        press(page, CLAIM)
         expect(judged).to_contain_text("✓ label: Papers disagree")
 
         page.get_by_label("The model changes a quote").check()
         expect(page.get_by_text("Step 6 doesn't find that quote")).to_be_visible()
-        page.get_by_role("button", name=CLAIM).click()
-        expect(result).to_contain_text("0 support · 4 contradict")
+        press(page, CLAIM)
+        expect(result).to_contain_text("8 not counted")
         expect(judged).to_contain_text("✓ No rule is broken")
         expect(judged).to_contain_text("✗ label: Contradicted. This case expects: Papers disagree")
-        step(page, "Check").locator("summary").click()
-        expect(step(page, "Check").locator("s")).to_contain_text("certainly")
+        expect(in_full(page, "Check").locator("s")).to_contain_text("certainly")
+        everybody_can_use(page)
 
         # Chosen while a question runs, a switch waits for the next question.
         page.get_by_label("The paper search is down").check()
-        page.get_by_role("button", name=CLAIM).click()
+        press(page, CLAIM)
         page.get_by_label("Nothing", exact=True).check()
         expect(step(page, "Search")).to_have_class("failed")
-        expect(step(page, "Search")).to_contain_text("HTTP 503")
+        expect(in_full(page, "Search")).to_contain_text("HTTP 503")
         expect(step(page, "Judge")).to_have_class("skipped")
 
         # Step 6 alone, with a quote that lost its "no".
         check = page.get_by_role("region", name="Try the check")
-        check.get_by_role("button", name="Check it").click()
+        press(check, "Check it")
         expect(check.get_by_role("status")).to_contain_text("turn its meaning")
-        check.get_by_role("button", name="Word for word").click()
+        press(check, "Word for word")
         expect(check.get_by_role("status")).to_contain_text("It counts")
 
-        evals = page.get_by_role("region", name="The evals")
-        evals.get_by_role("button", name="Run all cases").click()
+        evals = page.get_by_role("region", name="The evals", exact=True)
+        press(evals, "Run all cases")
         count = re.compile(rf"\d+ of {len(cases.all_ids())} passed.*Rules broken: 0", re.DOTALL)
         expect(evals.get_by_role("status")).to_have_text(count)
+        everybody_can_use(page)
 
 
 def test_the_lab_says_which_mistakes_we_know(tmp_path, monkeypatch):
@@ -209,11 +335,11 @@ def test_the_lab_says_which_mistakes_we_know(tmp_path, monkeypatch):
 
     monkeypatch.setattr(cases, "load", spoilt)
     with running(create_lab(pace=0)), browser_at("http://localhost:8000/lab/", 360) as page:
-        page.get_by_role("button", name=CLAIM).click()
+        press(page, CLAIM)
         judged = page.get_by_role("region", name="What the evals say")
         expect(judged).to_contain_text(f"This case expects: Supported. We know: {why}")
         evals = page.get_by_role("region", name="The evals", exact=True)
-        evals.get_by_role("button", name="Run all cases").click()
+        press(evals, "Run all cases")
         expect(evals.get_by_role("status")).to_contain_text("1 failed because of a mistake that we")
         expect(evals.get_by_text(f"We know: {why}")).to_be_visible()
 
@@ -229,10 +355,11 @@ def test_two_cases_with_the_same_words_stay_apart(tmp_path, monkeypatch):
         assert chosen.value.post_data_json["case"] == second
         expect(page.get_by_role("region", name="What the evals say")).to_be_visible()
         with page.expect_request("**/v1/lab/switch") as again:
-            page.get_by_role("button", name="Ask", exact=True).click()
+            press(page, "Ask")
         assert again.value.post_data_json["case"] == second != first
 
 
 def test_the_lab_says_so_when_it_isnt_running(services):
     with browser_at("http://localhost:3000/lab/", 360) as page:
         expect(page.get_by_text("The lab isn't running")).to_be_visible()
+        everybody_can_use(page)

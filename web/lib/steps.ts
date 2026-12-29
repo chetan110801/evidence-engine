@@ -1,48 +1,55 @@
 // The seven steps in the page's words, and how far a question has come. Everything here is read
 // from the events, so the page can't show a step that didn't happen.
 
-import type { Shown, Step } from "./api.ts";
+import type { Out, Shown, Step } from "./api.ts";
 
 export const STEPS = [
   {
     name: "limit",
     title: "Limit",
+    who: "plain code",
     does: "Plain code checks the length of the text, and how often this visitor has asked.",
     fails: "If it says no, you read why, and nothing was spent.",
   },
   {
     name: "query",
     title: "Query",
+    who: "a small model",
     does: "A small model turns your sentence into the words that papers use.",
     fails: "If the model fails, our code joins your own words instead: more papers, less exact.",
   },
   {
     name: "search",
     title: "Search",
+    who: "OpenAlex",
     does: "OpenAlex finds papers with these words and sorts them by how well they fit.",
     fails: "If it fails, we ask once more, then stop. The model never fills the gap from memory.",
   },
   {
     name: "prepare",
     title: "Prepare",
+    who: "plain code",
     does: "Plain code sets retracted papers and copies aside and keeps the first 12.",
     fails: "It asks nobody, so nothing can fail on the way.",
   },
   {
     name: "judge",
     title: "Judge",
+    who: "a small model",
     does: "The model reads the 12 abstracts and fills in a form: each paper's side, with a quote.",
     fails: "If it fails, we ask once more. If that fails, too, you get the papers without an answer.",
   },
   {
     name: "check",
     title: "Check",
+    who: "plain code",
     does: "Plain code looks for every quote in its paper, and computes the label itself.",
     fails: "It asks nobody. What it can't find in the paper, it refuses.",
   },
   {
     name: "record",
     title: "Record",
+    who: "plain code",
     does: "One line with everything above goes into our log, without your name or address.",
     fails: "If it fails, our server's own log tells us.",
   },
@@ -52,11 +59,10 @@ export type Name = (typeof STEPS)[number]["name"];
 export type State = "waiting" | "running" | "done" | "failed" | "skipped";
 
 /** How far each step is. */
-export function states(shown: Shown | null, busy: boolean): Record<Name, State> {
-  const found = Object.fromEntries(STEPS.map(({ name }) => [name, "waiting"])) as Record<Name, State>;
-  if (!shown) return found;
+export function states(shown: Shown, busy: boolean): Record<Name, State> {
   const done = new Set(shown.steps.map((step) => step.name));
   const next = STEPS.find(({ name }) => !done.has(name))?.name;
+  const found = {} as Record<Name, State>;
   for (const { name } of STEPS) {
     if (done.has(name)) found[name] = "done";
     else if (busy) found[name] = name === next ? "running" : "waiting";
@@ -68,25 +74,35 @@ export function states(shown: Shown | null, busy: boolean): Record<Name, State> 
   const last = shown.steps.at(-1)?.name as Name | undefined;
   if (reason === "broken" && next) found[next] = "failed"; // a bug: this step never came back
   else if (reason && last) found[last] = "failed"; // it said why, and the rest wasn't tried
-  if (reason !== "offline") found.record = "done"; // written before the stream ends
+  // Written before the stream ends. After "Stop", nobody has told us.
+  if (shown.answer || (reason && reason !== "offline")) found.record = "done";
   return found;
 }
 
-const count = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
-const large = (n: number) => n.toLocaleString("en");
+export const count = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
+export const large = (n: number) => n.toLocaleString("en");
+
+/** What came out of a step. Nothing, if it hasn't come that far. */
+export const outOf = (shown: Shown, name: Name): Out =>
+  shown.steps.find((step) => step.name === name)?.out ?? {};
+
+/** What all the steps have taken together, so far. */
+export const spent = (shown: Shown, of: "seconds" | "cost") =>
+  shown.steps.reduce((all, step) => all + step[of], 0);
 
 /** What came out of a step, in one line. Null: nothing yet. */
 export function result(name: Name, shown: Shown): string | null {
-  const out = shown.steps.find((step) => step.name === name)?.out ?? {};
+  const out = outOf(shown, name);
   switch (name) {
     case "limit":
-      return out.characters === undefined ? null : `${out.characters} of 500 characters`;
+      return out.characters === undefined ? null : `${out.characters} of 500 characters.`;
     case "query":
-      return out.query ?? null;
+      if (!out.query) return null;
+      return out.by === "code" ? "The words of your own sentence:" : "Your sentence as search words:";
     case "search":
       if (out.found === undefined) return null;
-      return `${count(out.found, "paper matches", "papers match").replace(/^\d+/, large(out.found))}. ${
-        out.best === out.found ? "We got them all." : `We got the best ${out.best}.`
+      return `${large(out.found)} ${out.found === 1 ? "paper matches" : "papers match"}. ${
+        out.best === out.found ? "We fetched them all." : `We fetched the ${out.best} that fit best.`
       }`;
     case "prepare": {
       if (out.kept === undefined) return null;
@@ -111,7 +127,7 @@ export function result(name: Name, shown: Shown): string | null {
       return `${quotes}, ${out.refused?.length ?? 0} refused.${label}`;
     }
     case "record":
-      return shown.answer ? `Request ${shown.answer.request_id}` : null;
+      return shown.answer ? "One line went into our log, without your name or address." : null;
   }
 }
 

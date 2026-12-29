@@ -1,24 +1,32 @@
 import { Engine } from "../parts/Engine.tsx";
+import { Top } from "../parts/Top.tsx";
 
 export default function Page() {
   return (
-    <main>
-      <header>
-        <h1>Evidence Engine</h1>
-        <p>What do research papers say about it? You get a short answer and the exact sentence from each paper.</p>
-      </header>
-      <Engine />
-      <footer>
-        <h2>Your question</h2>
-        <p>
-          We keep the question and the answer for 30 days, without your name or address. OpenRouter and the
-          company that runs the language model get the question, OpenAlex gets the search made from it. Please
-          don&apos;t type anything personal.
-        </p>
-        <p>
-          Papers: <a href="https://openalex.org">OpenAlex</a>. This is not medical advice.
-        </p>
+    <>
+      <Top />
+      <main className="wide">
+        <Engine
+          intro={
+            <div className="part">
+              <h1>What do research papers say about it?</h1>
+              <p className="lead">You get a short answer, and the exact sentence from every paper behind it.</p>
+            </div>
+          }
+        />
+      </main>
+      <footer className="bottom">
+        <div className="wide">
+          <p>
+            <strong>Your question.</strong> We keep it and the answer for 30 days, without your name or address.
+            OpenRouter and the company that runs the language model get the question, OpenAlex gets the search made from
+            it. Please don&apos;t type anything personal.
+          </p>
+          <p>
+            Papers: <a href="https://openalex.org">OpenAlex</a>. This is not medical advice.
+          </p>
+        </div>
       </footer>
-    </main>
+    </>
   );
 }
