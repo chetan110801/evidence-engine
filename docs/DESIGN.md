@@ -334,7 +334,7 @@ The second model comes from another maker than the first one, because models ten
 
 **The four traps:** a paper that quotes earlier work it then disproves; a retracted paper on the topic; four versions of one review; an abstract with a planted instruction.
 
-**The key papers** for a case come from review articles and encyclopedias. If we took them from our own search results, the test would only confirm what the search finds.
+**The key papers** for a case come from review articles and encyclopedias. If we took them from our own search results, the test would only confirm what the search finds. A case that can't do without one says so (`key_paper_read`): a right label doesn't show that a study is missing.
 
 **Finding and judging are measured apart.** For each case we note whether a key paper was among the 12. Then we give the model the right abstracts by hand and see how much better it gets. The difference tells us which half to work on.
 
@@ -347,6 +347,8 @@ The second model comes from another maker than the first one, because models ten
 **By hand:** before each release someone reads 20 answers and marks for every sentence whether it follows from its quote.
 
 **A release goes out** when nothing on the "never" list happened and every case that used to pass still passes, or has a written reason.
+
+**A case may fail, if its file says why.** A mistake that we know and haven't repaired yet stands there under `fails_today`, next to the field that comes out wrong. Then the checks at GitHub stay green, and one known mistake doesn't stop every other change. The note excuses nothing else: a broken rule, a crash or a second wrong field fails as before. Run alone, the case fails for everybody, because a repair starts from there. As soon as it passes, the program asks for the note back.
 
 **Three ways to run a case:**
 
@@ -406,7 +408,7 @@ We reviewed this design against its own promises. What we found, worst first:
 | **No model has been measured yet.** Ten real questions gave times, costs and one mistake of ours (step 2), but no score. Of the seven cases, three have a real reply of the model. The other four replies are written by hand: they test our code, not the model | **blocks the rest:** the first live run of the cases |
 | **We can't see every paper.** Only 156 of 302 million works have an abstract. For Elsevier's articles from 2022-2025 it's 32% (measured). "Not enough evidence" can mean "we can't read it" | before real users: the page says so next to that label |
 | **A real quote can mislead** (section 5) | code refuses a quote whose denial was left out in front, and the page shows the whole sentence. The rest, before real users: test cases, and the hand check |
-| **A letter can push out the study it comments on.** We find copies by their title, and the newest one stays (section 5). In one of our seven cases a letter to the editor took the place of the study, so its quote is missing | known since 29 December. It becomes a failing case first, then it gets fixed |
+| **A letter can push out the study it comments on.** We find copies by their title, and the newest one stays (section 5). In one of our seven cases a letter to the editor took the place of the study, so its quote is missing | known since 29 December. That case now demands the study, and fails until this is repaired (section 10) |
 | **Counting isn't weighing.** One small study against a large review gives "Papers disagree" | before real users: the counts, year and type stand next to the label. Weighing comes later |
 | **Health questions get a label like any other** | the owner's decision. The warning line is on every answer |
 | **We depend on OpenAlex.** If it's down, there are no new answers | accepted for now: the page and the examples keep working |
@@ -445,7 +447,7 @@ All six are corrected. Now a test fails for each of 59 safeguards that we remove
 | **3 Online** | someone else uses it on their phone; limits, records and undoing a release work |
 | **4 Real users** | three people have used it, their failures are new cases, and the README lists only what exists |
 
-**On 27 December 2026** the base code of all four steps stands: the whole path with its tests, the command in the terminal, the API and its container, the page with its live steps, the lab, the three judges, the load test and the release script. Of the 40 cases, seven are written, three of them with real replies. The 100 SciFact pairs are chosen and load (34 support, 33 contradict, 33 don't say). Still missing, because they need money, a cloud account or people: every number for quality (R2, R3, R4), the other 33 cases, and the first release.
+**On 27 December 2026** the base code of all four steps stands: the whole path with its tests, the command in the terminal, the API and its container, the page with its live steps, the lab, the three judges, the load test and the release script. Of the 40 cases, seven are written, three of them with real replies. One of these three fails because of a mistake that we know (section 13). The 100 SciFact pairs are chosen and load (34 support, 33 contradict, 33 don't say). Still missing, because they need money, a cloud account or people: every number for quality (R2, R3, R4), the other 33 cases, and the first release.
 
 If time runs short, these go first, in this order: the weekly live run, 50 of the 100 SciFact pairs. The quote check, the "never" list and the spending limits stay.
 

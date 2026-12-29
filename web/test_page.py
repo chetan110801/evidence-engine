@@ -7,6 +7,7 @@ Not part of a plain `pytest`, because it needs the built page (web/out) and a br
 """
 
 import asyncio
+import re
 import threading
 import time
 from contextlib import contextmanager
@@ -53,9 +54,11 @@ def running(app):
         if not api.started:
             time.sleep(0.01)
     assert api.started, "the API didn't start: is port 8000 taken?"
-    yield
-    api.should_exit = True
-    thread.join(10)
+    try:
+        yield
+    finally:  # also after a failed test. Otherwise the next ones fail as well, at the taken port
+        api.should_exit = True
+        thread.join(10)
 
 
 @pytest.fixture
@@ -191,8 +194,28 @@ def test_the_lab_breaks_a_part_and_judges_what_comes_out(tmp_path, monkeypatch):
 
         evals = page.get_by_role("region", name="The evals")
         evals.get_by_role("button", name="Run all cases").click()
-        expect(evals.get_by_role("status")).to_contain_text(f"{len(cases.all_ids())} of")
-        expect(evals.get_by_role("status")).to_contain_text("Rules broken: 0")
+        count = re.compile(rf"\d+ of {len(cases.all_ids())} passed.*Rules broken: 0", re.DOTALL)
+        expect(evals.get_by_role("status")).to_have_text(count)
+
+
+def test_the_lab_says_which_mistakes_we_know(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    load, why = cases.load, "The label is too strict."
+    known = {"expected": {"label": "Supported"}, "fails_today": {"label": why}}
+
+    def spoilt(case_id):
+        case = load(case_id)
+        return case.model_copy(update=known if case.text == CLAIM else {"fails_today": {}})
+
+    monkeypatch.setattr(cases, "load", spoilt)
+    with running(create_lab(pace=0)), browser_at("http://localhost:8000/lab/", 360) as page:
+        page.get_by_role("button", name=CLAIM).click()
+        judged = page.get_by_role("region", name="What the evals say")
+        expect(judged).to_contain_text(f"This case expects: Supported. We know: {why}")
+        evals = page.get_by_role("region", name="The evals", exact=True)
+        evals.get_by_role("button", name="Run all cases").click()
+        expect(evals.get_by_role("status")).to_contain_text("1 failed because of a mistake that we")
+        expect(evals.get_by_text(f"We know: {why}")).to_be_visible()
 
 
 def test_two_cases_with_the_same_words_stay_apart(tmp_path, monkeypatch):

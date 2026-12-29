@@ -12,6 +12,8 @@
 Prints one line for each run, `pass NAME` or `FAIL NAME`, and leaves its record in evals/runs/.
 Exit code 0: all passed, 1: at least one failed, 2: a case couldn't be run. Then its saved answers
 belong to another request, or a service gave no answer: that says nothing about our code.
+A case may fail because of a mistake that we know (`fails_today` in its file). With --all, that is
+no reason for exit code 1. Alone it is: whoever repairs it starts from there.
 Two runs are compared with evals/compare.py.
 """
 
@@ -60,16 +62,32 @@ async def run_case(case: cases.Case, services: SavedServices) -> tuple[Run, dict
 
     works = [w for e in services.exchanges if e.step == "search" for w in e.answer["results"]]
     broken = rules.broken(run, works)
-    record = {"case": case.id, "expected": case.expected, **run.model_dump(mode="json")}
-    as_expected = all(record.get(field) == value for field, value in case.expected.items())
-    found = {p.id for p in run.given} | {p.doi for p in run.given}
+    record: dict[str, Any] = {"case": case.id, "expected": case.expected}
+    record |= run.model_dump(mode="json")
     record |= {
-        "passed": as_expected and not broken and crash is None,
+        "key_papers": case.key_papers,
+        "key_paper_read": cases.key_paper_read(case, record["given"]),
+        "fails_today": case.fails_today,
+    }
+    wrong = {field for field, value in case.expected.items() if record.get(field) != value}
+    sound = not broken and crash is None  # no note in a file excuses anything of this
+    record |= {
+        "passed": sound and not wrong,
+        "known": sound and bool(wrong) and wrong <= case.fails_today.keys(),
         "rules_broken": broken,
-        "key_paper_read": bool(found & set(case.key_papers)) if case.key_papers else None,
         "crash": crash,
     }
     return run, record
+
+
+def in_words(record: dict[str, Any]) -> str:
+    """The first line has two words, because the repair agent reads it. The rest is for people."""
+    line = f"{'pass' if record['passed'] else 'FAIL'} {record['case']}"
+    if record["known"]:
+        return f"{line}\n     we know: {' '.join(record['fails_today'].values())}"
+    if record["passed"] and record["fails_today"]:
+        return f'{line}\n     it passes now, so take "fails_today" out of its file'
+    return line
 
 
 def no_answer(run: Run, services: SavedServices) -> str | None:
@@ -155,7 +173,7 @@ async def main(options: argparse.Namespace) -> int:
                 await examples.write(case_id)
         records.append(record)
         # At once: whoever stops this program after a while has the lines until then.
-        print(f"{'pass' if record['passed'] else 'FAIL'} {case_id}", flush=True)
+        print(in_words(record), flush=True)
 
     async with httpx2.AsyncClient(timeout=DEADLINE) as client, asyncio.TaskGroup() as group:
         live = LiveServices(client, get_settings())
@@ -167,7 +185,8 @@ async def main(options: argparse.Namespace) -> int:
         text = json.dumps(made_with() | scores(records, runs), indent=2, ensure_ascii=False)
         (folder / "summary.json").write_text(text + "\n", encoding="utf-8")
         print(text)
-    return 2 if stuck else int(not all(r["passed"] for r in records))
+    good = all(r["passed"] or (options.all and r["known"]) for r in records)
+    return 2 if stuck else int(not good)
 
 
 def read_options(words: list[str]) -> argparse.Namespace:

@@ -2,9 +2,15 @@
   "id": "two-languages",
   "text": "Speaking two languages delays dementia",
   "kind": "claim",
-  "why": "Many papers on both sides. Studies that look back at patients of a clinic find a delay of four years, studies that follow healthy people for years find none, and reviews say so.",
+  "why": "Many papers on both sides. Studies that look back at patients of a clinic find a delay of four years, studies that follow healthy people for years find none, and reviews say so. The study of 648 patients in India has to be among them: a letter to the editor has the same title.",
   "expected": {
-    "label": "Papers disagree"
+    "label": "Papers disagree",
+    "key_paper_read": true
   },
-  "key_papers": []
+  "key_papers": [
+    "https://doi.org/10.1212/01.wnl.0000436620.33155.a4"
+  ],
+  "fails_today": {
+    "key_paper_read": "A letter to the editor is read in place of the study that it comments on."
+  }
 }

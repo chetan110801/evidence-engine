@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import { type Ran, runCases, value } from "../lib/lab.ts";
 
@@ -6,6 +6,7 @@ import { type Ran, runCases, value } from "../lib/lab.ts";
 export function Cases() {
   const [done, setDone] = useState<{ cases: Ran[]; scores: Record<string, unknown> }>();
   const passed = done?.cases.filter((one) => one.passed).length;
+  const known = done?.cases.filter((one) => one.known).length;
   return (
     <section className="try" aria-label="The evals">
       <h2>Run the evals</h2>
@@ -17,7 +18,8 @@ export function Cases() {
       {done && (
         <>
           <p role="status">
-            {passed} of {done.cases.length} passed. Rules broken: {value(done.scores["rules broken (must be 0)"])}.
+            {passed} of {done.cases.length} passed{known ? `, ${known} failed because of a mistake that we know` : ""}.
+            Rules broken: {value(done.scores["rules broken (must be 0)"])}.
           </p>
           <div className="scroll">
             <table>
@@ -30,20 +32,27 @@ export function Cases() {
               </thead>
               <tbody>
                 {done.cases.map((one) => (
-                  <tr key={one.case}>
-                    <td>
-                      {one.passed ? "✓" : "✗"} {one.case}
-                    </td>
-                    {[one.expected, one].map((from, n) => (
-                      <td key={n}>
-                        {Object.keys(one.expected).map((field) => (
-                          <div key={field}>
-                            {field}: {value(from[field])}
-                          </div>
-                        ))}
+                  <Fragment key={one.case}>
+                    <tr>
+                      <td>
+                        {one.passed ? "✓" : "✗"} {one.case}
                       </td>
-                    ))}
-                  </tr>
+                      {[one.expected, one].map((from, n) => (
+                        <td key={n}>
+                          {Object.keys(one.expected).map((field) => (
+                            <div key={field}>
+                              {field}: {value(from[field])}
+                            </div>
+                          ))}
+                        </td>
+                      ))}
+                    </tr>
+                    {one.known && (
+                      <tr>
+                        <td colSpan={3}>We know: {Object.values(one.fails_today).join(" ")}</td>
+                      </tr>
+                    )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
