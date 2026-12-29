@@ -2,7 +2,7 @@
 
 The choices that shape the evidence engine, and what would make us change them. The design itself is in [DESIGN.md](DESIGN.md).
 
-**Status:** proposed on 25 December 2026, D3, D5 and D12 made more exact on 26 December, approved by the owner the same day. D10 is the owner's own decision. D14 was added on 26 December, when the owner asked for all three kinds of judge. D15 was added on 27 December, during a review of the code that the owner had asked for, and waits for the owner's yes. D16 was asked for and approved by the owner on 27 December. D17 was proposed on 29 December and waits for the owner's OK.
+**Status:** proposed on 25 December 2026, D3, D5 and D12 made more exact on 26 December, approved by the owner the same day. D10 is the owner's own decision. D14 was added on 26 December, when the owner asked for all three kinds of judge. D15 was added on 27 December, during a review of the code that the owner had asked for, and waits for the owner's yes. D16 was asked for and approved by the owner on 27 December. D17 was proposed on 29 December and approved the same day. D18 was proposed on 29 December, after the first measurement, and waits for the owner's OK.
 
 "Measured" means: we ran it on 25 December 2026 (for D15 and D16 on 27 December); the appendix of DESIGN.md says how. The numbers after "Background" are pages of the author's own study notes, which aren't part of this repository.
 
@@ -109,7 +109,7 @@ The choices that shape the evidence engine, and what would make us change them. 
 
 **Reason:** it belongs to the cheapest class that supports filling in a fixed form. Through OpenRouter, changing the model is one line, and one prepaid account has a hard daily limit.
 
-**This choice rests on price only. We haven't measured its quality yet.**
+**This choice rested on price only.** Since 29 December we know how both small models read: D18 proposes the other one for the judge.
 
 **Cost:** one more company between us and the model. A small model misreads more papers than a large one.
 
@@ -303,7 +303,7 @@ The choices that shape the evidence engine, and what would make us change them. 
 ---
 
 ## D17 · New pages: the conclusion first, its proof one click away
-**Status:** proposed on 29 December 2026, waits for the owner's OK. No code before that.
+**Status:** proposed on 29 December 2026, approved by the owner the same day.
 
 **Choice:** three pages instead of one long one.
 - *Ask:* the box, one example of a checked quote, and the saved answers.
@@ -327,3 +327,26 @@ Below each answer, four buttons ask "Is something wrong here?". A click writes t
 **What would change our mind:** we watch three visitors, and they miss the evidence. Or more than three people work on the page: then ready-made parts.
 
 *Background: 06, 27*
+
+---
+
+## D18 · GPT-6 Luna judges the papers
+**Status:** proposed on 29 December 2026, waits for the owner's OK. Until then Claude Haiku 5.5 judges.
+
+**Choice:** step 5 uses GPT-6 Luna in place of Claude Haiku 5.5. The query (step 2) stays as it is until the cases can measure it.
+
+**Alternatives** (150 pairs to choose, then 100 others as an exam; DESIGN.md, section 10)
+- stay with Haiku 5.5: 15 of 100 papers on a false side
+- Haiku 5.5 that thinks first: 13 of 150 on a false side instead of 20, but about 14 s for an answer. R6 allows 12
+- DeepSeek V4.1 Flash: the cheapest, and quick. 13 of 150, but in one of eight whole answers four quotes weren't in the abstracts
+- a middle model, such as Claude Sonnet 5.6: 20 times the price for each token, which breaks R9. Not measured
+
+**Reason:** our rule was there before the measurement: the version with fewer false sides wins, even if it says less more often. In the exam it was 7 against 15, on all 250 pairs 17 against 35. It's quicker, too: 3.6 s instead of 4.6 s for 12 papers. And it costs a third less.
+
+**Cost:** it says "doesn't say" more often. Of the 167 pairs in which the paper does say something, a visitor would miss 38 instead of 25. The visitor's text then goes to two companies behind OpenRouter instead of one. The saved answers and the page's examples have to be made anew, for about $0.01. And the model that judges our sentences in the evals comes from OpenAI today. It must come from another maker than the judge, so Haiku takes its place.
+
+**As it grows:** at 10,000 visitors a day the judge costs $23 a day instead of $35 (estimate).
+
+**What would change our mind:** the 40 cases show something else. SciFact is about biology and medicine, and each of its pairs has one paper, not twelve.
+
+*Background: 08, 26*

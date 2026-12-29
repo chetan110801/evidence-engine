@@ -1,0 +1,21 @@
+{
+  "set": "exam",
+  "model": "openai/gpt-6-luna",
+  "thinking": "none",
+  "pairs": 100,
+  "R4 read correctly": 0.77,
+  "right -> said": {
+    "contradicts -> contradicts": 23,
+    "contradicts -> doesnt_say": 9,
+    "contradicts -> supports": 1,
+    "doesnt_say -> contradicts": 2,
+    "doesnt_say -> doesnt_say": 29,
+    "doesnt_say -> supports": 2,
+    "supports -> contradicts": 2,
+    "supports -> doesnt_say": 7,
+    "supports -> supports": 25
+  },
+  "after the check, a false side": 7,
+  "quotes that the experts marked too": 0.851,
+  "cost": 0.0129
+}

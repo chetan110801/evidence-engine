@@ -2,7 +2,7 @@
 
 Type a research question or a claim. Get a short answer made only from the abstracts of published papers, with the exact sentence from each paper it rests on.
 
-**Status: the base code.** The whole path runs and has tests, and it has answered ten real questions. How good the answers are hasn't been measured yet, and nothing is online. Read [the design](docs/DESIGN.md) and [the decisions behind it](docs/DECISIONS.md).
+**Status: the base code.** The whole path runs and has tests, and it has answered ten real questions. How well it reads a single paper [is measured](docs/DESIGN.md#10-how-we-measure-quality): 76 of 100, and for 15 of 100 a visitor would see the paper on a wrong side. How often a whole answer is right isn't measured yet, and nothing is online. Read [the design](docs/DESIGN.md) and [the decisions behind it](docs/DECISIONS.md).
 
 ![A claim with its label, the answer, and the seven steps that made it, each with its time](docs/page.png)
 
@@ -44,7 +44,7 @@ The API alone: `uv run uvicorn --factory evidence_engine.api:create_app`. The vi
 
 ## Data
 - **Papers:** [OpenAlex](https://openalex.org) (CC0), searched at the moment of the question. Abstracts only, no full texts.
-- **Tests:** the plan is 40 cases of our own, and 100 pairs of a claim and an abstract, labelled by experts, from [SciFact](https://github.com/allenai/scifact). Seven of the 40 are written, in `evals/cases/`. Two of them use invented papers and say so.
+- **Tests:** the plan is 40 cases of our own, and 100 pairs of a claim and an abstract, labelled by experts, from [SciFact](https://github.com/allenai/scifact). The pairs are measured. Seven of the 40 cases are written, in `evals/cases/`. Two of them use invented papers and say so.
 
 ## License
 [MIT](LICENSE)

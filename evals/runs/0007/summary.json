@@ -1,0 +1,25 @@
+{
+  "set": "choosing",
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "thinking": "none",
+  "pairs": 150,
+  "R4 read correctly": 0.827,
+  "right -> said": {
+    "contradicts -> contradicts": 41,
+    "contradicts -> doesnt_say": 6,
+    "contradicts -> supports": 3,
+    "doesnt_say -> contradicts": 5,
+    "doesnt_say -> doesnt_say": 40,
+    "doesnt_say -> supports": 5,
+    "supports -> doesnt_say": 7,
+    "supports -> supports": 43
+  },
+  "after the check, a false side": 13,
+  "quotes that the experts marked too": 0.854,
+  "seconds": {
+    "median": 1.2,
+    "slowest": 3.5
+  },
+  "tokens written for a pair": 72,
+  "cost": 0.0099
+}
