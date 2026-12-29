@@ -27,7 +27,10 @@ export function Engine({ children, before, after, cases, hint }: Props) {
   const [judged, setJudged] = useState<Verdicts>();
   const [busy, setBusy] = useState(false);
   const [awake, setAwake] = useState(false);
-  const saved = cases?.find((one) => one.text === text.trim());
+  const [chosen, setChosen] = useState<string>();
+  // Two cases can ask the same question. Then the one that was chosen last counts.
+  const same = cases?.filter((one) => one.text === text.trim()) ?? [];
+  const saved = same.find((one) => one.id === chosen) ?? same[0];
 
   useEffect(() => {
     wake().then(
@@ -58,6 +61,7 @@ export function Engine({ children, before, after, cases, hint }: Props) {
   function live(question: string, id?: string) {
     const start = { text: question, steps: [], case: id };
     setText(question);
+    setChosen(id);
     void follow(prepared(start), start);
   }
 
