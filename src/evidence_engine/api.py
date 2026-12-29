@@ -10,7 +10,7 @@ GET  /health     "ok". The page calls it when it opens, so that a sleeping conta
 
 import logging
 from collections.abc import AsyncGenerator, AsyncIterable
-from contextlib import asynccontextmanager
+from contextlib import aclosing, asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 
@@ -26,6 +26,7 @@ from evidence_engine.pipeline import DEADLINE, Event, answer
 from evidence_engine.records import Answer, Papers, Problem, Report, Run, StepDone
 from evidence_engine.services.interface import Services
 from evidence_engine.services.live import LiveServices
+from evidence_engine.services.traces import Traces
 from evidence_engine.settings import get_settings
 from evidence_engine.steps.limit import VisitorLimit, wrong_with
 from evidence_engine.steps.record import record, record_report
@@ -45,8 +46,13 @@ class Question(BaseModel):
     text: str = Field(max_length=5000)  # far above our limit, whose message is friendlier
 
 
-def create_app(services: Services | None = None, limit: VisitorLimit | None = None) -> FastAPI:
-    """The live app, or one with other services for tests and the load test."""
+def create_app(
+    services: Services | None = None,
+    limit: VisitorLimit | None = None,
+    *,
+    traces: bool = True,
+) -> FastAPI:
+    """The live app, or one with other services for tests, the lab and the load test."""
     settings = get_settings()
     visitors = limit or VisitorLimit()
     reporters = VisitorLimit()  # of its own, so that a report never costs a question
@@ -59,6 +65,7 @@ def create_app(services: Services | None = None, limit: VisitorLimit | None = No
         # does the same for the model.
         async with httpx2.AsyncClient(timeout=DEADLINE) as client:
             app.state.services = services or LiveServices(client, settings)
+            app.state.traces = Traces(client, settings) if traces else None
             yield
 
     app = FastAPI(title="Evidence Engine", lifespan=lifespan, docs_url=None, redoc_url=None)
@@ -76,7 +83,7 @@ def create_app(services: Services | None = None, limit: VisitorLimit | None = No
     @app.post("/v1/ask", response_class=EventSourceResponse)
     async def ask(question: Question, request: Request) -> AsyncIterable[ServerSentEvent]:
         run = Run(text=question.text.strip(), release=settings.release, model=settings.model)
-        token = request_id.set(run.request_id)
+        request_id.set(run.request_id)
         answered = False
         try:
             with run.step("limit") as step:
@@ -88,9 +95,10 @@ def create_app(services: Services | None = None, limit: VisitorLimit | None = No
                 until = datetime.now(UTC) + timedelta(seconds=wait) if wait else None
                 yield _event(Problem(request_id=run.request_id, reason=run.problem, until=until))
                 return
-            async for event in answer(run, request.app.state.services):
-                answered = isinstance(event, Answer)
-                yield _event(event)
+            async with aclosing(answer(run, request.app.state.services)) as events:
+                async for event in events:
+                    answered = isinstance(event, Answer)
+                    yield _event(event)
         except Exception:  # a bug of ours: the visitor gets a sentence, we get the traceback
             log.exception("the request broke")
             run.problem = "broken"
@@ -98,7 +106,8 @@ def create_app(services: Services | None = None, limit: VisitorLimit | None = No
         finally:  # also when the visitor closes the page: then this function is stopped here
             run.left = not answered and run.problem is None
             record(run)
-            request_id.reset(token)
+            if request.app.state.traces:
+                await request.app.state.traces.send(run)
 
     @app.post("/v1/wrong", status_code=HTTPStatus.NO_CONTENT)
     async def wrong(report: Report, request: Request) -> None:

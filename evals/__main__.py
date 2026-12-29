@@ -16,7 +16,7 @@ Exit code 0: all passed, 1: at least one failed, 2: a case couldn't be run. Then
 belong to another request, or a service gave no answer: that says nothing about our code.
 A case may fail because of a mistake that we know (`fails_today` in its file). With --all, that is
 no reason for exit code 1. Alone it is: whoever repairs it starts from there.
-Two runs are compared with evals/compare.py.
+Two runs are compared with evals/compare.py, or in LangSmith (evals/experiments.py).
 """
 
 import argparse
@@ -29,7 +29,7 @@ from typing import Any
 
 import httpx2
 
-from evals import cases, examples
+from evals import cases, examples, experiments
 from evals.judges import model as model_judge
 from evals.judges import rules
 from evidence_engine import prompts
@@ -199,6 +199,8 @@ async def main(options: argparse.Namespace) -> int:
         text = json.dumps(score, indent=2, ensure_ascii=False)
         (folder / "summary.json").write_text(text + "\n", encoding="utf-8")
         print(text)
+        if records and get_settings().langsmith_api_key:
+            experiments.send(folder)
     good = all(r["passed"] or (options.all and r["known"]) for r in records)
     return 2 if stuck else int(not good)
 

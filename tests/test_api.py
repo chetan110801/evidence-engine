@@ -8,7 +8,7 @@ import pytest
 
 from evidence_engine.api import create_app
 from evidence_engine.steps.limit import VisitorLimit
-from tests.fakes import one_paper, reply
+from tests.fakes import one_paper, reply, visit
 
 
 def talk(app, *requests):
@@ -144,34 +144,14 @@ def test_a_report_never_costs_a_question_and_a_flood_of_them_ends():
 
 def test_the_record_says_that_the_visitor_left(capsys):
     services = one_paper()
-    quick, gone = services.model, asyncio.Event()
+    quick = services.model
 
     async def slow(step, body):
         await asyncio.sleep(9 if step == "judge" else 0)
         return await quick(step, body)
 
     services.model = slow
-    question = [{"type": "http.request", "body": b'{"text": "Tea helps"}', "more_body": False}]
-
-    async def receive():
-        if question:
-            return question.pop()
-        await gone.wait()
-        return {"type": "http.disconnect"}
-
-    async def send(message):
-        if b"event: papers" in message.get("body", b""):
-            gone.set()  # the visitor has the papers and closes the page
-
-    async def go():
-        app = create_app(services)
-        address = {"method": "POST", "path": "/v1/ask", "raw_path": b"/v1/ask", "query_string": b""}
-        headers = {"headers": [(b"content-type", b"application/json")], "client": ("1.2.3.4", 5)}
-        version = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1"}
-        async with asyncio.timeout(5), app.router.lifespan_context(app):
-            await app(address | headers | version | {"scheme": "http"}, receive, send)
-
-    asyncio.run(go())
+    asyncio.run(visit(create_app(services), "Tea helps", leaves_at="papers"))
     [record] = [x["run"] for x in log(capsys) if x["logger"] == "evidence_engine.request"]
     assert (record["left"], record["problem"], record["label"]) == (True, None, None)
 

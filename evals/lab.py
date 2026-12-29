@@ -239,7 +239,12 @@ def create_lab(live: Services | None = None, pace: float = 1.0) -> FastAPI:
 
     @app.get("/v1/lab/records/{request_id}")
     async def one_record(request_id: str) -> Json:
-        """Everything we keep about the last question, and what the evals say about it."""
+        """Everything we keep about the last question, and what the evals say about it. The page
+        asks as soon as it has the answer, and that's a moment before the record is written."""
+        for _ in range(50):
+            if request_id in records.runs:
+                break
+            await asyncio.sleep(0.02)
         if request_id not in records.runs:
             raise HTTPException(404, "there is no such record")
         run = records.runs[request_id]

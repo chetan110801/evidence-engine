@@ -4,7 +4,8 @@
 #   PAGE_ORIGIN=https://... deploy/release.sh    release the commit you are on
 #   deploy/release.sh undo                       send the visitors back to the version before
 #
-# Needs gcloud, signed in, with the project set, and two secrets in Secret Manager.
+# Needs gcloud, signed in, with the project set, and two secrets in Secret Manager. A third one,
+# langsmith-api-key, brings traces.
 # Never run against Google Cloud yet: tests/test_release.py runs it with a stand-in for gcloud.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -42,8 +43,12 @@ release=$(git rev-parse --short HEAD)
 newest() {
   gcloud secrets versions describe latest --secret "$1" --format 'value(name)' | sed 's|.*/||'
 }
-model_key=$(newest openrouter-api-key)
-search_key=$(newest openalex-api-key)
+keys=OPENROUTER_API_KEY=openrouter-api-key:$(newest openrouter-api-key)
+keys+=,OPENALEX_API_KEY=openalex-api-key:$(newest openalex-api-key)
+# Traces are an extra: without this key there are none, and the app answers all the same.
+if traces=$(newest langsmith-api-key 2>/dev/null) && [ -n "$traces" ]; then
+  keys+=,LANGSMITH_API_KEY=langsmith-api-key:$traces
+fi
 
 without_visitors=(--no-traffic)
 old=$(version percent 100 revisionName 2>/dev/null || true)
@@ -52,8 +57,8 @@ if [ -z "$old" ]; then without_visitors=(); fi # the very first version: nobody 
 # One container at most: the limits per visitor live in its memory, and it caps the bill.
 run deploy "$SERVICE" --source . --tag candidate ${without_visitors[@]+"${without_visitors[@]}"} \
   --allow-unauthenticated --max-instances 1 --concurrency 40 --cpu 1 --memory 512Mi --timeout 60 \
-  --set-env-vars "RELEASE=$release,PAGE_ORIGIN=$PAGE_ORIGIN" \
-  --set-secrets "OPENROUTER_API_KEY=openrouter-api-key:$model_key,OPENALEX_API_KEY=openalex-api-key:$search_key"
+  --set-env-vars "RELEASE=$release,PAGE_ORIGIN=$PAGE_ORIGIN,LANGSMITH_PROJECT=$SERVICE" \
+  --set-secrets "$keys"
 
 if ! uv run --locked python -m evals.smoke "$(version tag candidate url)"; then
   echo "Not released: the visitors stay on ${old:-the page without an API}." >&2

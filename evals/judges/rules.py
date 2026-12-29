@@ -57,5 +57,9 @@ def _letters(text: str) -> str:
 def _holds_a_key(run: Run) -> bool:
     text = json.dumps(run.model_dump(mode="json"))
     settings = get_settings()
-    keys = [settings.openrouter_api_key, settings.openalex_api_key]
+    keys = [
+        settings.openrouter_api_key,
+        settings.openalex_api_key,
+        settings.langsmith_api_key,
+    ]
     return "sk-or-" in text or any(k and k.get_secret_value() in text for k in keys)

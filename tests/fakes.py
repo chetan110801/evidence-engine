@@ -1,12 +1,15 @@
 """Stand-ins for the outside services: no network, no waiting, the same answer every time."""
 
+import asyncio
 import json
+import re
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 from typing import Any, NamedTuple, Self, cast
 
 import httpx2
+from fastapi import FastAPI
 
 from evidence_engine.services.interface import Json
 
@@ -85,6 +88,9 @@ class Provider(ThreadingHTTPServer):
 
 
 class _Answering(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:
+        self.do_POST()
+
     def do_POST(self) -> None:
         provider = cast(Provider, self.server)
         sent = self.rfile.read(int(self.headers.get("Content-Length") or 0))
@@ -109,6 +115,33 @@ class _Answering(BaseHTTPRequestHandler):
 
     def log_message(self, format: str, *args: object) -> None:
         """Nothing to say."""
+
+
+async def visit(app: FastAPI, text: str, leaves_at: str = "") -> list[tuple[str, float]]:
+    """A visitor beneath HTTP: which events arrive, and when. At one of them they close the
+    page."""
+    body = json.dumps({"text": text}).encode()
+    question: list[Json] = [{"type": "http.request", "body": body, "more_body": False}]
+    gone, came = asyncio.Event(), list[tuple[str, float]]()
+
+    async def receive() -> Json:
+        if question:
+            return question.pop()
+        await gone.wait()
+        return {"type": "http.disconnect"}
+
+    async def send(message: Any) -> None:
+        for name in re.findall(rb"^event: (\w+)", message.get("body", b""), re.MULTILINE):
+            came.append((name.decode(), time.perf_counter()))
+            if name.decode() == leaves_at:
+                gone.set()
+
+    address = {"method": "POST", "path": "/v1/ask", "raw_path": b"/v1/ask", "query_string": b""}
+    headers = {"headers": [(b"content-type", b"application/json")], "client": ("1.2.3.4", 5)}
+    version = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "scheme": "http"}
+    async with asyncio.timeout(5), app.router.lifespan_context(app):
+        await app(address | headers | version, receive, send)
+    return [*came, ("end", time.perf_counter())]
 
 
 class FakeServices:

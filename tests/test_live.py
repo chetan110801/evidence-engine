@@ -5,7 +5,6 @@ pretend provider on this laptop.
 """
 
 import asyncio
-import os
 import subprocess
 import sys
 import traceback
@@ -194,34 +193,3 @@ asyncio.run(ask())
         )
     assert done.returncode == 0, done.stderr
     assert int(done.stdout) < 40
-
-
-def test_nothing_goes_to_langsmith_because_of_a_variable_in_the_shell():
-    """In a program of its own, because the library reads such variables only once."""
-    code = """
-import asyncio
-from evidence_engine import pipeline
-from evidence_engine.records import Run
-from langsmith.run_trees import get_cached_client
-from tests.fakes import one_paper
-
-async def ask():
-    async for event in pipeline.answer(Run(text="Tea", release="r", model="m"), one_paper()):
-        last = event
-    print(type(last).__name__)
-
-asyncio.run(ask())
-get_cached_client().flush()
-"""
-    with Provider(httpx2.Response(200, json={})) as pretend:
-        given = {
-            "LANGSMITH_TRACING": "true",
-            "LANGCHAIN_TRACING_V2": "true",
-            "LANGSMITH_API_KEY": "any",
-            "LANGSMITH_ENDPOINT": pretend.url,
-        }
-        done = subprocess.run(
-            [sys.executable, "-c", code], env=os.environ | given, capture_output=True, text=True
-        )
-        assert (done.stdout, done.returncode) == ("Answer\n", 0), done.stderr
-        assert pretend.asked == []

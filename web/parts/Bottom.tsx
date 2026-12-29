@@ -6,6 +6,7 @@ export function Bottom() {
         <p>
           <strong>Your question.</strong> We keep it and the answer for 30 days, without your name or address.
           OpenRouter and the company that runs the language model get the question, OpenAlex gets the search made from it.
+          LangSmith shows us how long each step took, and gets none of your words.
           Please don&apos;t type anything personal.
         </p>
         <p>

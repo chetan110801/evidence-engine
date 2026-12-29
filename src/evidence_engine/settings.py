@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     model: str = "anthropic/claude-haiku-5.5"  # fills in both forms
     review_model: str = "openai/gpt-6-luna"  # judges answers in the evals, never in a request
 
+    # A trace of each question, without the visitor's words. Without this key there is none.
+    langsmith_api_key: SecretStr | None = None
+    langsmith_project: str = "evidence-engine-dev"  # a release has one of its own
+    langsmith_endpoint: str = "https://api.smith.langchain.com"  # Europe has another one
+
     page_origin: str = "http://localhost:3000"  # the only page that may call the API
     release: str = "dev"  # the commit: code, prompts and model name together
 

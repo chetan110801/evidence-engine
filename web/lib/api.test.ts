@@ -49,6 +49,15 @@ test("a stream that ends too early and a dead network are problems, not silence"
   assert.deepEqual((await all(ask("x", NEVER))).at(-1)?.data, { reason: "offline", until: null });
 });
 
+test("the answer is the end, also while the connection stays open", { timeout: 2000 }, async (t) => {
+  // The API sends its trace before it closes the connection. This one never closes.
+  const open = new ReadableStream<Uint8Array>({
+    start: (controller) => controller.enqueue(new TextEncoder().encode(STREAM)),
+  });
+  t.mock.method(globalThis, "fetch", async () => new Response(open));
+  assert.deepEqual((await all(ask("x", NEVER))).map(({ name }) => name), ["papers", "step", "answer"]);
+});
+
 test("a report that doesn't arrive isn't thanked for", async (t) => {
   const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 204 }));
   assert.equal(await report("abc", "wrong_side"), true);

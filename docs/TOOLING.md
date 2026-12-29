@@ -124,6 +124,19 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **`finish_reason: "error"` counts as no answer.** The provider reports a failure in the middle of writing with status 200 and half a text, and the library hands that on like any other answer.
 - **An error doesn't name its cause.** The message of a broken form repeats what the model wrote, and that can be a sentence from an abstract or the visitor's words. Errors get into logs.
 - **LangGraph's own log lines are off below WARNING,** because it writes one with the whole error at every repeat. Our record says the same in one word.
-- **LangSmith is switched off in the code** until it's built in. Otherwise a variable in someone's shell would be enough to send every question there.
+- **LangChain's own traces are switched off in the code** (`services/form.py`). Otherwise a variable in someone's shell would be enough to send every question to LangSmith. Ours are built from the record.
 - **Our calls don't say that they come from LangChain** (`app_url`, `app_title`), which its client does by itself.
 - **The pretend provider in the tests sends whole answers.** The library refuses one that lacks a number or a header, which our own code didn't need.
+
+## 30 December 2026 · traces and experiments at LangSmith
+- **One plain request for a trace** (`POST /runs/batch`), not LangSmith's client. Its documentation recommends the client. But that one works in a second thread, and on Cloud Run nothing works any more once the request has ended.
+- **A trace leaves before the request ends,** after the answer. The page is finished as soon as the answer is there: it doesn't wait for the end of the connection.
+- **Two seconds at most, then a minute without another try.** Otherwise a LangSmith that hangs would keep every request open, and one container has room for 40. A hundred failures at once are one line in our log.
+- **A visitor who leaves has a trace, too.** The framework stops our code then, so this one piece is protected against it (`shield`, from anyio, which now stands among our packages by name).
+- **A question that step 1 turns away has none.** A flood of those would use up the month.
+- **An error is the one that counted.** A call that failed once and then worked says so in its numbers, not as an error. Otherwise LangSmith's list of failed requests would be full of good ones.
+- **The cost is the one that the provider names.** Without it LangSmith computes its own from a list of prices, and knows nothing of OpenAlex.
+- **Traces from a laptop stand apart from those of visitors:** the project is called `evidence-engine-dev`, and a release sets its own name. The load test sends none.
+- **The key for LangSmith is the only one a release can do without.**
+- **A pair has the same number in every experiment,** computed from its claim, its paper and the right answer. That's how two versions can stand side by side. How LangSmith uses that number isn't written down, so the first real upload has to show it.
+- **The measurements of 29 December have only their day,** not the time of each pair. New ones have both.

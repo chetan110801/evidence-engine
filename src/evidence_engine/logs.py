@@ -18,7 +18,7 @@ from typing import Literal, TextIO
 
 # The ID of the request being handled. A ContextVar holds a separate value for each request,
 # even when many requests run at once in one process (threads or asyncio tasks). The API sets
-# it when a request arrives and resets it when the request ends.
+# it when a request arrives. It ends with the request, because each one is a task of its own.
 request_id: ContextVar[str | None] = ContextVar("request_id", default=None)
 
 # Attributes every LogRecord has. Anything else on a record came from extra={...} and becomes a

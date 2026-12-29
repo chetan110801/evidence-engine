@@ -1,6 +1,7 @@
 """The lab promises what each broken part does to the others. Here every promise is kept."""
 
 import asyncio
+import threading
 
 import pytest
 import uvicorn
@@ -8,6 +9,8 @@ import uvicorn
 from evals import cases, lab
 from evidence_engine import pipeline
 from evidence_engine.api import create_app
+from evidence_engine.records import Run
+from evidence_engine.steps.record import record as write
 from tests.fakes import FakeServices, found, reply, work
 from tests.test_api import ask, events, talk
 
@@ -34,6 +37,14 @@ def _quick(monkeypatch):
     monkeypatch.setattr("random.uniform", lambda *_: 0)  # LangGraph's pause
     monkeypatch.setattr(pipeline, "LONGEST_PAUSE", 0)
     monkeypatch.setattr(pipeline, "FOR_JUDGE", 0.5)
+
+
+def test_a_record_that_is_on_its_way_is_waited_for():
+    """The page asks for it as soon as it has the answer: a moment before it's written."""
+    app, run = lab.create_lab(pace=0), Run(text="x", release="dev", model="a/model")
+    threading.Timer(0.1, write, [run]).start()
+    [response] = talk(app, (("GET", f"/v1/lab/records/{run.request_id}"), {}))
+    assert response.json()["text"] == "x"
 
 
 @pytest.mark.parametrize("case", cases.all_ids())

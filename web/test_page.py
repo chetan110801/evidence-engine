@@ -27,6 +27,7 @@ from evals.lab import Records, create_lab
 from evidence_engine.api import create_app
 from evidence_engine.services.interface import Json
 from evidence_engine.services.saved import SavedServices
+from evidence_engine.services.traces import Traces
 
 BUILT = Path(__file__).parent / "out"
 SAVED = Path(__file__).parent / "lib" / "examples"
@@ -395,6 +396,24 @@ def test_stop_ends_the_work_and_not_only_the_waiting(phone, services, records):
     services.go.set()
     phone.get_by_role("button", name="Ask", exact=True).dblclick()
     expect(headline(phone)).to_have_text("Papers disagree")
+
+
+def test_nobody_waits_until_a_trace_has_left(phone, services, monkeypatch):
+    """The answer is there, and the API still holds the connection."""
+    left = threading.Event()
+
+    async def slow(self, run):
+        await asyncio.to_thread(left.wait, 10)
+
+    monkeypatch.setattr(Traces, "send", slow)
+    services.go.set()
+    ask(phone, CLAIM)
+    expect(headline(phone)).to_have_text("Papers disagree")
+    ask(phone, LANGUAGES)  # the button is back, and it works
+    expect(phone.locator("#paper-1")).to_contain_text("bilingual", ignore_case=True)
+    expect(phone.get_by_role("button", name="Ask", exact=True)).to_be_enabled()
+    assert not left.is_set()
+    left.set()
 
 
 def test_when_something_fails_the_visitor_reads_a_sentence(phone):
