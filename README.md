@@ -29,7 +29,7 @@ uv run python -m evals --all --replay
 cp .env.example .env
 uv run python -m evidence_engine "Is coffee healthy?"
 ```
-Without a key, the last command still shows the papers, but no answer.
+Without a key, the last command still shows the papers, but no answer. If it says `search_down`, OpenAlex is probably overloaded. It then refuses searches that come without a key of its own, which is [free](https://help.openalex.org/api/authentication/).
 
 **The lab** shows the real app at work: every step lights up when it's done, and a switch breaks one part of your choice. You need [Node.js](https://nodejs.org) to build the page once.
 
