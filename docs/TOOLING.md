@@ -30,7 +30,7 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **`require_parameters` in every model request**: two of the five companies that run Haiku don't support forms with a fixed schema, and without this line OpenRouter may pick one of them.
 - **Model replies in the saved cases are marked** `"by": "hand"` or `"by": "live"`. The first six were written by hand, because no key existed yet. Three cases have real replies since 27 December. The page says which kind it shows.
 - **pytest-xdist** runs the tests side by side on the laptop (`-n 6`).
-- **Next.js as plain files** (`output: "export"`), without a library for the look or for the state: one page doesn't need them. Its tests use Node's own test runner.
+- **Next.js as plain files** (`output: "export"`), without a library for the state: these pages don't need one. Its tests use Node's own test runner.
 - **The page's examples come from the cases** (`python -m evals.examples`), and a test compares them. So a changed field in the API stops the page's type check.
 - **Two-stage Dockerfile, and a `.dockerignore` that lists what goes in**, not what stays out: a forgotten `.env` can't get into an image.
 - **uvicorn without its access log**, because that would hold IP addresses; one process, because it mostly waits.
@@ -70,7 +70,7 @@ One line each: the choice, why, and what else was considered. The decisions that
 
 ## 29 December 2026 · the new look
 - **IBM Plex, from our own address** (three files, 84 kB, SIL Open Font License), not from Google Fonts: a visitor's address goes to no further company, and a browser loads only the letters that it needs. *Sans* is the app. *Serif* on yellow is copied word for word from a paper. *Mono* is what a machine wrote. No other use, so nobody mistakes our words for a paper's.
-- **`look.css` holds the colours, the letters and the parts that every page is made of**, `globals.css` only what this app has. The second project uses the same file.
+- **`look.css` holds the colours, the letters and the sizes**, `globals.css` only what this app has. The second project uses the same file.
 - **`light-dark()` in CSS**, not a second list of colours for the dark: each colour has both of its values in one line, so neither gets forgotten.
 - **axe-core looks at every state of the page** (`axe-playwright-python`, in the browser tests). Not Lighthouse, which opens a page once and sees no answer. A program finds unreadable text and buttons without a name. Whether a page makes sense, it can't tell.
 - **One button that says *Ask* or *Stop***, not two: two would change places under the pointer. In our first version, a press on *Stop* also asked again at once, and the browser test found it.
@@ -101,3 +101,13 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **The limit for reports is a second one of the same kind** (`VisitorLimit`), not the one for questions: whoever helps us shouldn't have to wait for an answer.
 - **The API answers with nothing (204),** because the sentence that thanks belongs to the page, like all the others.
 - **After the click, the keyboard goes on at the thanks.** The pressed button is gone, and the browser would begin at the top of the page again.
+
+## 29 December 2026 · the page from ready-made parts
+- **shadcn/ui's parts are files in our repository** (`web/ui/`), taken over by hand from version 4.24.1, and only those that the pages need. Its command-line tool would write its own colours and letters next to ours.
+- **Tailwind's names point at our colours** (`@theme inline` in `look.css`). So `light-dark()` stays the only switch between light and dark, and no part lists a second look for the dark.
+- **Base UI only where the behaviour is difficult**: the tabs (arrow keys, and what a screen reader says) and the card on a number (a short delay, Escape, the edges of the screen). Buttons, fields, one of several, a list that folds out: the browser does these well by itself. The two weigh 37 of the 289 kB of a first visit (measured by building the page without them).
+- **The card on a number is for the eyes only** (`aria-hidden`): whoever uses a finger or listens to the page never meets it. So nothing in it can be pressed, and all of it also stands where the number leads.
+- **No soft change of colour on the button that says *Ask* or *Stop***: in the tenth of a second in between, its letters were hard to read. axe found it in the browser tests.
+- **A light runs over the step that is at work**, and over the headline. Whoever has asked the device for less motion sees plain letters.
+- **The arrow behind a link stands in a room of its own**, not in the line: otherwise it sometimes stood alone on the next one.
+- **What we looked at before:** Consensus, Elicit and Perplexity for the box and the sources, Linear and Langfuse for the menu and the steps, and shadcn/ui's *Prompt Input*, *Inline Citation*, *Trace* and *Suggestion*.

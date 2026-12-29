@@ -8,12 +8,14 @@ import { Engine } from "../../parts/Engine.tsx";
 import { Timeline } from "../../parts/Steps.tsx";
 import { Top } from "../../parts/Top.tsx";
 import { TryCheck } from "../../parts/TryCheck.tsx";
+import { Choice } from "../../ui/field.tsx";
+import { Notice } from "../../ui/notice.tsx";
 
 const hint = (free: boolean) =>
   free ? "Free: we saved the answers to this one." : "Asks the real services: about $0.001 for the model.";
 
 const STEPS = (
-  <section className="part">
+  <section className="flex flex-col gap-5">
     <h2>What happens when you ask</h2>
     <Timeline />
   </section>
@@ -32,14 +34,16 @@ export default function LabPage() {
     <>
       <Top here="Lab" />
       <main className="wide">
-        <div className="part">
+        <div className="flex flex-col gap-3">
           <h1>The lab</h1>
-          <p>The real app on this laptop. Ask something and watch the seven steps. Then break one part and ask again.</p>
+          <p className="text-lg text-soft">
+            The real app on this laptop. Ask something and watch the seven steps. Then break one part and ask again.
+          </p>
         </div>
         {lab === null && (
-          <p className="notice">
+          <Notice variant="warn">
             The lab isn&apos;t running. Start it in the project&apos;s folder: <code>uv run python -m evals.lab</code>
-          </p>
+          </Notice>
         )}
         {lab && (
           <>
@@ -50,17 +54,16 @@ export default function LabPage() {
               hint={hint}
               below={STEPS}
             >
-              <fieldset className="part">
-                <legend>What breaks?</legend>
-                <div className="choices">
+              <fieldset className="flex flex-col gap-3">
+                <legend className="mb-2 font-semibold">What breaks?</legend>
+                <div className="flex flex-wrap gap-2">
                   {lab.breaks.map(({ name, title }) => (
-                    <label key={name}>
-                      <input type="radio" name="broken" checked={broken === name} onChange={() => setBroken(name)} />
+                    <Choice key={name} name="broken" checked={broken === name} onChange={() => setBroken(name)}>
                       {title}
-                    </label>
+                    </Choice>
                   ))}
                 </div>
-                <p>{lab.breaks.find(({ name }) => name === broken)?.expect}</p>
+                <p className="text-soft">{lab.breaks.find(({ name }) => name === broken)?.expect}</p>
               </fieldset>
             </Engine>
             <TryCheck />

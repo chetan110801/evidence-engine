@@ -1,6 +1,6 @@
 // Which paper stands where, and how many were left after each step. Counted from the events only.
 
-import type { Answer, Shown, Stance } from "./api.ts";
+import type { Answer, Paper, Shown, Stance } from "./api.ts";
 import { count, large, outOf } from "./steps.ts";
 
 export type Side = Stance | "rest";
@@ -16,6 +16,17 @@ const TITLES: [Stance, string, string][] = [
 export function sideOf(shown: Shown, paper: number): Side {
   return shown.answer?.judgements.find((row) => row.paper === paper)?.stance ?? "rest";
 }
+
+/** What stands behind a number: the paper, and its checked sentence if it has one. */
+export function paperOf(shown: Shown, n: number): { paper?: Paper; quote?: string } {
+  return {
+    paper: shown.papers?.papers.find((paper) => paper.n === n),
+    quote: shown.answer?.judgements.find((row) => row.paper === n)?.quote,
+  };
+}
+
+/** "2019 · article · PeerJ" */
+export const facts = ({ year, type, journal }: Paper) => [year, type, journal].filter(Boolean).join(" · ");
 
 /** The papers in groups, one for each side. Before the answer they're all in one. */
 export function groups(shown: Shown, busy: boolean): Group[] {

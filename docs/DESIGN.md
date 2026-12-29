@@ -411,7 +411,7 @@ The rule for the busiest moment: five times the average.
 | 10,000 | 30,000 a day, 1.7 a second at peak | money: $60 a day for searches, $36 for the model. The free $1 lasts for 500 searches | keep answers to repeated questions in a database; OpenAlex's $10,000-a-year plan includes $100 a day, less than half the price of paying per search; two or more containers |
 | 1,000,000 | 3 million a day, 174 a second at peak | OpenAlex allows 30 requests a second; searches would cost $6,000 a day | our own search index. The data is free to copy: 156 million abstracts, about 200 GB of text (estimate) |
 
-The seven steps stay the same at every size. What changes is where the papers come from and where answers are kept. The page is a set of ready-made files: a first visit loads up to 12 of them, 245 kB (measured in a browser, compressed), and [Vercel's free plan](https://vercel.com/docs/plans/hobby) ends at 1,000,000 files a month. That's about 2,700 first visits a day. After that, the same files go to a paid plan or to another host.
+The seven steps stay the same at every size. What changes is where the papers come from and where answers are kept. The page is a set of ready-made files: a first visit loads up to 13 of them, 304 kB (measured in a browser, compressed), and [Vercel's free plan](https://vercel.com/docs/plans/hobby) ends at 1,000,000 files a month. That's about 2,500 first visits a day. After that, the same files go to a paid plan or to another host.
 
 ## 12. What stays out, and when it comes in
 
@@ -482,7 +482,7 @@ All six are corrected. Now a test fails for each of 59 safeguards that we remove
 
 **The new pages** (decision D17) come in four parts. Since 29 December all of them are there. The first is the answer, on its way with *Stop* and finished, and the lab in the same look. The second is the start page: one checked sentence as an example, and four saved answers that open at once. The third is the page *Quality* (section 10). The fourth stands below every answer: "Is something wrong here?" (sections 7 and 8).
 
-**Decided on 29 December, not built yet** (decision D19): ready-made tools carry the steps, the calls of the model, the traces and the parts of the page. What this design promises stays, and the same tests and cases have to say so before and after.
+**Ready-made tools** (decision D19) come in three parts. The first is there since 29 December: the page is made of shadcn/ui's parts. The second, LangGraph for the steps and LangChain for the calls of the model, and the third, LangSmith for the traces and the measurements, are decided and not built yet. What this design promises stays, and the same tests and cases have to say so before and after.
 
 If time runs short, these go first, in this order: the weekly live run, 50 of the 100 SciFact pairs. The quote check, the "never" list and the spending limits stay.
 
@@ -521,7 +521,7 @@ On 27 December 2026, the review of the code. No model was asked. SciFact's 5,183
 | Finding the end of a sentence | 96.5% of the data set's ends are found; 0.5% of what the rule finds isn't one there |
 | Titles that start with "retracted" or "withdrawn" | of 125 from OpenAlex, our first rule called 22 retracted, 5 of them wrongly. Now it's 17, all rightly by our own reading |
 | Safeguards removed one at a time in a copy | 9 of 40 were missed by all tests. Now it's none of 59 |
-| Mistakes planted in the new page, one at a time in a copy (29 December) | 4 of the first 16 were missed by all tests. Now it's none of 52 |
+| Mistakes planted in the new page, one at a time in a copy (29 December) | 4 of the first 16 were missed by all tests. Now it's none of 58 |
 | The same in the program that computes the page *Quality* | 2 of 12 were missed at first: nothing noticed when a run forgot its command or its day. Now it's none |
 
 On 27 December 2026, the first ten real requests: six claims and four questions, three at a time, from a laptop, with Claude Haiku 5.5. This shows time and cost. Whether the answers are right wasn't measured. The records are in `evals/runs/first-ten/`.

@@ -1,4 +1,9 @@
+import { cn } from "cn";
+import { ArrowUp, Square } from "lucide-react";
 import type { KeyboardEvent, MouseEvent, Ref } from "react";
+
+import { Button } from "../ui/button.tsx";
+import { Label } from "../ui/field.tsx";
 
 type Props = {
   text: string;
@@ -13,6 +18,8 @@ type Props = {
 
 /** One line that grows with its text. Enter asks, Shift and Enter begin a new line. */
 export function AskBox({ text, busy, small, note, box, onText, onAsk, onStop }: Props) {
+  const large = !!note && !small; // before the first question, it's the largest thing to press
+
   function key(event: KeyboardEvent<HTMLTextAreaElement>) {
     // While a Japanese or Chinese word is being put together, Enter only finishes the word.
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
@@ -30,16 +37,22 @@ export function AskBox({ text, busy, small, note, box, onText, onAsk, onStop }: 
   return (
     <form
       ref={box}
-      className={note && !small ? "ask large" : "ask"}
+      className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         onAsk();
       }}
     >
-      <label htmlFor="text" className={small ? "hidden" : undefined}>
+      <Label htmlFor="text" className={cn(small && "sr-only")}>
         A question or a claim
-      </label>
-      <div>
+      </Label>
+      <div
+        className={cn(
+          "flex items-end gap-2 rounded-2xl border border-input bg-card p-2 pl-4 shadow-soft transition-colors",
+          "has-[textarea:focus-visible]:border-primary has-[textarea:focus-visible]:ring-3 has-[textarea:focus-visible]:ring-primary/30",
+          large && "flex-wrap items-center p-3 pl-5 shadow-lifted",
+        )}
+      >
         <textarea
           id="text"
           rows={1}
@@ -47,14 +60,19 @@ export function AskBox({ text, busy, small, note, box, onText, onAsk, onStop }: 
           maxLength={500}
           readOnly={busy}
           placeholder="Speaking two languages delays dementia"
+          className={cn(
+            "field-sizing-content max-h-44 flex-1 resize-none py-2.5 text-lg/6 outline-none read-only:text-soft",
+            large && "min-h-20 basis-full text-xl/7",
+          )}
           value={text}
           onChange={(event) => onText(event.target.value)}
           onKeyDown={key}
         />
-        {note && !small && <span className="small quiet">{note}</span>}
-        <button type="button" className={busy ? "button" : "button first"} onClick={press}>
+        {large && <span className="flex-1 text-sm text-muted-foreground">{note}</span>}
+        <Button variant={busy ? "outline" : "default"} className="min-w-24 transition-none" onClick={press}>
+          {busy ? <Square className="size-3.5 fill-current" /> : <ArrowUp />}
           {busy ? "Stop" : "Ask"}
-        </button>
+        </Button>
       </div>
     </form>
   );

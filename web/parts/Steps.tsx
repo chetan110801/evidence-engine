@@ -1,6 +1,11 @@
+import { cn } from "cn";
+import type { ReactNode } from "react";
+
 import type { Shown } from "../lib/api.ts";
 import type { Refused } from "../lib/lab.ts";
 import { dollars, outOf, price, result, spent, states, STEPS, trouble } from "../lib/steps.ts";
+import { card } from "../ui/card.tsx";
+import { TraceIcon, TraceTitle } from "../ui/trace.tsx";
 import { Clock } from "./Clock.tsx";
 
 /** The seven steps in short, beside the papers: what happens now, and how long it takes. */
@@ -8,29 +13,34 @@ export function Progress({ shown, busy }: { shown: Shown; busy: boolean }) {
   const now = states(shown, busy);
   const seconds = spent(shown, "seconds");
   return (
-    <aside className="side" aria-label="Steps">
-      <h2>{busy ? "What happens right now" : "It ended here"}</h2>
-      <ol className="progress">
+    <aside className={card()} aria-label="Steps">
+      <h2 className="text-lg">{busy ? "What happens right now" : "It ended here"}</h2>
+      <ol className="flex flex-col gap-3">
         {STEPS.map(({ name, title, does }) => {
           const state = now[name];
           const step = shown.steps.find((s) => s.name === name);
           return (
-            <li key={name} className={state} aria-current={state === "running" ? "step" : undefined}>
-              <span className={`dot ${state}`} aria-hidden="true" />
+            <li
+              key={name}
+              data-state={state}
+              aria-current={state === "running" ? "step" : undefined}
+              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 data-[state=skipped]:text-muted-foreground data-[state=waiting]:text-muted-foreground"
+            >
+              <TraceIcon state={state} />
               <span>
-                {title}
-                <span className="hidden">, {state}</span>
+                <TraceTitle state={state}>{title}</TraceTitle>
+                <span className="sr-only">, {state}</span>
               </span>
-              <span className="small time">
+              <span className="text-sm text-muted-foreground tabular-nums">
                 {state === "running" ? <Clock shown={shown} /> : step?.seconds.toFixed(1)}
                 {(state === "running" || step) && " s"}
               </span>
-              {state === "running" && <p className="small">{does}</p>}
+              {state === "running" && <p className="col-start-2 text-sm text-soft">{does}</p>}
             </li>
           );
         })}
       </ol>
-      <p className="foot small time">
+      <p className="border-t pt-3.5 text-sm text-soft tabular-nums">
         {busy ? <Clock shown={shown} plus={seconds} /> : seconds.toFixed(1)} seconds
         {busy ? " so far" : `, ${dollars(spent(shown, "cost"))}`}
       </p>
@@ -46,7 +56,11 @@ export function Timeline({ shown, refused }: { shown?: Shown; refused?: Refused[
   const whole = shown ? spent(shown, "seconds") : 0; // a sample written by hand took no time
   let before = 0;
   return (
-    <ol className="timeline" id="every-step" tabIndex={-1}>
+    <ol
+      id="every-step"
+      tabIndex={-1}
+      className={cn(card(), "gap-0 px-5 py-1 focus:outline-3 focus:outline-offset-2 focus:outline-primary")}
+    >
       {STEPS.map(({ name, title, who, does, fails }, index) => {
         const step = shown?.steps.find((s) => s.name === name);
         const out = shown ? outOf(shown, name) : {};
@@ -58,43 +72,49 @@ export function Timeline({ shown, refused }: { shown?: Shown; refused?: Refused[
         const from = before;
         before += step?.seconds ?? 0;
         return (
-          <li key={name} className={state}>
-            <div>
-              <strong>
-                {index + 1}. {title}
-              </strong>
-              <span className="small quiet">{out.by === "code" ? "plain code" : who}</span>
+          <li
+            key={name}
+            data-state={state}
+            className="grid gap-x-8 gap-y-2 border-b py-4 last:border-b-0 data-[state=skipped]:text-muted-foreground md:grid-cols-[10.5rem_minmax(0,1fr)_14rem]"
+          >
+            <div className="flex items-start gap-2.5">
+              {state && <TraceIcon state={state} className="mt-0.5" />}
+              <div className="flex flex-wrap items-baseline gap-x-2.5 md:flex-col">
+                <strong>
+                  {index + 1}. {title}
+                </strong>
+                <span className="text-sm text-muted-foreground">{out.by === "code" ? "plain code" : who}</span>
+              </div>
             </div>
-            <div>
+            <div className="flex flex-col items-start gap-1.5">
               <p>{came ?? otherwise}</p>
-              {!shown && <p className="small quiet">{fails}</p>}
-              {out.query && <code>{out.query}</code>}
-              {why && <p className="trouble">{why}</p>}
+              {!shown && <Small>{fails}</Small>}
+              {out.query && <code className="rounded-md bg-muted px-2 py-1 text-soft">{out.query}</code>}
+              {why && <p className="text-warn">{why}</p>}
               {out.refused?.map((row, n) => (
-                <p key={n} className="trouble">
+                <p key={n} className="text-warn">
                   Refused: a {row.what === "row" ? `quote for paper ${row.paper}` : "sentence"}, because {row.why}.
-                  {refused?.[n] && <s>{refused[n].text}</s>}
+                  {refused?.[n] && <s className="block text-muted-foreground">{refused[n].text}</s>}
                 </p>
               ))}
-              {cost && <p className="small quiet">{cost}</p>}
+              {cost && <Small>{cost}</Small>}
               {name === "record" && shown?.answer && (
-                <p className="small quiet">
+                <Small>
                   Request {shown.answer.request_id}, {shown.answer.model}, release {shown.answer.release}
-                </p>
+                </Small>
               )}
-              {name === "record" && shown?.problem?.request_id && (
-                <p className="small quiet">Request {shown.problem.request_id}</p>
-              )}
+              {name === "record" && shown?.problem?.request_id && <Small>Request {shown.problem.request_id}</Small>}
             </div>
             {step && whole > 0 && (
-              <div className="when">
-                <span className="bar" aria-hidden="true">
+              <div className="grid grid-cols-[minmax(0,1fr)_3rem] items-center gap-3 self-start">
+                <span className="relative block h-2 rounded-full bg-track" aria-hidden="true">
                   <span
-                    className={step.calls ? undefined : "own"}
+                    // Our own code is grey: only the others are somebody whom we wait for
+                    className={cn("absolute inset-y-0 min-w-0.75 rounded-full", step.calls ? "bg-primary" : "bg-input")}
                     style={{ left: `${(from / whole) * 99}%`, width: `${(step.seconds / whole) * 99}%` }}
                   />
                 </span>
-                <span className="time">{step.seconds.toFixed(1)} s</span>
+                <span className="text-right tabular-nums">{step.seconds.toFixed(1)} s</span>
               </div>
             )}
           </li>
@@ -102,4 +122,8 @@ export function Timeline({ shown, refused }: { shown?: Shown; refused?: Refused[
       })}
     </ol>
   );
+}
+
+function Small({ children }: { children: ReactNode }) {
+  return <p className="text-sm text-muted-foreground">{children}</p>;
 }

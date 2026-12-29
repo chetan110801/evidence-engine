@@ -1,11 +1,13 @@
 "use client";
 
+import { cn } from "cn";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { ask, type Event, type Shown, wake } from "../lib/api.ts";
 import { savedAt } from "../lib/examples.ts";
 import type { Case, Judged as Verdicts } from "../lib/lab.ts";
 import { watch } from "../lib/place.ts";
+import { Button } from "../ui/button.tsx";
 import { AskBox } from "./AskBox.tsx";
 import { Examples } from "./Examples.tsx";
 import { Result } from "./Result.tsx";
@@ -104,8 +106,8 @@ export function Engine({ below, intro, note, beside, children, before, after, ca
   return (
     <>
       {children}
-      <div className="opening">
-        <div className="part">
+      <div className={cn("grid items-center gap-x-14 gap-y-10", !shown && beside && "lg:grid-cols-[minmax(0,1fr)_25rem]")}>
+        <div className="flex flex-col gap-7">
           {!shown && intro}
           <AskBox
             text={text}
@@ -117,15 +119,16 @@ export function Engine({ below, intro, note, beside, children, before, after, ca
             onAsk={() => live({ text, case: saved?.id })}
             onStop={() => work.current?.abort()}
           />
-          {hint && text.trim() && !running && <p className="small quiet">{hint(!!saved)}</p>}
+          {hint && text.trim() && !running && <p className="text-sm text-muted-foreground">{hint(!!saved)}</p>}
           {cases && (
-            <section className="part" aria-label="Examples">
+            <section className="flex flex-col gap-4" aria-label="Examples">
               <h2>Free questions: their answers are saved</h2>
-              <ul className="chips">
+              <ul className="flex flex-wrap gap-2">
                 {cases.map((one) => (
                   <li key={one.id}>
-                    <button
-                      className="button"
+                    <Button
+                      variant="outline"
+                      size="wrap"
                       title={one.why}
                       aria-pressed={one === saved}
                       disabled={running}
@@ -133,11 +136,11 @@ export function Engine({ below, intro, note, beside, children, before, after, ca
                     >
                       {one.text}
                       {cases.some((other) => other !== one && other.text === one.text) && ` (${one.id})`}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
-              {saved && <p className="small quiet">{saved.why}</p>}
+              {saved && <p className="text-sm text-muted-foreground">{saved.why}</p>}
             </section>
           )}
         </div>
