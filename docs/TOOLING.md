@@ -58,3 +58,7 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **No library for charts**: a bar that shows seconds is one element with a width.
 - **The examples play four times as fast as they were**, and they say so. For people who switched animations off, they appear at once.
 - **`trailingSlash` in Next.js**: a plain file server then finds `/lab/` without a rule of its own.
+
+## 29 December 2026 · before the first release
+- **A release names the version of each key**, not `latest`, as [Google advises](https://docs.cloud.google.com/run/docs/configuring/services/secrets) for keys in environment variables. Otherwise a new key would reach visitors whenever the container starts again.
+- **No *liveness probe***, the question "are you still there?" that Cloud Run can ask a container every few seconds, to replace one that hangs. Google's page on [billing](https://docs.cloud.google.com/run/docs/configuring/billing-settings) says that such probes need the mode that charges for idle time, too. Our check from outside calls every 5 minutes, so the container is never idle long enough to go away: about $40 a month (estimate), instead of nothing. And nothing we know of can hang it: every call to the outside has a time limit, and the ugliest text that our limits let through takes 0.12 s (measured). If it happens anyway, the check from outside sends an e-mail.

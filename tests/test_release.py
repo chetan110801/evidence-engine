@@ -16,6 +16,7 @@ STAND_IN = """() {
     "git status"*) printf '%s' "$CHANGES" ;;
     "git rev-parse"*) echo abc1234 ;;
     *"services describe"*) cat "$TRAFFIC" ;;
+    *"versions describe"*) [ "$KEYS" = there ] && echo projects/1/secrets/key/versions/7 ;;
     "uv run"*) return "$SMOKE" ;;
   esac
 }"""
@@ -31,7 +32,7 @@ def release(tmp_path):
     log.touch()
     traffic.write_text(json.dumps({"status": {"traffic": RUNNING}}))
 
-    def run(*args, smoke=0, changes=""):
+    def run(*args, smoke=0, changes="", keys="there"):
         env = {
             **{f"BASH_FUNC_{x}%%": STAND_IN.replace("NAME", x) for x in ("gcloud", "git", "uv")},
             "PATH": os.environ["PATH"],
@@ -40,6 +41,7 @@ def release(tmp_path):
             "TRAFFIC": str(traffic),
             "SMOKE": str(smoke),
             "CHANGES": changes,
+            "KEYS": keys,
         }
         done = subprocess.run(["bash", SCRIPT, *args], env=env, capture_output=True, text=True)
         lines = log.read_text().splitlines()
@@ -63,6 +65,19 @@ def test_a_version_that_answers_badly_never_gets_visitors(release):
     assert done.returncode == 1
     assert "stay on app-7" in done.stderr
     assert not any("update-traffic" in call for call in calls)
+
+
+def test_a_release_keeps_its_keys(release):
+    """With "latest", a new key would reach the visitors whenever the container happens to start
+    again. As a number it comes with the next release, which has to answer the questions first."""
+    _, [deploy, *_] = release()
+    assert "OPENROUTER_API_KEY=openrouter-api-key:7,OPENALEX_API_KEY=openalex-api-key:7" in deploy
+
+
+def test_nothing_is_released_without_its_keys(release):
+    done, calls = release(keys="missing")
+    assert done.returncode != 0
+    assert calls == []
 
 
 def test_a_release_is_one_commit(release):
