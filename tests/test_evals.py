@@ -26,7 +26,7 @@ from evidence_engine.records import Judgement, Run, Sentence, Step
 from evidence_engine.services.interface import ServiceError, UsedUpError
 from evidence_engine.services.saved import ALL_STEPS
 from evidence_engine.settings import get_settings
-from tests.fakes import FakeServices, one_paper, reply, work
+from tests.fakes import FakeServices, one_paper, reply, whole, work
 
 # ---------------------------------------------------------------- the cases
 
@@ -314,8 +314,9 @@ def test_a_repair_tool_can_ask_the_model_again(tmp_path):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             seen.append((self.path, self.headers["Authorization"], body))
             self.send_response(200)
+            self.send_header("Content-Type", "application/json")
             self.end_headers()
-            self.wfile.write(json.dumps(new_answer()).encode())
+            self.wfile.write(json.dumps(whole(new_answer())).encode())
 
         def log_message(self, format, *args):
             """Nothing to say."""
@@ -348,7 +349,8 @@ def test_a_repair_tool_can_ask_the_model_again(tmp_path):
     assert (path, key) == ("/v1/chat/completions", "Bearer none")
     assert body["model"] == contract["model"] == get_settings().model
     fields = {"model", "messages", "max_tokens", "reasoning", "response_format", "provider"}
-    assert body.keys() == fields
+    assert body.keys() == fields | {"stream"}
+    assert body["stream"] is False  # LangChain's client adds it. It says what is so anyway
     assert body["provider"].keys() == {"require_parameters", "data_collection"}
     assert all(message.keys() == {"role", "content"} for message in body["messages"])
 

@@ -17,6 +17,19 @@ A language model writes convincing sentences whether or not a source supports th
 
 The label describes the papers that were found. It doesn't say what is true, and it isn't medical advice.
 
+## What it's built with
+| Part | With |
+|---|---|
+| the steps, one repeat, what follows a failure | LangGraph |
+| the two calls of a small language model | LangChain, OpenRouter, Claude Haiku 5.5 |
+| the quote check, the label, the time limits, the records | our own Python |
+| the forms between all parts | Pydantic |
+| the API | FastAPI |
+| the page | Next.js, React, shadcn/ui, Tailwind CSS |
+| the tests | pytest, Playwright, axe |
+
+[Decision D19](docs/DECISIONS.md) says why, and what it costs. LangSmith, for traces and comparisons, is planned.
+
 ## Try it
 You need [uv](https://docs.astral.sh/uv/). Nothing here costs money without a key.
 

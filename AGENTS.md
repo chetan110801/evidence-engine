@@ -40,7 +40,7 @@ Someone types a research question or a claim and gets an answer made only from p
 ```
 src/evidence_engine/
   records.py    what travels through the steps
-  pipeline.py   the order, deadline and repeats
+  pipeline.py   the steps as a graph, their limits
   steps/        the seven steps, one file each
   prompts/      instructions for the model
   services/     the outside: interface, live, saved

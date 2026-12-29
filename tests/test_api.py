@@ -8,7 +8,7 @@ import pytest
 
 from evidence_engine.api import create_app
 from evidence_engine.steps.limit import VisitorLimit
-from tests.fakes import one_paper
+from tests.fakes import one_paper, reply
 
 
 def talk(app, *requests):
@@ -90,6 +90,17 @@ def test_every_request_leaves_one_record_without_the_visitors_address(capsys):
     [record] = [line["run"] for line in lines if line["logger"] == "evidence_engine.request"]
     assert (record["label"], record["left"]) == ("Contradicted", False)
     assert "1.2.3.4" not in json.dumps(lines)
+
+
+def test_what_the_model_wrote_never_gets_into_the_log_with_an_error(capsys):
+    """It can hold sentences from abstracts, and we may not keep those."""
+    services = one_paper(judge=[reply('{"papers": "a sentence from an abstract"}')])
+    [response] = talk(create_app(services), ask())
+    assert events(response)[-1][1]["reason"] == "no_answer"
+    assert services.times("judge") == 2
+    lines = json.dumps(log(capsys))
+    assert "judge: the form is broken" in lines
+    assert "a sentence from an abstract" not in lines
 
 
 def report(visitor="1.1.1.1", **other):

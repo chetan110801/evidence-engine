@@ -7,6 +7,7 @@ anything, so no text in an abstract can change it.
 import html
 import re
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from evidence_engine.records import ReadPaper
@@ -35,7 +36,7 @@ class Prepared:
     left_out: dict[str, int]
 
 
-def prepare(works: list[Json]) -> Prepared:
+def prepare(works: Sequence[Json]) -> Prepared:
     left_out: Counter[str] = Counter()
     groups: dict[str, list[ReadPaper]] = {}  # copies of one paper, in the order of the search
     for work in works:

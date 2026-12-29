@@ -4,6 +4,7 @@ The model says what each paper found and copies the sentence that shows it. It d
 label, it can't look anything up, and nothing it writes reaches the visitor before step 6.
 """
 
+from collections.abc import Sequence
 from typing import Literal
 
 from evidence_engine import prompts
@@ -42,7 +43,7 @@ class QuestionForm(Form):
 async def judge(
     text: str,
     kind: Kind,
-    papers: tuple[ReadPaper, ...],
+    papers: Sequence[ReadPaper],
     model: str,
     step: Step,
     services: Services,

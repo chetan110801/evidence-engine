@@ -1,7 +1,12 @@
 """Stand-ins for the outside services: no network, no waiting, the same answer every time."""
 
 import json
-from typing import Any
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from typing import Any, NamedTuple, Self, cast
+
+import httpx2
 
 from evidence_engine.services.interface import Json
 
@@ -41,6 +46,69 @@ def reply(form: Json | str, finish: str = "stop", cost: float = 0.001) -> Json:
         "choices": [{"finish_reason": finish, "message": message}],
         "usage": {"prompt_tokens": 100, "completion_tokens": 10, "cost": cost},
     }
+
+
+def whole(answer: Json) -> Json:
+    """The same with all that a real provider sends. LangChain's client takes nothing less."""
+    head = {"id": "gen-1", "object": "chat.completion", "created": 1, "model": "a/model"}
+    choices = [{"index": 0} | choice for choice in answer["choices"]]
+    usage = {"total_tokens": 110} | answer["usage"]
+    return head | {"system_fingerprint": None, "choices": choices, "usage": usage}
+
+
+class Asked(NamedTuple):
+    path: str
+    headers: dict[str, str]
+    body: Any
+
+
+class Provider(ThreadingHTTPServer):
+    """A pretend provider on this laptop. It gives these answers in order, the last one again and
+    again, and keeps what it was asked. A number: it thinks for so many seconds, and then gives the
+    answer before it. An exception: it hangs up."""
+
+    def __init__(self, *answers: httpx2.Response | Exception | float) -> None:
+        super().__init__(("127.0.0.1", 0), _Answering)
+        self.url = f"http://127.0.0.1:{self.server_port}/v1"
+        self.answers, self.asked = answers, list[Asked]()
+
+    def __enter__(self) -> Self:
+        Thread(target=self.serve_forever, args=(0.02,), daemon=True).start()
+        return self
+
+    def handle_error(self, request: Any, client_address: Any) -> None:
+        """Somebody hung up while we were thinking. That's what some tests want."""
+
+    def server_close(self) -> None:  # at the end of a `with`
+        self.shutdown()
+        super().server_close()
+
+
+class _Answering(BaseHTTPRequestHandler):
+    def do_POST(self) -> None:
+        provider = cast(Provider, self.server)
+        sent = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        body = json.loads(sent) if sent.startswith(b"{") else sent
+        provider.asked.append(Asked(self.path, dict(self.headers), body))
+        n = min(len(provider.asked), len(provider.answers)) - 1
+        answer = provider.answers[n]
+        if isinstance(answer, float):
+            time.sleep(answer)
+            answer = provider.answers[n - 1]
+        if len(provider.asked) > 9:  # or a mistake would make a test endless
+            answer = httpx2.Response(400)
+        if not isinstance(answer, httpx2.Response):
+            self.close_connection = True
+            return
+        self.send_response(answer.status_code)
+        headers = dict(answer.headers) | {"content-length": str(len(answer.content))}
+        for name, value in headers.items():
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(answer.content)
+
+    def log_message(self, format: str, *args: object) -> None:
+        """Nothing to say."""
 
 
 class FakeServices:

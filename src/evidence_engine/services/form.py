@@ -7,10 +7,15 @@ nothing else, and the same class checks the reply. So a step gets a typed object
 import json
 from typing import Any
 
+import langsmith
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from evidence_engine.records import Step
 from evidence_engine.services.interface import ServiceError, Services
+
+# LangChain and LangGraph send everything to LangSmith as soon as some variable in the shell asks
+# for it. Here, only our own code may decide that.
+langsmith.configure(enabled=False)
 
 
 class Form(BaseModel):
@@ -65,5 +70,7 @@ async def fill_in[F: Form](
         raise ServiceError(f"{step.name}: the model ended with {choice.get('finish_reason')}")
     try:
         return form.model_validate_json((choice.get("message") or {}).get("content") or "")
-    except ValidationError as error:
-        raise ServiceError(f"{step.name}: the form is broken") from error
+    except ValidationError:
+        # Without its cause, because that repeats what the model wrote: sentences from abstracts,
+        # or the visitor's words. An error can end up in a log.
+        raise ServiceError(f"{step.name}: the form is broken") from None

@@ -16,20 +16,26 @@ class Services(Protocol):
         ...
 
     async def model(self, step: str, body: Json) -> Json:
-        """Ask the language model for one step. Returns the provider's answer as it came."""
+        """Ask the language model for one step. Returns the answer in the provider's form."""
         ...
 
 
 class ServiceError(Exception):
-    """No usable answer this time. Asking once more can help."""
+    """No usable answer this time."""
+
+    again = True  # asking once more can help
 
 
 class RefusedError(ServiceError):
-    """The request itself is wrong, or a key is. Asking again changes nothing."""
+    """The request itself is wrong, or a key is."""
+
+    again = False
 
 
 class UsedUpError(ServiceError):
     """The free searches or the money for the model are used up until a known time."""
+
+    again = False
 
     def __init__(self, service: str, until: datetime) -> None:
         super().__init__(f"{service}: used up until {until.isoformat(timespec='minutes')}")
