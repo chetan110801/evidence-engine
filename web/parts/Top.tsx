@@ -1,7 +1,16 @@
-import type { ReactNode } from "react";
+type Place = "Ask" | "Quality" | "Lab";
+
+const PLACES = [
+  ["Ask", "/"],
+  ["Quality", "/quality/"],
+];
+const ON_A_LAPTOP = [
+  ["Lab", "/lab/"],
+  ["Repair agent", "http://localhost:4000"],
+];
 
 /** The top of every page: where am I, and where else can I go? */
-export function Top({ children }: { children?: ReactNode }) {
+export function Top({ here }: { here: Place }) {
   return (
     <header className="top">
       <div className="wide">
@@ -13,7 +22,13 @@ export function Top({ children }: { children?: ReactNode }) {
           </svg>
           Evidence engine
         </a>
-        {children}
+        <nav aria-label="Pages">
+          {[...PLACES, ...(here === "Lab" ? ON_A_LAPTOP : [])].map(([name, address]) => (
+            <a key={name} href={address} aria-current={name === here ? "page" : undefined}>
+              {name}
+            </a>
+          ))}
+        </nav>
       </div>
     </header>
   );

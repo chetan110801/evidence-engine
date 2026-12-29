@@ -1,3 +1,4 @@
+import { Bottom } from "../parts/Bottom.tsx";
 import { Engine } from "../parts/Engine.tsx";
 import { How } from "../parts/How.tsx";
 import { Sample } from "../parts/Sample.tsx";
@@ -6,7 +7,7 @@ import { Top } from "../parts/Top.tsx";
 export default function Page() {
   return (
     <>
-      <Top />
+      <Top here="Ask" />
       <main className="wide">
         <Engine
           intro={
@@ -20,19 +21,7 @@ export default function Page() {
           below={<How />}
         />
       </main>
-      <footer className="bottom">
-        <div className="wide">
-          <p>
-            <strong>Your question.</strong> We keep it and the answer for 30 days, without your name or address.
-            OpenRouter and the company that runs the language model get the question, OpenAlex gets the search made from
-            it. Please don&apos;t type anything personal.
-          </p>
-          <p>
-            Made from abstracts. It can be wrong, and it isn&apos;t medical advice.{" "}
-            <a href="https://github.com/chetan110801/evidence-engine">Source code</a>
-          </p>
-        </div>
-      </footer>
+      <Bottom />
     </>
   );
 }

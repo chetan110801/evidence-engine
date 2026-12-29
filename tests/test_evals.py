@@ -1,5 +1,6 @@
 """The judges are judged: a judge that never finds anything would pass every case."""
 
+import argparse
 import asyncio
 import json
 import os
@@ -16,7 +17,7 @@ import httpx2
 import pytest
 
 from evals import __main__ as evals
-from evals import cases, examples, load, scifact, smoke
+from evals import cases, examples, load, quality, scifact, smoke
 from evals.compare import by_luck, compare
 from evals.judges import human, model, rules
 from evidence_engine.api import create_app
@@ -249,6 +250,16 @@ def test_records_go_into_the_folder_with_this_name_or_with_the_next_number(one_c
     assert saved_record(one_case)["passed"]
     numbered = [cases.folder_for().name for _ in range(2)]
     assert numbered == ["0001", "0002"]
+
+
+def test_the_page_quality_reads_what_a_run_leaves_behind(one_case, monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "none")
+    monkeypatch.setattr(evals, "LiveServices", lambda *_: one_paper())
+    assert asyncio.run(evals.main(evals.read_options(["--all", "--live"]))) == 1
+    seen = quality.answers(quality.numbered())
+    assert seen is not None
+    assert (seen["wrong"], seen["of"]) == (1, 1)  # it says "Contradicted", but papers disagree
+    assert datetime.fromisoformat(seen["day"])
 
 
 def test_a_new_answer_is_kept_for_the_replay_and_for_the_page(one_case, monkeypatch):
@@ -570,6 +581,31 @@ def test_scifact_counts_what_the_model_says_and_what_a_visitor_sees():
     assert numbers["right -> said"]["contradicts -> supports"] == 2
     assert numbers["after the check, a false side"] == 1
     assert numbers["quotes that the experts marked too"] == 1.0
+
+
+def test_the_page_quality_reads_what_scifact_leaves_behind(tmp_path, monkeypatch):
+    sentence = "We saw no sign that tea helps us."
+    corpus = [{"doc_id": n, "title": f"T{n}", "abstract": [sentence]} for n in range(3)]
+    claims = [
+        {
+            "claim": f"Tea helps {n}",
+            "cited_doc_ids": [n],
+            "evidence": {str(n): [{"label": label, "sentences": [0]}]} if label else {},
+        }
+        for n, label in enumerate(("SUPPORT", "CONTRADICT", None))
+    ]
+    for name, lines in (("corpus.jsonl", corpus), (scifact.EXAM[0], claims)):
+        (tmp_path / name).write_text("\n".join(map(json.dumps, lines)), encoding="utf-8")
+    form = {"papers": [{"n": 1, "stance": "contradicts", "quote": sentence}], "answer": []}
+    monkeypatch.setattr(scifact, "DATA", tmp_path)
+    monkeypatch.setattr(cases, "RUNS", tmp_path / "runs")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "none")
+    monkeypatch.setattr(scifact, "LiveServices", lambda *_: FakeServices(judge=[reply(form)]))
+    asyncio.run(scifact.main(argparse.Namespace(choose=False, model=None, thinking="none")))
+    [seen] = quality.pairs(quality.numbered())
+    assert (seen["set"], seen["todays"], seen["pairs"]) == ("exam", True, 3)
+    assert (seen["right"], seen["wrong_side"], seen["says_less"]) == (1, 2, 0)
+    assert datetime.fromisoformat(seen["day"])
 
 
 # ---------------------------------------------------------------- the running app

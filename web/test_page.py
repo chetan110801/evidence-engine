@@ -22,7 +22,7 @@ import uvicorn
 from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import expect, sync_playwright
 
-from evals import cases
+from evals import cases, quality
 from evals.lab import Records, create_lab
 from evidence_engine.api import create_app
 from evidence_engine.services.interface import Json
@@ -125,6 +125,21 @@ def phone(services):
         yield page
 
 
+BROKEN_WORDS = r"""() => {
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const broken = [], part = document.createRange();
+  while (texts.nextNode())
+    for (const word of texts.currentNode.data.matchAll(/[\p{L}\p{N}%$.,']+/gu)) {
+      if (word[0].length > 20) continue; // an address may be broken: it's wider than a phone
+      part.setStart(texts.currentNode, word.index);
+      part.setEnd(texts.currentNode, word.index + word[0].length);
+      const lines = new Set([...part.getClientRects()].map((r) => Math.round(r.top)));
+      if (lines.size > 1) broken.push(word[0]);
+    }
+  return broken;
+}"""
+
+
 def everybody_can_use(page):
     """The checks of axe-core for WCAG 2.2, levels A and AA: text that can be read, a name for
     everything that can be pressed, and enough room to press it."""
@@ -136,6 +151,7 @@ def everybody_can_use(page):
         "all => all.filter(a => a.offsetHeight < 24 || a.offsetWidth < 24).map(a => a.outerHTML)"
     )
     assert small == []
+    assert page.evaluate(BROKEN_WORDS) == []
 
 
 def press(page, name):
@@ -343,8 +359,8 @@ def test_a_keyboard_is_enough(services):
     services.go.set()
     with browser_at("http://localhost:3000", 1200) as page:
         keys = page.keyboard
-        keys.press("Tab")  # the name of the app
-        keys.press("Tab")
+        for _ in range(4):  # the name of the app, two places of the menu, the box
+            keys.press("Tab")
         keys.press("Enter")  # nothing typed yet, so nothing is asked
         expect(page.get_by_role("region", name="Result")).to_have_count(0)
         keys.type(CLAIM)
@@ -370,6 +386,49 @@ def test_everybody_can_use_every_state(services, width, scheme):
         for tab in ("How it was made", "Also read (7)"):
             press(page, tab)
             everybody_can_use(page)
+
+
+@pytest.mark.parametrize("width", [360, 1200])
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_how_good_it_is(services, width, scheme):
+    shown = json.loads(quality.FILE.read_text(encoding="utf-8"))
+    with browser_at("http://localhost:3000", width, scheme) as page:
+        places = page.get_by_role("navigation", name="Pages")
+        expect(places.get_by_role("link", name="Ask")).to_have_attribute("aria-current", "page")
+        places.get_by_role("link", name="Quality").click()
+        expect(page.get_by_role("heading", name="How good is it?")).to_be_visible()
+        expect(places.get_by_role("link", name="Quality")).to_have_attribute("aria-current", "page")
+        assert shown["answers"] is None
+        most = page.get_by_role("region", name="The number that counts most")
+        expect(most).to_contain_text("How often is an answer wrong?Not measured yet")
+
+        [exam] = [run for run in shown["pairs"] if run["set"] == "exam" and run["todays"]]
+        marked = f"{exam['marked']:.0%}"
+        counted = [f"{exam[kind]} of 100" for kind in ("right", "wrong_side", "says_less")]
+        requests = ["0 of 68", "7.5 s", "$0.0032", "10 of 10"]
+        expect(page.locator(".value")).to_have_text(
+            ["Not measured yet", *counted, marked, *requests]
+        )
+        low, high = exam["between"]
+        expect(page.get_by_text(f"between {low}% and {high}%, with 95% certainty")).to_be_visible()
+
+        page.get_by_text("Compared with other models").click()
+        versions = page.get_by_role("group", name="All versions").get_by_role("row")
+        expect(versions).to_have_count(1 + 5)
+        expect(versions.nth(1)).to_have_text("Claude Haiku 5.5 · today77%13%10%2.0 s")
+        expect(versions.nth(2)).to_have_text("Claude Haiku 5.5, thinking first83%9%9%2.8 s")
+
+        tried = page.locator(".tried li")
+        expect(tried).to_have_count(len(cases.all_ids()))
+        known = [one for one in shown["cases"] if one["mistake"]]
+        expect(page.get_by_text("Open mistake")).to_have_count(len(known))
+        for n, one in enumerate(known):  # what isn't right yet stands first
+            expect(tried.nth(n)).to_contain_text(one["text"])
+            expect(tried.nth(n)).to_contain_text(one["mistake"])
+        expect(page.get_by_text("Passes", exact=True)).to_have_count(
+            len(shown["cases"]) - len(known)
+        )
+        everybody_can_use(page)
 
 
 # ---------------------------------------------------------------- the lab

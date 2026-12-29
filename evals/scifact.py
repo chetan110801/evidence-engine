@@ -24,6 +24,7 @@ import tarfile
 import time
 from collections import Counter
 from collections.abc import Iterable
+from datetime import UTC, datetime
 from pathlib import Path
 from statistics import median
 from typing import Any, NamedTuple
@@ -174,6 +175,7 @@ async def main(options: argparse.Namespace) -> None:
         version = Version(LiveServices(client, settings), changes)
         rows = await read(pairs, version, step)
     numbers = {
+        "day": datetime.now(UTC).date().isoformat(),
         "set": "choosing" if options.choose else "exam",
         "model": model,
         "thinking": options.thinking,

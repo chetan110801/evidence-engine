@@ -2,7 +2,7 @@
   "id": "fast-radio-bursts",
   "text": "What causes fast radio bursts?",
   "kind": "question",
-  "why": "A question: it gets an answer with quotes and no verdict. Many papers propose a model, and a proposal isn't a finding.",
+  "why": "A question: it gets an answer with quotes and no label. Many papers propose a model, and a proposal isn't a finding.",
   "expected": {
     "kind": "question",
     "label": null,

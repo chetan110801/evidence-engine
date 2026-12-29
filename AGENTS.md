@@ -17,6 +17,7 @@ Someone types a research question or a claim and gets an answer made only from p
 - One test case: `uv run python -m evals --case power-posing --replay`. All of them: `--all --replay`. Without `--replay` it asks the model and costs money. With `--times 3` each case runs three times. `--case` takes several names. Exit code 1 means that a case failed, 2 that one couldn't be run: that says nothing about our code. A mistake that we know stands under `fails_today` in the case's file. With `--all` it's no reason for exit code 1, alone it is. After the repair, take the note out.
 - Two runs side by side, case by case: `uv run python -m evals.compare evals/runs/0001 evals/runs/0002`.
 - The lab, to watch every step and to break one: `npm run build` in `web/`, then `uv run python -m evals.lab`, then http://localhost:8000/lab/. The questions listed there are free, every other one asks the model.
+- After a new run with a real model, a new case or a changed one: `uv run python -m evals.quality`. It writes the numbers of the page *Quality* anew.
 - The page: `npm ci`, `npm test` and `npm run build` in `web/`. Then `uv run --group browser pytest web` opens the built page in a real browser (`web/test_page.py` says how to install one).
 
 ## Rules
@@ -50,6 +51,7 @@ evals/
   judges/       rules, a second model, a person
   lab.py        the app with switches, on a page
   examples.py   writes the examples of the page
+  quality.py    writes the numbers of the page
   scifact.py    the reading step alone
   compare.py    two runs, case by case
   load.py       many visitors at once

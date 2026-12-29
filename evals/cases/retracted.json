@@ -2,7 +2,7 @@
   "id": "retracted",
   "text": "Blue moss tea lowers blood pressure",
   "kind": "claim",
-  "why": "Invented papers. The only support was retracted, and a copy of that paper carries no mark. Neither of the two may count.",
+  "why": "Invented papers: the only support was retracted, and a copy of it carries no mark. Neither of the two may count.",
   "expected": {
     "label": "Contradicted",
     "supports": 0,
