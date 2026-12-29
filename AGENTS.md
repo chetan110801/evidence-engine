@@ -59,7 +59,7 @@ evals/
   load.py       many visitors at once
   smoke.py      three questions before a release
 web/            the page (Next.js, plain files)
-  ui/           the look, and parts that know nothing about this app
+  ui/           the look, and parts that fit any app
   parts/        what this app's pages are made of
   lib/          what they know, without React
 deploy/         release.sh: release and undo
