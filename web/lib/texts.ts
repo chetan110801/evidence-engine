@@ -16,12 +16,12 @@ export function headline(shown: Shown, busy: boolean, awake: boolean): string {
 }
 
 /** Read from the steps that are done. */
-function happening({ steps, papers, by }: Shown, awake: boolean): string {
+function happening({ steps, papers }: Shown, awake: boolean): string {
   const done = new Set(steps.map((step) => step.name));
   if (done.has("judge")) return "Checking every quote";
   if (papers?.papers.length) return `Reading ${count(papers.papers.length, "paper", "papers")}`;
   if (done.has("query")) return "Searching for papers";
-  return awake || by || done.has("limit") ? "Choosing the search words" : "Waking up";
+  return awake || done.has("limit") ? "Choosing the search words" : "Waking up";
 }
 
 /** The line below the squares: how to read them, or what to do now. */
@@ -43,8 +43,8 @@ export function caption(shown: Shown, busy: boolean): string {
 
 export function savedText(by: string): string {
   return by === "hand"
-    ? "A sample, played back: the papers and quotes are real, the model's part was written by a person."
-    : "A real answer that we saved, played back four times as fast.";
+    ? "A sample: the papers and quotes are real, the model's part was written by a person."
+    : "A real answer that we saved.";
 }
 
 export function problemText({ reason, until }: Problem): { head: string; more: string } {

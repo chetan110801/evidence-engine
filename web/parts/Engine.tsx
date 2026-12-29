@@ -3,16 +3,23 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { ask, type Event, type Shown, wake } from "../lib/api.ts";
-import { EXAMPLES, play } from "../lib/examples.ts";
+import { savedAt } from "../lib/examples.ts";
 import type { Case, Judged as Verdicts } from "../lib/lab.ts";
 import { AskBox } from "./AskBox.tsx";
+import { Examples } from "./Examples.tsx";
 import { Result } from "./Result.tsx";
-import { Timeline } from "./Steps.tsx";
 
-type Question = Pick<Shown, "text" | "by" | "case">;
+// The address of an answer to somebody's own question. The question never stands in it.
+const ANSWER = "#answer";
+
+type Question = Pick<Shown, "text" | "case">;
 type Props = {
-  intro?: ReactNode; // what this is, until somebody has asked something
-  // All the others are only for the lab.
+  below: ReactNode; // how it works, until somebody has asked something
+  // Only for visitors, until then:
+  intro?: ReactNode; // what this is
+  note?: string; // what a question costs them
+  beside?: ReactNode; // what an answer is made of
+  // Only for the lab:
   children?: ReactNode; // its switches
   before?: (question: Question) => Promise<unknown>; // sets them on the server, right before a question
   after?: (shown: Shown) => Promise<Verdicts | undefined>; // what the evals say
@@ -21,15 +28,17 @@ type Props = {
 };
 
 /** Ask a question, watch the steps, read the answer. The visitor's page and the lab both show it. */
-export function Engine({ intro, children, before, after, cases, hint }: Props) {
+export function Engine({ below, intro, note, beside, children, before, after, cases, hint }: Props) {
   const [text, setText] = useState("");
   const [shown, setShown] = useState<Shown>();
   const [judged, setJudged] = useState<Verdicts>();
-  const [running, setRunning] = useState<AbortController>(); // what "Stop" ends
+  const [running, setRunning] = useState(false);
   const [turn, setTurn] = useState(0); // a new question begins with nothing opened
   const [awake, setAwake] = useState(false);
   const [chosen, setChosen] = useState<string>();
   const box = useRef<HTMLFormElement>(null);
+  const work = useRef<AbortController>(undefined); // what "Stop" ends
+  const last = useRef<Shown>(undefined); // what came last, for whoever goes back and forward again
   // Two cases can ask the same question. Then the one that was chosen last counts.
   const same = cases?.filter((one) => one.text === text.trim()) ?? [];
   const saved = same.find((one) => one.id === chosen) ?? same[0];
@@ -41,14 +50,33 @@ export function Engine({ intro, children, before, after, cases, hint }: Props) {
     );
   }, []);
 
+  useEffect(() => {
+    // The address says what is shown: after Back and Forward, and with a link to a saved answer.
+    function open() {
+      work.current?.abort(); // whoever goes back doesn't wait any more
+      work.current = undefined;
+      const found = savedAt(location.hash) ?? (location.hash === ANSWER ? last.current : undefined);
+      setRunning(false);
+      setShown(found);
+      setText(found?.text ?? "");
+      setJudged(undefined);
+      setTurn((turn) => turn + 1);
+    }
+    if (location.hash) open();
+    addEventListener("hashchange", open);
+    return () => removeEventListener("hashchange", open);
+  }, []);
+
   async function follow(question: Question, events: (stop: AbortSignal) => AsyncGenerator<Event>) {
-    if (running) return;
+    if (work.current) return;
     const stop = new AbortController();
     let now: Shown = { ...question, steps: [], since: performance.now() };
+    work.current = stop;
+    if (location.hash !== ANSWER) history.pushState(null, "", ANSWER); // so that Back leads here
     setText(question.text);
     setChosen(question.case);
-    setRunning(stop);
-    setTurn(turn + 1);
+    setRunning(true);
+    setTurn((turn) => turn + 1);
     setJudged(undefined);
     setShown(now);
     box.current?.scrollIntoView({ block: "nearest" }); // whoever pressed something far below it
@@ -59,8 +87,12 @@ export function Engine({ intro, children, before, after, cases, hint }: Props) {
           : { ...now, [name]: data };
       setShown(now);
     }
-    setRunning(undefined);
-    setJudged(await after?.(now).catch(() => undefined));
+    last.current = now;
+    if (work.current !== stop) return; // the visitor has gone somewhere else
+    work.current = undefined;
+    setRunning(false);
+    const verdicts = await after?.(now).catch(() => undefined);
+    if (last.current === now && !work.current) setJudged(verdicts);
   }
 
   function live(question: Question) {
@@ -72,80 +104,60 @@ export function Engine({ intro, children, before, after, cases, hint }: Props) {
 
   return (
     <>
-      {!shown && intro}
       {children}
-      <div className="part">
-        <AskBox
-          text={text}
-          busy={!!running}
-          small={!!shown}
-          box={box}
-          onText={setText}
-          onAsk={() => live({ text, case: saved?.id })}
-          onStop={() => running?.abort()}
-        />
-        {hint && text.trim() && !running && <p className="small quiet">{hint(!!saved)}</p>}
-        {cases && (
-          <section className="part" aria-label="Examples">
-            <h2>Free questions: their answers are saved</h2>
-            <ul className="chips">
-              {cases.map((one) => (
-                <li key={one.id}>
-                  <button
-                    className="button"
-                    title={one.why}
-                    aria-pressed={one === saved}
-                    disabled={!!running}
-                    onClick={() => live({ text: one.text, case: one.id })}
-                  >
-                    {one.text}
-                    {cases.some((other) => other !== one && other.text === one.text) && ` (${one.id})`}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {saved && <p className="small quiet">{saved.why}</p>}
-          </section>
-        )}
+      <div className="opening">
+        <div className="part">
+          {!shown && intro}
+          <AskBox
+            text={text}
+            busy={running}
+            small={!!shown}
+            note={note}
+            box={box}
+            onText={setText}
+            onAsk={() => live({ text, case: saved?.id })}
+            onStop={() => work.current?.abort()}
+          />
+          {hint && text.trim() && !running && <p className="small quiet">{hint(!!saved)}</p>}
+          {cases && (
+            <section className="part" aria-label="Examples">
+              <h2>Free questions: their answers are saved</h2>
+              <ul className="chips">
+                {cases.map((one) => (
+                  <li key={one.id}>
+                    <button
+                      className="button"
+                      title={one.why}
+                      aria-pressed={one === saved}
+                      disabled={running}
+                      onClick={() => live({ text: one.text, case: one.id })}
+                    >
+                      {one.text}
+                      {cases.some((other) => other !== one && other.text === one.text) && ` (${one.id})`}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {saved && <p className="small quiet">{saved.why}</p>}
+            </section>
+          )}
+        </div>
+        {!shown && beside}
       </div>
 
       {shown && (
         <Result
           key={turn}
           shown={shown}
-          busy={!!running}
+          busy={running}
           awake={awake}
           first={cases && "steps"}
           judged={judged}
         />
       )}
 
-      {!cases && (!shown || shown.problem) && (
-        <section className="part" aria-label="Examples">
-          <h2>Already answered</h2>
-          <ul className="examples">
-            {EXAMPLES.map((one) => (
-              <li key={one.text}>
-                <button
-                  className="link"
-                  disabled={!!running}
-                  onClick={() => follow({ text: one.text, by: one.by }, (stop) => play(one, stop))}
-                >
-                  {one.text}
-                </button>
-                <span className="small quiet">{one.answer.label ?? "A question: it gets no label"}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {!shown && (
-        <section className="part">
-          <h2>What happens when you ask</h2>
-          <Timeline />
-        </section>
-      )}
+      {!cases && (!shown || shown.problem) && <Examples />}
+      {!shown && below}
     </>
   );
 }

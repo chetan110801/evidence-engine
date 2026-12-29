@@ -1,4 +1,4 @@
-"""Write the examples that the page plays: when it opens, and when today's searches are used up.
+"""Write the examples of the page: for its first visitor, and when today's searches are used up.
 
     python -m evals.examples
 

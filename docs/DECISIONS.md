@@ -324,7 +324,9 @@ Below each answer, four buttons ask "Is something wrong here?". A click writes t
 
 **As it grows:** pages are ready-made files. Vercel's free plan ends at 1,000,000 of them a month. A first visit loads up to 12 (measured), which is enough for about 2,700 visits a day. Then the same files move to a paid plan or to another host.
 
-**Built so far:** the answer, on its way and finished, and the lab (29 December). After an answer, the page is 1,727 pixels long instead of 2,380 (measured, 1,280 pixels wide).
+**Built so far (29 December):**
+- the answer, on its way and finished, and the lab. After an answer, the page is 1,749 pixels long instead of 2,380 (measured, 1,280 pixels wide)
+- the start page. Each saved answer has an address of its own, such as `/#power-posing`, so it can be passed on. *Back* leads from an answer to the start page and not out of the app. Whoever goes back while an answer is on its way also ends the work on it, as *Stop* does
 
 **What would change our mind:** we watch three visitors, and they miss the evidence. Or more than three people work on the page: then ready-made parts.
 

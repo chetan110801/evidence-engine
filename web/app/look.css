@@ -197,6 +197,32 @@ main {
   align-self: flex-start;
 }
 
+/* A title, and at the other end of its line something small */
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.1rem;
+}
+
+/* Three short texts beside each other */
+.thirds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: 1.5rem 2.5rem;
+}
+
+.thirds li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.thirds p {
+  color: var(--soft);
+}
+
 /* ---------------------------------------------------------------- 1. the top of every page */
 
 .top {
@@ -495,6 +521,17 @@ legend {
   }
 }
 
+/* In one or two words what came of something */
+.tag {
+  justify-self: start;
+  padding: 0.1rem 0.55rem;
+  border-radius: 0.35rem;
+  background: var(--track);
+  color: var(--soft);
+  font-size: var(--small);
+  font-weight: 600;
+}
+
 /* ---------------------------------------------------------------- 7. time, or a share of a limit */
 
 .bar {
@@ -589,5 +626,6 @@ thead th {
 }
 
 .bottom p {
+  flex: 1 1 20rem;
   max-width: 72ch;
 }

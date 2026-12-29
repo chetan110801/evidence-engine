@@ -4,6 +4,7 @@ type Props = {
   text: string;
   busy: boolean;
   small?: boolean; // something has been asked, so everybody knows what the box is for
+  note?: string; // what a visitor wants to know before the first question
   box: Ref<HTMLFormElement>;
   onText: (text: string) => void;
   onAsk: () => void;
@@ -11,7 +12,7 @@ type Props = {
 };
 
 /** One line that grows with its text. Enter asks, Shift and Enter begin a new line. */
-export function AskBox({ text, busy, small, box, onText, onAsk, onStop }: Props) {
+export function AskBox({ text, busy, small, note, box, onText, onAsk, onStop }: Props) {
   function key(event: KeyboardEvent<HTMLTextAreaElement>) {
     // While a Japanese or Chinese word is being put together, Enter only finishes the word.
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
@@ -29,7 +30,7 @@ export function AskBox({ text, busy, small, box, onText, onAsk, onStop }: Props)
   return (
     <form
       ref={box}
-      className="ask"
+      className={note && !small ? "ask large" : "ask"}
       onSubmit={(event) => {
         event.preventDefault();
         onAsk();
@@ -50,6 +51,7 @@ export function AskBox({ text, busy, small, box, onText, onAsk, onStop }: Props)
           onChange={(event) => onText(event.target.value)}
           onKeyDown={key}
         />
+        {note && !small && <span className="small quiet">{note}</span>}
         <button type="button" className={busy ? "button" : "button first"} onClick={press}>
           {busy ? "Stop" : "Ask"}
         </button>

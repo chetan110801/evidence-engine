@@ -35,6 +35,24 @@ export function groups(shown: Shown, busy: boolean): Group[] {
   return [...found, { side: "rest" as const, title, papers: rest }].filter((group) => group.papers.length);
 }
 
+type Read = Pick<Shown, "text" | "steps" | "papers" | "answer">;
+
+/** The papers of an answer that count. If none does: all that were read. */
+export function sides(read: Read): Group[] {
+  const all = groups({ ...read, since: 0 }, false);
+  const counting = all.filter(({ side }) => side !== "rest");
+  return counting.length ? counting : all;
+}
+
+/** The same in a few words. */
+export function sidesText(read: Read): string {
+  const found = sides(read);
+  const papers = found.flatMap((group) => group.papers).length;
+  if (found.some(({ side }) => side === "answers")) return count(papers, "paper answers it", "papers answer it");
+  if (found.some(({ side }) => side === "rest")) return `${count(papers, "paper", "papers")} read, none says it`;
+  return found.length ? found.map(({ title }) => title).join(", ") : "No paper found";
+}
+
 // "(papers 4, 5 and 9)", "(4)", "Paper 4 found". Never a part of a longer list.
 const LIST = String.raw`\d+(?:(?:\s*,\s*|\s+)(?:(?:and|&)\s+)?\d+)*`;
 const NAMED = new RegExp(

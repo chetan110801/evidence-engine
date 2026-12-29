@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { Answer, Shown } from "../lib/api.ts";
 import type { Judged as Verdicts } from "../lib/lab.ts";
@@ -26,6 +26,15 @@ export function Result({ shown, busy, awake, first, judged }: Props) {
   const [tab, setTab] = useState<Tab | undefined>(first);
   const [all, setAll] = useState(false); // also the papers that are folded away at first
   const [place, setPlace] = useState<{ id: string; scroll: boolean }>();
+  const title = useRef<HTMLHeadingElement>(null);
+  const saved = !!shown.by;
+
+  useEffect(() => {
+    // The link to a saved answer may stand far below. The answer begins at the top.
+    if (!saved) return;
+    window.scrollTo(0, 0);
+    title.current?.focus({ preventScroll: true });
+  }, [saved]);
 
   useEffect(() => {
     // Only now is it drawn. Before the press, it may have been folded away.
@@ -50,7 +59,9 @@ export function Result({ shown, busy, awake, first, judged }: Props) {
       <section className="result" aria-label="Result">
         <div className="said">
           <div>
-            <h1 className="asked">{shown.text}</h1>
+            <h1 className="asked" ref={title} tabIndex={-1}>
+              {shown.text}
+            </h1>
             <p role="status" className="big">
               {headline(shown, busy, awake)}
             </p>

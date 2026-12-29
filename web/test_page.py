@@ -7,6 +7,7 @@ Not part of a plain `pytest`, because it needs the built page (web/out) and a br
 """
 
 import asyncio
+import json
 import logging
 import re
 import threading
@@ -28,7 +29,9 @@ from evidence_engine.services.interface import Json
 from evidence_engine.services.saved import SavedServices
 
 BUILT = Path(__file__).parent / "out"
+SAVED = Path(__file__).parent / "lib" / "examples"
 CLAIM = "Power posing increases testosterone"
+LANGUAGES = "Speaking two languages delays dementia"
 STEPS = ["Limit", "Query", "Search", "Prepare", "Judge", "Check", "Record"]
 
 
@@ -81,6 +84,25 @@ def services(tmp_path, monkeypatch):
     page.server_close()
 
 
+@pytest.fixture
+def records():
+    """What the app writes down about each question."""
+    records = Records()
+    log = logging.getLogger("evidence_engine.request")
+    log.addHandler(records)
+    yield records
+    log.removeHandler(records)
+
+
+def the_only(records):
+    """The app notices a moment later that a visitor has gone."""
+    for _ in range(100):
+        if not records.runs:
+            time.sleep(0.05)
+    [run] = records.runs.values()
+    return run
+
+
 @contextmanager
 def browser_at(address, width, scheme="light"):
     """A page in a browser. Afterwards: no error, and nothing wider than the screen."""
@@ -125,6 +147,16 @@ def ask(page, text):
     press(page, "Ask")
 
 
+def saved(page, text):
+    """The card of a saved answer."""
+    return page.get_by_role("region", name="Already answered").get_by_role("link", name=text)
+
+
+def start(page):
+    """The title of the start page. It goes away with the first question."""
+    return page.get_by_role("heading", name="What do research papers say about it?")
+
+
 def step(page, name):
     """A step in the list beside the papers, with its state in the class."""
     steps = page.get_by_role("complementary", name="Steps").get_by_role("listitem")
@@ -134,6 +166,72 @@ def step(page, name):
 def in_full(page, name):
     """The same step with everything about it."""
     return page.locator("#every-step > li").nth(STEPS.index(name))
+
+
+def test_the_first_look_shows_what_an_answer_is_made_of(phone):
+    expect(phone.get_by_text("Free, no sign-up. About 8 seconds.")).to_be_visible()
+    sample, answer = phone.get_by_role("figure"), read_saved("power-posing")["answer"]
+    expect(sample).to_contain_text(f"One paper about the claim {CLAIM}")
+    quotes = [row["quote"] for row in answer["judgements"] if row["stance"] == "contradicts"]
+    assert sample.locator("mark").inner_text() in quotes  # word for word, on the first page too
+
+    for file in SAVED.glob("*.json"):
+        one = read_saved(file.stem)
+        card = saved(phone, one["text"])
+        expect(card).to_contain_text(one["answer"]["label"] or "A question: no label")
+        sides = [row["stance"] for row in one["answer"]["judgements"]]
+        for side in ("supports", "contradicts", "answers"):
+            expect(card.locator(f".patch.{side}")).to_have_count(sides.count(side))
+    expect(saved(phone, "Ganymede")).to_contain_text("2 papers read, none says it")
+    expect(phone.get_by_text("Free, no sign-up")).to_have_count(1)
+
+
+def read_saved(name):
+    return json.loads((SAVED / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def test_a_saved_answer_has_an_address_and_opens_at_once(phone):
+    result = phone.get_by_role("status")
+    saved(phone, LANGUAGES).click()
+    expect(result).to_have_text("Papers disagree")
+    expect(phone.get_by_role("heading", name=LANGUAGES)).to_be_focused()
+    assert phone.evaluate("scrollY") == 0  # its card stood far below
+    assert phone.url.endswith("/#two-languages")
+
+    phone.go_back()
+    expect(start(phone)).to_be_visible()
+    expect(result).to_have_count(0)
+    expect(phone.get_by_label("A question or a claim")).to_have_value("")
+    phone.go_forward()
+    expect(result).to_have_text("Papers disagree")
+
+    # Somebody got the address from a friend.
+    phone.goto("about:blank")
+    phone.goto("http://localhost:3000/#fast-radio-bursts")
+    expect(result).to_have_text("7 papers answer it")
+    expect(phone.get_by_label("A question or a claim")).to_have_value(
+        "What causes fast radio bursts?"
+    )
+
+
+def test_back_leads_to_the_start_and_not_out_of_the_app(phone, services, records):
+    ask(phone, CLAIM)
+    expect(phone.get_by_role("status")).to_have_text("Reading 12 papers")
+    assert phone.url.endswith("/#answer")  # nobody finds the question in the address
+    phone.go_back()
+    expect(start(phone)).to_be_visible()
+    assert the_only(records)["left"]  # nobody waits any more, so the work has stopped, too
+    services.go.set()
+    phone.go_forward()
+    expect(phone.get_by_role("status")).to_have_text("Stopped")
+
+    press(phone, "Ask")  # the question still stands in the box
+    expect(phone.get_by_role("status")).to_have_text("Papers disagree")
+    phone.go_back()
+    expect(start(phone)).to_be_visible()
+    phone.go_forward()  # an answer is kept as long as the page is open
+    expect(phone.get_by_role("status")).to_have_text("Papers disagree")
+    expect(phone.get_by_label("A question or a claim")).to_have_value(CLAIM)
 
 
 def test_a_visitor_types_a_claim_and_watches_the_steps(phone, services):
@@ -168,7 +266,7 @@ def test_a_visitor_types_a_claim_and_watches_the_steps(phone, services):
     expect(phone.get_by_role("contentinfo")).to_contain_text(
         "We keep it and the answer for 30 days"
     )
-    expect(phone.get_by_role("contentinfo")).to_contain_text("This is not medical advice")
+    expect(phone.get_by_role("contentinfo")).to_contain_text("it isn't medical advice")
 
     # What stands behind it: one press away each.
     expect(phone.get_by_role("button", name="Evidence", pressed=True)).to_be_visible()
@@ -184,7 +282,7 @@ def test_a_visitor_types_a_claim_and_watches_the_steps(phone, services):
 
 def test_every_number_leads_to_its_paper(phone, services):
     services.go.set()
-    ask(phone, "Speaking two languages delays dementia")
+    ask(phone, LANGUAGES)
     expect(phone.get_by_role("status")).to_have_text("Papers disagree")
     expect(phone.locator("blockquote")).to_have_count(6)  # three on each side at first
     numbers = phone.locator(".sentences").get_by_role("link")
@@ -202,31 +300,22 @@ def test_every_number_leads_to_its_paper(phone, services):
     expect(phone.locator("#paper-6 blockquote")).to_have_count(0)
 
 
-def test_stop_ends_the_work_and_not_only_the_waiting(phone, services):
-    records = Records()
-    log = logging.getLogger("evidence_engine.request")
-    log.addHandler(records)
-    try:
-        ask(phone, CLAIM)
-        expect(phone.get_by_role("status")).to_have_text("Reading 12 papers")
-        press(phone, "Stop")
-        expect(phone.get_by_role("status")).to_have_text("Stopped")
-        expect(step(phone, "Judge")).to_have_class("skipped")
-        for _ in range(100):
-            if not records.runs:
-                time.sleep(0.05)
-        [run] = records.runs.values()
-        assert run["left"]
-        assert run["judgements"] == []
-        phone.wait_for_timeout(300)
-        expect(phone.get_by_role("status")).to_have_text("Stopped")  # and it stays like that
+def test_stop_ends_the_work_and_not_only_the_waiting(phone, services, records):
+    ask(phone, CLAIM)
+    expect(phone.get_by_role("status")).to_have_text("Reading 12 papers")
+    press(phone, "Stop")
+    expect(phone.get_by_role("status")).to_have_text("Stopped")
+    expect(step(phone, "Judge")).to_have_class("skipped")
+    run = the_only(records)
+    assert run["left"]
+    assert run["judgements"] == []
+    phone.wait_for_timeout(300)
+    expect(phone.get_by_role("status")).to_have_text("Stopped")  # and it stays like that
 
-        # Some people always press twice. By then the button says "Stop".
-        services.go.set()
-        phone.get_by_role("button", name="Ask", exact=True).dblclick()
-        expect(phone.get_by_role("status")).to_have_text("Papers disagree")
-    finally:
-        log.removeHandler(records)
+    # Some people always press twice. By then the button says "Stop".
+    services.go.set()
+    phone.get_by_role("button", name="Ask", exact=True).dblclick()
+    expect(phone.get_by_role("status")).to_have_text("Papers disagree")
 
 
 def test_when_something_fails_the_visitor_reads_a_sentence(phone):
@@ -240,8 +329,8 @@ def test_when_something_fails_the_visitor_reads_a_sentence(phone):
     ask(phone, CLAIM)
     expect(phone.get_by_role("status")).to_have_text("The app can't be reached")
 
-    # The examples are part of the page: they play without the API.
-    press(phone, CLAIM)
+    # The saved answers are part of the page: they open without the API.
+    saved(phone, CLAIM).click()
     expect(phone.locator("blockquote")).to_have_count(5)
     expect(phone.get_by_role("region", name="Result")).to_contain_text(
         "A real answer that we saved"
@@ -267,7 +356,8 @@ def test_a_keyboard_is_enough(services):
         expect(page.locator("#paper-1")).to_be_focused()
 
 
-@pytest.mark.parametrize(("width", "scheme"), [(360, "dark"), (1200, "light")])
+@pytest.mark.parametrize("width", [360, 1200])
+@pytest.mark.parametrize("scheme", ["light", "dark"])
 def test_everybody_can_use_every_state(services, width, scheme):
     with browser_at("http://localhost:3000", width, scheme) as page:
         everybody_can_use(page)

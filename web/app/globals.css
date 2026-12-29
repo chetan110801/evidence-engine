@@ -29,6 +29,80 @@
   line-height: 1.5;
 }
 
+/* ---------------------------------------------------------------- the first look: what is this? */
+
+.opening {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 2.5rem 4rem;
+}
+
+.opening > .part {
+  flex: 999 1 33rem;
+  gap: clamp(1.1rem, 3vw, 2rem);
+}
+
+.opening h1 {
+  max-width: 15ch;
+  font-size: clamp(1.9rem, 4.6vw, 3.25rem);
+  line-height: 1.08;
+}
+
+.sample {
+  display: flex;
+  flex: 1 1 20.5rem;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 1.35rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+.sample strong {
+  color: var(--text);
+}
+
+.sample .tag {
+  background: var(--contradicts-soft);
+  color: var(--contradicts-text);
+}
+
+.sample figcaption {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+/* Saved answers, each one a card that can be pressed as a whole */
+.saved {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14.5rem, 100%), 1fr));
+  gap: 1rem;
+}
+
+.saved a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  height: 100%;
+  padding: 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.saved a:hover {
+  border-color: var(--accent);
+}
+
+.saved strong {
+  margin-bottom: auto; /* what follows stands at the same height in every card */
+  padding-bottom: 0.3rem;
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+
 /* ---------------------------------------------------------------- the question */
 
 .ask {
@@ -72,11 +146,21 @@
   min-width: 4.75rem; /* "Ask" and "Stop" are equally wide, so nothing moves */
 }
 
-.examples li {
-  display: flex;
+/* Before the first question, the box is the largest thing to press */
+.large > div {
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 0.75rem;
+  padding: 0.6rem 0.6rem 0.6rem 1.1rem;
+}
+
+.large textarea {
+  flex: 1 0 100%;
+  min-height: 4.4rem;
+  font-size: 1.2rem;
+}
+
+.large .small {
+  flex: 1;
 }
 
 /* ---------------------------------------------------------------- what happens, and the conclusion */
@@ -100,6 +184,7 @@
 }
 
 .asked {
+  outline: none; /* it only tells the keyboard where the answer begins */
   color: var(--soft);
   font-size: 1.2rem;
   font-weight: 500;
@@ -191,6 +276,22 @@ a.square:hover {
   height: 0.875rem;
   margin-right: 0.6rem;
   border-radius: 0.2rem;
+}
+
+.patch.rest {
+  border: 1.5px solid var(--edge);
+}
+
+.patches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.patches .patch {
+  width: 0.7rem;
+  height: 0.7rem;
+  margin: 0;
 }
 
 .sentences {

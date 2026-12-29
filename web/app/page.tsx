@@ -1,4 +1,6 @@
 import { Engine } from "../parts/Engine.tsx";
+import { How } from "../parts/How.tsx";
+import { Sample } from "../parts/Sample.tsx";
 import { Top } from "../parts/Top.tsx";
 
 export default function Page() {
@@ -13,6 +15,9 @@ export default function Page() {
               <p className="lead">You get a short answer, and the exact sentence from every paper behind it.</p>
             </div>
           }
+          note="Free, no sign-up. About 8 seconds."
+          beside={<Sample />}
+          below={<How />}
         />
       </main>
       <footer className="bottom">
@@ -23,7 +28,8 @@ export default function Page() {
             it. Please don&apos;t type anything personal.
           </p>
           <p>
-            Papers: <a href="https://openalex.org">OpenAlex</a>. This is not medical advice.
+            Made from abstracts. It can be wrong, and it isn&apos;t medical advice.{" "}
+            <a href="https://github.com/chetan110801/evidence-engine">Source code</a>
           </p>
         </div>
       </footer>
