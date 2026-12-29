@@ -1,6 +1,6 @@
 # Evidence Engine: design
 
-**Status:** approved by the owner on 26 December 2026, after a second review. The code was reviewed against it on 27 December (both reviews: section 13). The base code exists: every part has its file and its tests. A language model answered ten real questions on 27 December, so time and cost are measured. Its quality isn't. Section 14 says what is done.
+**Status:** approved by the owner on 26 December 2026, after a second review. The code was reviewed against it on 27 December (both reviews: section 13). The base code exists: every part has its file and its tests. A language model answered ten real questions on 27 December, so time and cost are measured. How well it reads a single paper is measured since 29 December (section 10). Whether whole answers are right isn't yet. Section 14 says what is done.
 
 Three kinds of numbers appear here, and each one says which it is:
 - **measured:** we ran it. The appendix says how.
@@ -73,7 +73,7 @@ Someone types a research question ("What causes fast radio bursts?") or a claim 
 | R10 | It keeps little | no account, no name, no IP address; questions are deleted after 30 days | log settings, checked once by hand |
 | R11 | A bad release can be undone | in 5 minutes (target) | practised once before launch |
 
-R2, R3, R4 and R6 were set without any measurement. After the first test run we replace them with what we learned, and we keep the first score.
+R2, R3, R4 and R6 were set without any measurement. After the first test run we replace them with what we learned, and we keep the first score. For R4 it is 76 of 100 (section 10).
 
 ## 3. What a wrong answer costs
 - **A false label or sentence:** the visitor believes something wrong. With a health question that can hurt someone.
@@ -284,7 +284,7 @@ GitHub runs the tests on every pull request. A release is then one command on th
 
 *What we had estimated:* 5,000 read and 1,100 written, so $0.0032 as well. Both amounts were wrong, and the two mistakes cancelled each other out.
 
-*What could change it:* Haiku 5.5 thinks before it answers unless we tell it not to, and thinking is billed like written text. We start without it, then test whether it reads papers better with it.
+*What could change it:* Haiku 5.5 thinks before it answers unless we tell it not to, and thinking is billed like written text. With it, the model reads a little better (section 10). But a request would cost $0.0041, and the answer would take about 14 s instead of 7.5 s (measured on 29 December, appendix). That breaks R6, so it stays off.
 
 **One month:** 30 requests a day are 900 a month. The searches cost $0.06 a day and stay inside OpenAlex's free $1. The model costs 900 × $0.0012 = **about $1 a month**.
 
@@ -303,8 +303,9 @@ Every setting below makes something better and something else worse. The last co
 |---|---|---|---|---|
 | Papers read | 12 | evidence against a claim, which is seldom among the first five | under $0.0001 and part of a second for each paper | R3 and R2 with 8, 12, 20 |
 | Size of the model | the smallest | fewer misread papers | a middle model costs 20 times as much per token | R4 |
-| Thinking before it writes | off | fewer misread papers | seconds, and tokens billed like text | R4 and R6 |
-| Calls for the judge | one for all 12 papers | with one call for each paper: simpler work, side by side | 13 calls, the instructions paid 12 times, one more step to join them | R4, if one call mixes papers up |
+| Which small model judges | Claude Haiku 5.5 | with GPT-6 Luna: half as many papers on a wrong side, less time, less money | it says "doesn't say" more often | measured. Decision D18 proposes the change |
+| Thinking before it writes | off | fewer misread papers: 126 of 150 pairs right, not 119 | 6 s more with 12 papers, and $0.0009 | measured. R6 says no |
+| Calls for the judge | one for all 12 papers | with several side by side: simpler work for each | the slowest one decides, and the sentences need one more call. Three calls took 5.4 s, one takes 4.6 s | measured. Again if one call mixes papers up |
 | Query by a model | yes | papers that use other words than the visitor | about a second, $0.0001 | R3 against the query by code |
 | Reranker | on | a better order | $0.001, a few tenths of a second | R3 with it off |
 | Repeats | one | fewer failed answers | a longer wait in the worst case | the share of problems in the records |
@@ -345,6 +346,22 @@ The second model comes from another maker than the first one, because models ten
 **Not every wrong label is equally bad** (section 3). So two kinds are counted apart: a *false label* says something that the papers don't say, and *said less* means "Not enough evidence" although they do say something. Of two versions, the one with fewer false labels is the better one, even if it says less more often.
 
 **The same for SciFact:** for every pair we keep the right answer, the model's answer, and what is left of it after our check. So we see which mistakes the check stops and which would reach the visitor. The experts also marked the sentences that decide each pair. That shows whether the model quotes the right one, not only whether its answer is right.
+
+**The first score,** on 29 December with Claude Haiku 5.5: it read 76 of 100 pairs correctly. That misses R4 by less than the ±10 points, so it neither proves nor breaks it. Another number matters more: **for 15 of 100 pairs, a visitor would have seen the paper on a wrong side.** We read all 24 mistakes. In at least five the quote is right and only the side is wrong. In about five, the label of the experts can be doubted.
+
+**Two sets, so that we don't fool ourselves.** Whoever tries seven versions and takes the best one has also taken the luckiest one. So versions are compared on 150 other pairs (`python -m evals.scifact --choose`), and only the winner sees the 100 pairs:
+
+| Version, on the 150 pairs | Read right | False side | Says less |
+|---|---|---|---|
+| Claude Haiku 5.5, as today | 119 | 20 | 15 |
+| the same, thinking first | 126 | 13 | 13 |
+| GPT-6 Luna | 118 | **10** | 21 |
+| the same, thinking first | 117 | 14 | 20 |
+| DeepSeek V4.1 Flash | 124 | 13 | 15 |
+
+*False side: after our check, the visitor would see the paper on a side on which the experts don't see it. Says less: the paper says something, and the visitor would read that it doesn't.*
+
+By our rule GPT-6 Luna wins. On the 100 pairs it gave a false side 7 times, not 15 times: eight were gone and no new one came. Luck alone would do that in 1 of 128 cases. It read 77 right. Decision D18 proposes to change to it.
 
 **By hand:** before each release someone reads 20 answers and marks for every sentence whether it follows from its quote.
 
@@ -409,7 +426,8 @@ We reviewed this design against its own promises. What we found, worst first:
 
 | Weak point | What we do about it |
 |---|---|
-| **No model has been measured yet.** Ten real questions gave times, costs and one mistake of ours (step 2), but no score. Of the seven cases, three have a real reply of the model. The other four replies are written by hand: they test our code, not the model | **blocks the rest:** the first live run of the cases |
+| **Whole answers haven't been measured yet.** We know how the model reads one paper (section 10), not how often the label of an answer is right. Of the seven cases, three have a real reply of the model. The other four replies are written by hand: they test our code, not the model | **blocks the rest:** the first live run of the cases |
+| **A paper can stand on a wrong side:** 15 of 100 pairs (measured). An answer counts up to twelve papers, so many answers will hold such a mistake (estimate) | decision D18 proposes a model that does it half as often. The page shows the sentence itself, so a visitor can judge |
 | **We can't see every paper.** Only 156 of 302 million works have an abstract. For Elsevier's articles from 2022-2025 it's 32% (measured). Of 72 well-known papers that we looked up for our cases, 14 have none. "Not enough evidence" can mean "we can't read it" | before real users: the page says so next to that label |
 | **An entry at OpenAlex can be wrong.** Later versions of a review are joined into one entry with an old year: a text from 2023 says 2012. For one study, the introduction stands where the abstract should be | accepted for now: every paper has its link, so a visitor can compare |
 | **A real quote can mislead** (section 5) | code refuses a quote whose denial was left out in front, and the page shows the whole sentence. The rest, before real users: test cases, and the hand check |
@@ -452,7 +470,7 @@ All six are corrected. Now a test fails for each of 59 safeguards that we remove
 | **3 Online** | someone else uses it on their phone; limits, records and undoing a release work |
 | **4 Real users** | three people have used it, their failures are new cases, and the README lists only what exists |
 
-**On 27 December 2026** the base code of all four steps stands: the whole path with its tests, the command in the terminal, the API and its container, the page with its live steps, the lab, the three judges, the load test and the release script. Of the 40 cases, seven are written, three of them with real replies. One of these three fails because of a mistake that we know (section 13). The 100 SciFact pairs are chosen and load (34 support, 33 contradict, 33 don't say). Still missing, because they need money, a cloud account or people: every number for quality (R2, R3, R4), the other 33 cases, and the first release.
+**On 27 December 2026** the base code of all four steps stands: the whole path with its tests, the command in the terminal, the API and its container, the page with its live steps, the lab, the three judges, the load test and the release script. Of the 40 cases, seven are written, three of them with real replies. One of these three fails because of a mistake that we know (section 13). The 100 SciFact pairs (34 support, 33 contradict, 33 don't say) are measured since 29 December. Still missing, because they need money, a cloud account or people: the numbers for whole answers (R2, R3), the other 33 cases, and the first release.
 
 If time runs short, these go first, in this order: the weekly live run, 50 of the 100 SciFact pairs. The quote check, the "never" list and the spending limits stay.
 
@@ -511,5 +529,28 @@ On 29 December 2026, while we looked up papers for the test cases. No key, and n
 | Searches without a key | most were refused for at least a quarter of an hour, 24 of 28 in the last five minutes that we looked: "paused while the search cluster recovers from heavy load". Papers asked for by their DOI still came |
 | What our app did meanwhile: three tries, with the real search and a stand-in for the model | twice the visitor would have read "The paper search isn't answering" after 1 s. Once the repeat got through, and the papers were there after 5.5 s |
 | 72 papers looked up by DOI, well-known ones on the topics of our cases | 14 have no abstract: 8 from Nature journals, 6 from Elsevier |
+
+On 29 December 2026, the first measurement of quality. SciFact's claims, each with one abstract, ten requests at a time. The runs are in `evals/runs/0001` to `0007`.
+
+| What | Result |
+|---|---|
+| The 100 pairs, Claude Haiku 5.5 | 76 read right, 15 on a false side after our check, 10 of them turned around. 77% of the right quotes are sentences that the experts marked. $0.024 |
+| The same, GPT-6 Luna | 77 read right, 7 on a false side, 3 of them turned around. 85% of the quotes. $0.013 |
+| The 150 other pairs, five versions | the table in section 10 |
+| Two other forms on these 150 pairs: first the quote, then the side | 17 on a false side. With the order to compare both word for word it was 13, but only 114 were read right. Luck alone would explain both, so neither stays |
+| Time for one pair (median) | Haiku 2.0 s, thinking 2.8 s. Luna 1.3 s, DeepSeek 1.2 s |
+
+Then what a version costs in a real request, with the query and the 12 papers saved from eight of the first ten questions. Only the judge was asked:
+
+| The judge, for 12 papers | Median | Slowest | Cost |
+|---|---|---|---|
+| Claude Haiku 5.5, as today | 4.6 s | 6.0 s | $0.0012 |
+| the same, thinking first | 10.6 s | 14.0 s | $0.0020 |
+| in three calls side by side, then one for the sentences | 5.4 s | 7.7 s | $0.0015 |
+| the same, thinking first | 9.7 s | 14.1 s | $0.0024 |
+| GPT-6 Luna | 3.6 s | 4.3 s | $0.0008 |
+| DeepSeek V4.1 Flash | 2.9 s | 6.3 s | $0.0005 |
+
+*Every quote of Haiku and Luna in these requests stands in its abstract. In one of DeepSeek's eight answers, four don't. Everything together cost $0.33.*
 
 **Official facts used:** [OpenAlex search](https://help.openalex.org/api/searching/) and [prices](https://help.openalex.org/access/pricing/), [OpenRouter limits](https://openrouter.ai/docs/api-reference/limits), [Cloud Run](https://cloud.google.com/run/pricing) and [Cloud Logging](https://cloud.google.com/stackdriver/pricing) prices, [SciFact](https://github.com/allenai/scifact). All read on 25 December 2026. On 26 December: OpenAlex on [keys and budgets](https://help.openalex.org/api/authentication/) and on [abstracts](https://help.openalex.org/api-entities/works/work-object), and [Cloud Run's known issues](https://docs.cloud.google.com/run/docs/known-issues).

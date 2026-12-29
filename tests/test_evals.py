@@ -529,6 +529,23 @@ def test_scifact_pairs_have_a_third_of_each_kind_and_are_always_the_same():
     assert pairs == scifact.choose(claims, corpus, 30)
 
 
+def test_another_version_is_the_same_request_with_another_model():
+    """Two versions may differ in what we name, and in nothing else. Otherwise we'd compare two
+    things at once."""
+    paper = good_run()[0].given[0].model_dump() | {"abstract": "We saw no sign that tea helps us."}
+    pairs = [scifact.Pair("Tea helps", scifact.ReadPaper(**paper), "contradicts", ())]
+    form = {"papers": [{"n": 1, "stance": "doesnt_say", "quote": ""}], "answer": []}
+    app, other = FakeServices(judge=[reply(form)]), FakeServices(judge=[reply(form)])
+    asyncio.run(scifact.read(pairs, app, Step(name="judge")))
+    version = scifact.Version(other, {"model": "another", "reasoning": {"effort": "low"}})
+    asyncio.run(scifact.read(pairs, version, Step(name="judge")))
+    (_, ours), (_, theirs) = app.asked[0], other.asked[0]
+    changed = {name for name in ours if ours[name] != theirs[name]}
+    assert changed == {"model", "reasoning"}
+    assert ours.keys() == theirs.keys()
+    assert len(version.seconds) == 1
+
+
 def test_scifact_counts_what_the_model_says_and_what_a_visitor_sees():
     paper = good_run()[0].given[0].model_dump() | {"abstract": "We saw no sign that tea helps us."}
     pairs = [

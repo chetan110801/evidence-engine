@@ -1,0 +1,902 @@
+[
+  {
+    "case": "Chenodeosycholic acid treatment increases whole-body energy expenditure. | 1568684",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "Whole-body energy expenditure was also increased upon CDCA treatment.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Blocking the interaction between TDP-43 and respiratory complex I proteins ND3 and ND6 leads to increased TDP-43-induced neuronal loss. | 16966326",
+    "right": "contradicts",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": false
+  },
+  {
+    "case": "In domesticated populations of Saccharomyces cerevisiae, whole chromosome aneuploidy is very uncommon. | 10300888",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "NR5A2 is important in development of endometrial tissues. | 15928989",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "Lrh-1 is also expressed in the mouse and human endometrium, and in a primary culture of human endometrial stromal cells, reduction of NR5A2 transcript abundance by RNA interference abrogated decidualization.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Obesity is determined solely by environmental factors. | 3315558",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "Our conclusions are that genetic factors are certainly present.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Epidemiological disease burden from noncommunicable diseases is more prevalent in low economic settings. | 13770184",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "UCB T cells maintain high TCR diversity after transplantation. | 27910499",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "After 6 months, cord blood-graft recipients approximated the TCR diversity of healthy individuals, whereas recipients of T cell-depleted peripheral-blood stem cell grafts had 28-fold and 14-fold lower CD4(+) and CD8(+) T cell diversities, respectively.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Breast cancer development is determined exclusively by genetic factors. | 18340282",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "METHODS We tested gene-environment interactions in 7610 women who developed breast cancer and 10 196 controls without the disease, studying the effects of 12 polymorphisms (FGFR2-rs2981582, TNRC9-rs3803662, 2q35-rs13387042, MAP3K1-rs889312, 8q24-rs13281615, 2p-rs4666451, 5p12-rs981782, CASP8-rs1045485, LSP1-rs3817198, 5q-rs30099, TGFB1-rs1982073, and ATM-rs1800054) in relation to prospectively collected information about ten established environmental risk factors (age at menarche, parity, age at first birth, breastfeeding, menopausal status, age at menopause, use of hormone replacement therapy, body-mass index, height, and alcohol consumption).",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Assembly of invadopodia is triggered by focal generation of phosphatidylinositol-3,4-biphosphate and the activation of the nonreceptor tyrosine kinase Src. | 6969753",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Vitamin D deficiency effects the term of delivery. | 2425364",
+    "right": "supports",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": false
+  },
+  {
+    "case": "Non-invasive ventilation use should be decreased if there is inadequate response to conventional treatment. | 13843341",
+    "right": "contradicts",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": false
+  },
+  {
+    "case": "DMRT1 is a sex-determining gene that is epigenetically regulated by the MHM region. | 4388470",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "CX3CR1 on the Th2 cells promotes airway inflammation. | 21366394",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "We found that CX3CR1 signaling promoted T(H)2 survival in the inflamed lungs, and injection of B cell leukemia/lymphoma-2 protein (BCl-2)-transduced CX3CR1-deficient T(H)2 cells into CX3CR1-deficient mice restored asthma.",
+    "marked by the experts": false,
+    "passed": true
+  },
+  {
+    "case": "New drugs for tuberculosis often do not penetrate the necrotic portion of a tuberculosis lesion in high concentrations. | 16787954",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "Rifampicin even accumulates in necrotic caseum, a critical lesion site where persisting tubercle bacilli reside. In contrast, moxifloxacin, which is active in vitro against a subpopulation of Mycobacterium tuberculosis that persists in specific niches under drug pressure and has achieved treatment shortening in mice, does not diffuse well in caseum, concordant with its failure to shorten therapy in recent clinical trials.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "PGE 2 promotes intestinal tumor growth by altering the expression of tumor suppressing and DNA repair genes. | 6923961",
+    "right": "doesnt_say",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "Here we show that prostaglandin E(2) (PGE(2)) silences certain tumor-suppressor and DNA-repair genes through DNA methylation to promote tumor growth.",
+    "marked by the experts": false,
+    "passed": false
+  },
+  {
+    "case": "Hypothalamic glutamate neurotransmission is crucial to energy balance. | 11886686",
+    "right": "supports",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": false
+  },
+  {
+    "case": "TNFAIP3 is a tumor suppressor in glioblastoma. | 33370",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "Although inactivating mutations in A20 in lymphoma suggest A20 can act as a tumor suppressor, similar point mutations have not been identified through glioma genomic sequencing: in fact, our data suggest A20 may function as a tumor enhancer in glioma through promotion of GSC survival.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Mice defective for deoxyribonucleic acid (DNA) polymerase I (polI) reveal increased sensitivity to ionizing radiation (IR). | 32275758",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Synaptic activity enhances local release of brain derived neurotrophic factor from postsynaptic dendrites. | 4456756",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "Consistent with these findings, we also show rapid, glutamate-uncaging-evoked, time-locked BDNF release from single dendritic spines using BDNF fused to superecliptic pHluorin.",
+    "marked by the experts": false,
+    "passed": true
+  },
+  {
+    "case": "Dexamethasone decreases risk of postoperative bleeding. | 23349986",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "CONCLUSION In this study of children undergoing tonsillectomy, dexamethasone decreased the risk of PONV dose dependently but was associated with an increased risk of postoperative bleeding.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "IgA plasma cells that are specific for transglutaminase 2 accumulate in the duodenal mucosa on commencement of a gluten-free diet. | 1471041",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "There is an inverse relationship between hip fractures and statin use. | 4687948",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "RESULTS Use of statins in either the prior 180 days (adjusted OR, 0.50; 95% confidence interval [CI], 0.33-0.76) or prior 3 years (adjusted OR, 0.57; 95% CI, 0.40-0.82) was associated with a significant reduction in the risk of hip fracture, even after controlling for variables such as race, insurance status, psychoactive medications, estrogen and thiazide use, ischemic heart disease, cancer, and diabetes mellitus.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Obesity is determined solely by environmental factors. | 1180972",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "The degree of fatness in adults living in the same environment appears to be influenced by genetic factors independent of sex, which may include polygenic as well as major gene effects on obesity.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Increased vessel density along with a reduction in fibrosis decreases the efficacy of chemotherapy treatments. | 2565138",
+    "right": "doesnt_say",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "Finally, combination therapy with PEGPH20 and gemcitabine led to inhibition of PDA tumour growth and prolonged survival over gemcitabine monotherapy, suggesting immediate clinical utility.",
+    "marked by the experts": false,
+    "passed": false
+  },
+  {
+    "case": "The PRR MDA5 is a sensor of RNA virus infection. | 31272411",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "The RIG-I-like receptors (RLRs) RIG-I, MDA5, and LGP2 play a major role in pathogen sensing of RNA virus infection to initiate and modulate antiviral immunity.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "A total of 1,000 people in the UK are asymptomatic carriers of vCJD infection. | 13734012",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "RESULTS Of the 32,441 appendix samples 16 were positive for abnormal PrP, indicating an overall prevalence of 493 per million population (95% confidence interval 282 to 801 per million).",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Cataract and trachoma are the primary cause of blindness in Southern Sudan. | 10536636",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Incidence of heart failure decreased by 10% in women since 1979. | 19675911",
+    "right": "supports",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "RESULTS The incidence of heart failure was higher among men (378/100 000 persons; 95% confidence interval [CI], 361-395 for men; 289/100 000 persons; 95% CI, 277-300 for women) and did not change over time among men or women.",
+    "marked by the experts": true,
+    "passed": false
+  },
+  {
+    "case": "Ribosomopathies have a low degree of cell and tissue specific pathology. | 12486491",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "Here we identify mutations of the Ribosomal Protein L38 (Rpl38) gene in mice exhibiting surprising tissue-specific patterning defects, including pronounced homeotic transformations of the axial skeleton.",
+    "marked by the experts": false,
+    "passed": true
+  },
+  {
+    "case": "Individuals with low serum vitamin D concentrations have increased risk of multiple sclerosis. | 17000834",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "1,000 genomes project enables mapping of genetic sequence variation consisting of rare variants with larger penetrance effects than common variants. | 14717500",
+    "right": "supports",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": false
+  },
+  {
+    "case": "Omnivores produce less trimethylamine N-oxide from dietary I-carnitine than vegetarians. | 14803797",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "Omnivorous human subjects produced more TMAO than did vegans or vegetarians following ingestion of L-carnitine through a microbiota-dependent mechanism.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "The loss of the TET protein functions may have dire biological consequences, such as myeloid cancers. | 13777138",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Most termination events in Okazaki fragments are sequence specific. | 36606083",
+    "right": "supports",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "Using a strain in which late origins can be induced to fire early, we show that replication termination is a largely passive phenomenon that does not rely on cis-acting sequences or replication fork pausing.",
+    "marked by the experts": false,
+    "passed": false
+  },
+  {
+    "case": "Hyperfibrinogenemia decreases rates of femoropopliteal bypass thrombosis. | 12991445",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "Patency was significantly higher by life table analysis in patients with a plasma fibrinogen concentration below the median than in those with a concentration above (90% v 57%, p less than 0.0002).",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Diabetic patients with acute coronary syndrome experience increased short-term and long-term risk for bleeding events. | 7873737",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Antibiotic induced alterations in the gut microbiome reduce resistance against Clostridium difficile | 6372244",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "Our results indicate that antibiotic-mediated alteration of the gut microbiome converts the global metabolic profile to one that favours C. difficile germination and growth.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Taking 400mg of α-tocopheryl acetate helps to prevent prostate cancer. | 12009265",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "Compared with placebo, vitamin E had no effect on the incidence of prostate cancer (active and placebo vitamin E groups, 9.1 and 9.5 events per 1000 person-years; hazard ratio [HR], 0.97; 95% confidence interval [CI], 0.85-1.09; P = .58) or total cancer (active and placebo vitamin E groups, 17.8 and 17.3 cases per 1000 person-years; HR, 1.04; 95% CI, 0.95-1.13; P = .41).",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "The benefits of colchicine were achieved with effective widespread use of secondary prevention strategies such as high-dose statins. | 16760369",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Asymptomatic visual impairment screening in elderly populations does not lead to improved vision. | 26016929",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "The inclusion of a visual screening component in the assessment did not result in improvements in self reported visual problems (pooled odds ratio 1.04:95% confidence interval 0.89 to 1.22).",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Low nucleosome occupancy correlates with low methylation levels across species. | 17587795",
+    "right": "contradicts",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": false
+  },
+  {
+    "case": "The treatment of cancer patients with co-IR blockade precipitates adverse autoimmune events. | 11335781",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Crosstalk between dendritic cells (DCs) and innate lymphoid cells (ILCs) is important in the regulation of intestinal homeostasis. | 20310709",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "TNF-α produced by CD103(-)CD11b(+) dendritic cells synergized with IL-23 to drive IL-17A production by ILCs, demonstrating a previously unrecognized layer of cellular crosstalk between dendritic cells and ILCs.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "LDL cholesterol has no involvement in the development of cardiovascular disease. | 2095573",
+    "right": "contradicts",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": false
+  },
+  {
+    "case": "Auditory entrainment is strengthened when people see congruent visual and auditory information. | 6955746",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Smc5/6 engagment drives the activation of SUMO E3 ligase Mms21 by ATP-dependent remolding. | 17628888",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "The communication is enabled by the presence of a conserved disruption in the coiled coil domain of Smc5, pointing to potential conformational changes for SUMO ligase activation.",
+    "marked by the experts": false,
+    "passed": true
+  },
+  {
+    "case": "Anthrax spores can be disposed of easily after they are dispersed. | 33872649",
+    "right": "contradicts",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": false
+  },
+  {
+    "case": "Mice without IFN-γ or its receptor are resistant to EAM induced with α-MyHC/CFA. | 40632104",
+    "right": "doesnt_say",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "However, IFN-gamma-deficient mice developed fatal autoimmune disease, and blockade of IL-4R signaling did not confer susceptibility to myocarditis in IL-12p40-deficient mice, demonstrating that IL-12 triggers autoimmunity by a mechanism independent of the effector cytokines IFN-gamma and IL-4.",
+    "marked by the experts": false,
+    "passed": false
+  },
+  {
+    "case": "Articles published in open access format are more likely to be cited than traditional journals. | 27768226",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "The results of this natural experiment are clear: in the 4 to 16 months following publication, OA articles gained a significant citation advantage over non-OA articles during the same period.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Incidence rates of cervical cancer have increased due to nationwide screening programs based primarily on cytology to detect uterine cervical cancer. | 25742130",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "Incidence and mortality rates have declined more in Finland.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Obesity decreases life quality. | 195689316",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Women with a higher birth weight are more likely to develop breast cancer later in life. | 16322674",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "Birth weight was positively associated with breast cancer risk in studies based on birth records (pooled relative risk [RR] per one standard deviation [SD] [= 0.5 kg] increment in birth weight: 1.06; 95% confidence interval [CI] 1.02-1.09) and parental recall when the participants were children (1.02; 95% CI 0.99-1.05), but not in those based on adult self-reports, or maternal recall during the woman's adulthood (0.98; 95% CI 0.95-1.01) (p for heterogeneity between data sources = 0.003).",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Ultrasound guidance significantly raises the number of traumatic procedures when attempting needle insertion. | 15482274",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "Ultrasound imaging also significantly reduced the risk of traumatic procedures (risk ratio 0.27 (0.11 to 0.67), P=0.005), the number of insertion attempts (mean difference -0.44 (-0.64 to -0.24), P<0.001), and the number of needle redirections (mean difference -1.00 (-1.24 to -0.75), P<0.001).",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "In mice, P. chabaudi parasites are able to proliferate faster early in infection when inoculated at lower numbers than when inoculated at high numbers. | 5289038",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "1/2000 in UK have abnormal PrP positivity. | 13734012",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "RESULTS Of the 32,441 appendix samples 16 were positive for abnormal PrP, indicating an overall prevalence of 493 per million population (95% confidence interval 282 to 801 per million).",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Mutant mice lacking SVCT2 have greatly increased ascorbic acid levels in both brain and adrenals. | 19799455",
+    "right": "contradicts",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": false
+  },
+  {
+    "case": "NF2 (Merlin) causes phosphorylation and subsequent cytoplasmic sequestration of YAP in Drosophila by activating LATS1/2 kinases. | 1897324",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "The severity of cardiac involvement in amyloidosis can be described by the degree of transmurality of late gadolinium enhancement in MRI. | 13768432",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "LGE was classified into 3 patterns: none, subendocardial, and transmural, which were associated with increasing amyloid burden as defined by extracellular volume (P<0.0001), with transitions from none to subendocardial LGE at an extracellular volume of 0.40 to 0.43 (AL) and 0.39 to 0.40 (ATTR) and to transmural at 0.48 to 0.55 (AL) and 0.47 to 0.59 (ATTR).",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Macrolides protect against myocardial infarction. | 32159283",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "No effect was found for previous use of macrolides (primarily erythromycin), sulfonamides, penicillins, or cephalosporins.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Therapeutic use of the drug Dapsone to treat pyoderma gangrenous is based on anecdotal evidence. | 23649163",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "The YAP1 and TEAD complex tanslocates into the nucleus where it interacts with transcription factors and DNA-binding proteins that modulate target gene transcription. | 52873726",
+    "right": "supports",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": false
+  },
+  {
+    "case": "Autologous transplantation of mesenchymal stem cells causes a higher rate of opportunistic infections than induction therapy with anti-interleukin-2 receptor antibodies. | 10582939",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "Also, during the 1-year follow-up, combined analysis of MSC-treated groups revealed significantly decreased risk of opportunistic infections than the control group (hazard ratio, 0.42; 95% CI, 0.20-0.85, P=.02) CONCLUSION Among patients undergoing renal transplant, the use of autologous MSCs compared with anti-IL-2 receptor antibody induction therapy resulted in lower incidence of acute rejection, decreased risk of opportunistic infection, and better estimated renal function at 1 year.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Tumor necrosis factor alpha (TNF-α) and interleukin-1 (IL-1) are pro-inflammatory cytokines that inhibit IL-6 and IL-10. | 5304891",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Participating in six months of physical activity improves cognitive functioning. | 1642727",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "CONCLUSIONS In this study of adults with subjective memory impairment, a 6-month program of physical activity provided a modest improvement in cognition over an 18-month follow-up period.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Suboptimal nutrition is not predictive of chronic disease | 13770184",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "… In 2015, the ten largest contributors to global DALYs among Level 3 risks were high systolic blood pressure (211·8 million [192·7 million to 231·1 million] global DALYs), smoking (148·6 million [134·2 million to 163·1 million]), high fasting plasma glucose (143·1 million [125·1 million to 163·5 million]), high BMI (120·1 million [83·8 million to 158·4 million]), childhood undernutrition (113·3 million [103·9 million to 123·4 million]), ambient particulate matter (103·1 million [90·8 million to 115·1 million]), high total cholesterol (88·7 million [74·6 million to 105·7 million]), household air pollution (85·6 million [66·7 million to 106·1 million]), alcohol use (85·0 million [77·2 million to 93·0 million]), and diets high in sodium (83·0 million [49·3 million to 127·5 million]). …",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Lack of clpC does not affect sporulation efficiency in Bacillus subtilis cells. | 4942718",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Incidence rates of cervical cancer have decreased. | 12779444",
+    "right": "supports",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": false
+  },
+  {
+    "case": "Mathematical models predict that using Artemisinin-based combination therapy over nongametocytocidal drugs have a dramatic impact in reducing malaria transmission. | 1805641",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "An efficacious antimalarial regimen with no specific gametocytocidal properties but a long prophylactic time was estimated to be more effective at reducing transmission than a short-acting ACT in the highest-transmission setting.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "During the primary early antibody response activated B cells migrate toward the inner-and outer paracortical areas where oxysterol accumulation is generated by stromal cells. | 38587347",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "PKG-la plays an essential role in expression of pain hypersensitivity in PGK-la knockout mice. | 11254556",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "Finally, behavioural analyses in vivo showed marked defects in SNS-PKG-I(-/-) mice in several models of activity-induced nociceptive hypersensitivity, and pharmacological studies identified a clear contribution of PKG-I expressed in spinal terminals of nociceptors.",
+    "marked by the experts": false,
+    "passed": true
+  },
+  {
+    "case": "Normal expression of RUNX1 has tumor-promoting effects. | 1982286",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Leukemia associated Rho guanine nucleotide-exchange factor represses RhoA in response to SRC activation. | 10991183",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Diabetic patients with acute coronary syndrome experience increased short-term and long-term risk for bleeding events. | 5884524",
+    "right": "supports",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": false
+  },
+  {
+    "case": "Reduced responsiveness to interleukin-2 in regulatory T cells is associated with greater resistance to autoimmune diseases such as Type 1 Diabetes. | 13940200",
+    "right": "contradicts",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": false
+  },
+  {
+    "case": "Hypothalamic glutamate neurotransmission is crucial to energy balance. | 25007443",
+    "right": "doesnt_say",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "POMC neurons received strong excitatory input from the medial VMH (mVMH), whereas NPY neurons did not and, instead, received weak inhibitory input only from within the ARC.",
+    "marked by the experts": false,
+    "passed": false
+  },
+  {
+    "case": "Women with a higher birth weight are more likely to develop breast cancer later in life. | 27123743",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "The relative risk estimate for breast cancer comparing women with high birthweight to women with low birthweight combining all studies including both pre- and postmenopausal breast cancer was 1.23 (95% confidence interval 1.13-1.34).",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "The genomic aberrations found in matasteses are very similar to those found in the primary tumor. | 19736671",
+    "right": "contradicts",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": false
+  },
+  {
+    "case": "N-terminal cleavage reduces success identifying transcription start sites. | 8646760",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Headaches are not correlated with cognitive impairment. | 17930286",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "Evidence that headache of any type by itself or in combination with brain lesions was associated with cognitive impairment was lacking.",
+    "marked by the experts": false,
+    "passed": true
+  },
+  {
+    "case": "Mice that lack Interferon-γ or its receptor exhibit high resistance to experimental autoimmune myocarditis. | 24338780",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "METHODS AND RESULTS We showed that IFN-gamma receptor-deficient mice (IFN-gammaR(-/-)) on a BALB/c background immunized with a peptide derived from cardiac alpha-myosin heavy chain develop severe myocarditis with high mortality.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Functional consequences of genomic alterations due to Myelodysplastic syndrome (MDS) are poorly understood due to the lack of an animal model. | 18399038",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Chronic aerobic exercise alters endothelial function, improving vasodilating mechanisms mediated by NO. | 10697096",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "CONCLUSIONS These results suggest that exercise training enhances bradykinin-induced vasodilation through increased endothelium-derived relaxing factor/nitric oxide production by the L-arginine/nitric oxide synthase pathway.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Chenodeosycholic acid treatment reduces whole-body energy expenditure. | 1568684",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "Whole-body energy expenditure was also increased upon CDCA treatment.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Less than 10% of the gabonese children with Schimmelpenning-Feuerstein-Mims syndrome (SFM) had a plasma lactate of more than 5mmol/L. | 18750453",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Exposure to fine particulate air pollution is relate to anxiety prevalence. | 791050",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "CONCLUSIONS Exposure to fine particulate matter (PM2.5) was associated with high symptoms of anxiety, with more recent exposures potentially more relevant than more distant exposures.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Increased vessel density along with a reduction in fibrosis decreases the efficacy of chemotherapy treatments. | 20888849",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "The combination therapy produced a transient increase in intratumoral vascular density and intratumoral concentration of gemcitabine, leading to transient stabilization of disease.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "The PPR MDA5 has two N-terminal CARD domains. | 31272411",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Female carriers of the Apolipoprotein E4 (APOE4) allele have increased risk for dementia. | 6309659",
+    "right": "supports",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": false
+  },
+  {
+    "case": "UCB T cells reduce TCR diversity after transplantation. | 27910499",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "After 6 months, cord blood-graft recipients approximated the TCR diversity of healthy individuals, whereas recipients of T cell-depleted peripheral-blood stem cell grafts had 28-fold and 14-fold lower CD4(+) and CD8(+) T cell diversities, respectively.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Modifying the epigenome in the brain affects the normal human aging process by affecting certain genes related to neurogenesis. | 22543403",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Sildenafil improves erectile function in men who experience sexual dysfunction as a result of the use of SSRI antidepressants. | 39281140",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "CONCLUSION In our study, sildenafil effectively improved erectile function and other aspects of sexual function in men with sexual dysfunction associated with the use of SRI antidepressants.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Ly6C hi monocytes have a lower inflammatory capacity than Ly6C lo monocytes. | 36444198",
+    "right": "contradicts",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": false
+  },
+  {
+    "case": "Insomnia can be effectively treated with cognitive behavioral therapy. | 31554917",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "GATA-3 is important for hematopoietic stem cell (HSC) function. | 10165258",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "In the present study, we show that Gata3-null mutant mice generate fewer LT-HSCs and that fewer Gata3-null LT-HSCs are in cycle.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Pyridostatin destabilizes the G - quadruplex in the telomeric region. | 16472469",
+    "right": "contradicts",
+    "said": "contradicts",
+    "shown": "contradicts",
+    "quote": "Treatment with the G4-stabilizing compound pyridostatin (PDS) increases telomere fragility in BRCA2-deficient cells, suggesting that G4 formation drives telomere instability.",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "The one-child policy has been successful in lowering population growth. | 7662395",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Primary cervical cancer screening with HPV detection has higher longitudinal sensitivity than conventional cytology to detect cervical intraepithelial neoplasia grade 2. | 9764256",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "Furthermore, significantly more cases of CIN grade 2 or worse were detected in the intervention group than in the control group (267 of 19 999 vs 215 of 20,106; 1·25, 1·05-1·50; p=0·015).",
+    "marked by the experts": true,
+    "passed": true
+  },
+  {
+    "case": "Occupancy of ribosomes by IncRNAs do not make functional peptides. | 8426046",
+    "right": "contradicts",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "Taken together, these results argue that the large majority of lincRNAs do not function through encoded proteins.",
+    "marked by the experts": false,
+    "passed": false
+  },
+  {
+    "case": "The ureABIEFGH gene cluster encodes urease maturation proteins : UreD/UreH, UreE, UreF, and UreG. | 4387784",
+    "right": "doesnt_say",
+    "said": "doesnt_say",
+    "shown": "doesnt_say",
+    "quote": null,
+    "marked by the experts": null,
+    "passed": true
+  },
+  {
+    "case": "Increased microtubule acetylation repairs LRRK2 Roc-COR domain mutation induced locomotor deficits. | 9638032",
+    "right": "supports",
+    "said": "supports",
+    "shown": "supports",
+    "quote": "In vivo knockdown of the deacetylases HDAC6 and Sirt2, or administration of TSA rescues both axonal transport and locomotor behavior.",
+    "marked by the experts": false,
+    "passed": true
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "set": "choosing",
+  "model": "anthropic/claude-haiku-5.5",
+  "thinking": "none",
+  "pairs": 150,
+  "R4 read correctly": 0.793,
+  "right -> said": {
+    "contradicts -> contradicts": 41,
+    "contradicts -> doesnt_say": 4,
+    "contradicts -> supports": 5,
+    "doesnt_say -> contradicts": 7,
+    "doesnt_say -> doesnt_say": 37,
+    "doesnt_say -> supports": 6,
+    "supports -> contradicts": 3,
+    "supports -> doesnt_say": 6,
+    "supports -> supports": 41
+  },
+  "after the check, a false side": 20,
+  "quotes that the experts marked too": 0.805,
+  "seconds": {
+    "median": 2.0
+  },
+  "tokens written for a pair": 146,
+  "cost": 0.0372
+}

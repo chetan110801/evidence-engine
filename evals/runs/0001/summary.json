@@ -1,0 +1,22 @@
+{
+  "set": "exam",
+  "model": "anthropic/claude-haiku-5.5",
+  "thinking": "none",
+  "pairs": 100,
+  "R4 read correctly": 0.76,
+  "right -> said": {
+    "contradicts -> contradicts": 22,
+    "contradicts -> doesnt_say": 4,
+    "contradicts -> no answer": 1,
+    "contradicts -> supports": 6,
+    "doesnt_say -> contradicts": 2,
+    "doesnt_say -> doesnt_say": 28,
+    "doesnt_say -> supports": 3,
+    "supports -> contradicts": 4,
+    "supports -> doesnt_say": 4,
+    "supports -> supports": 26
+  },
+  "after the check, a false side": 15,
+  "quotes that the experts marked too": 0.766,
+  "cost": 0.0242
+}

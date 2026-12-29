@@ -1,0 +1,26 @@
+{
+  "set": "choosing",
+  "model": "openai/gpt-6-luna",
+  "thinking": "none",
+  "pairs": 150,
+  "R4 read correctly": 0.787,
+  "right -> said": {
+    "contradicts -> contradicts": 44,
+    "contradicts -> doesnt_say": 5,
+    "contradicts -> supports": 1,
+    "doesnt_say -> contradicts": 6,
+    "doesnt_say -> doesnt_say": 40,
+    "doesnt_say -> supports": 4,
+    "supports -> contradicts": 1,
+    "supports -> doesnt_say": 15,
+    "supports -> supports": 34
+  },
+  "after the check, a false side": 10,
+  "quotes that the experts marked too": 0.844,
+  "seconds": {
+    "median": 1.3,
+    "slowest": 2.8
+  },
+  "tokens written for a pair": 71,
+  "cost": 0.0194
+}
