@@ -31,19 +31,28 @@ from tests.fakes import FakeServices, one_paper, reply, work
 
 
 def test_every_case_passes_with_its_saved_answers():
-    """The command that CI and the repair agent use. Costs nothing and needs no network."""
+    """The command that CI and the repair agent use. Costs nothing and needs no network. Only a case
+    whose mistake we know may fail. Whether it still does is no matter here: a repair must not
+    break this test."""
     done = subprocess.run(
         [sys.executable, "-m", "evals", "--all", "--replay"], capture_output=True, text=True
     )
     assert done.returncode == 0, done.stdout + done.stderr
-    assert done.stdout.count("pass ") == len(cases.all_ids())
+    lines = [line.split() for line in done.stdout.splitlines()]
+    ended = {words[1]: words[0] for words in lines if len(words) == 2}
+    assert ended.keys() == set(cases.all_ids())
+    failed = [case_id for case_id, word in ended.items() if word != "pass"]
+    assert all(cases.load(case_id).fails_today for case_id in failed)
 
 
 @pytest.mark.parametrize("case_id", cases.all_ids())
 def test_a_case_is_complete(case_id):
     case = cases.load(case_id)
     assert case.id == case_id
-    assert set(case.expected) <= set(Run.model_fields) | {"supports", "contradicts"}
+    counted = {"supports", "contradicts", "key_paper_read"}
+    assert set(case.expected) <= set(Run.model_fields) | counted
+    assert case.key_papers or "key_paper_read" not in case.expected
+    assert case.fails_today.keys() <= case.expected.keys()
     assert {e.step for e in cases.load_saved(case_id)} == ALL_STEPS
 
 
@@ -66,8 +75,20 @@ def replay(*more):
     return asyncio.run(evals.main(evals.read_options(["--all", "--replay", *more])))
 
 
+def change_case(folder, **fields):
+    file = folder / "cases/power-posing.json"
+    case = json.loads(file.read_text(encoding="utf-8")) | fields
+    file.write_text(json.dumps(case), encoding="utf-8")
+
+
 def saved_record(folder, name="power-posing"):
     return json.loads((folder / f"runs/replay/{name}.json").read_text(encoding="utf-8"))
+
+
+async def crash_at_the_end(run, services):
+    async for event in answer(run, services):
+        yield event
+    raise KeyError("a bug of ours")
 
 
 def test_a_good_case_passes(one_case):
@@ -88,12 +109,75 @@ def test_a_case_that_breaks_a_rule_fails_although_the_label_is_right(one_case, m
     assert saved_record(one_case)["rules_broken"] == ["a key in the record"]
 
 
-def test_a_crash_after_the_label_is_a_failed_case_that_says_where(one_case, monkeypatch):
-    async def crash_at_the_end(run, services):
-        async for event in answer(run, services):
-            yield event
-        raise KeyError("a bug of ours")
+def test_a_case_can_expect_that_a_certain_paper_was_read(one_case):
+    """The right label says nothing about a study that is missing among the papers."""
+    expected = {"label": "Papers disagree", "key_paper_read": True}
+    change_case(one_case, expected=expected)
+    assert replay() == 0
+    change_case(one_case, expected=expected, key_papers=["https://doi.org/10.1000/another"])
+    assert replay() == 1
+    record = saved_record(one_case)
+    assert (record["label"], record["key_paper_read"]) == ("Papers disagree", False)
+    # Whoever repairs it reads the record, and has to know which paper is missing.
+    assert record["key_papers"] == ["https://doi.org/10.1000/another"]
 
+
+KNOWN = {
+    "expected": {"label": "Supported", "supports": 1},
+    "fails_today": {"label": "The label is too strict."},
+}
+
+
+def test_a_known_mistake_may_stay_and_still_says_that_it_fails(one_case, capsys):
+    """Without this, a case could be kept only once it's repaired. Then nobody could work on it."""
+    change_case(one_case, **KNOWN)
+    assert replay() == 0
+    said = capsys.readouterr().out.splitlines()
+    assert said[0] == "FAIL power-posing"  # two words: the repair agent reads this line
+    assert "The label is too strict." in said[1]
+    assert not saved_record(one_case)["passed"]
+    assert saved_record(one_case)["fails_today"] == KNOWN["fails_today"]
+    # Alone it fails for everybody: a repair starts from that.
+    alone = evals.read_options(["--replay", "--case", "power-posing"])
+    assert asyncio.run(evals.main(alone)) == 1
+
+
+def test_a_known_mistake_excuses_nothing_else_in_its_case(one_case, monkeypatch):
+    change_case(one_case, **KNOWN)
+    with monkeypatch.context() as spoilt:
+        spoilt.setattr(rules, "broken", lambda *_: ["a key in the record"])
+        assert replay() == 1
+    with monkeypatch.context() as spoilt:
+        spoilt.setattr(evals, "answer", crash_at_the_end)
+        assert replay() == 1
+    assert replay() == 0
+    change_case(one_case, expected=KNOWN["expected"] | {"supports": 2})
+    assert replay() == 1
+
+
+def test_a_known_mistake_excuses_no_other_case(one_case):
+    change_case(one_case, **KNOWN)
+    for name in ("cases", "saved"):
+        shutil.copy(cases.HERE / name / "retracted.json", one_case / name)
+    assert replay() == 0
+    file = one_case / "cases/retracted.json"
+    case = json.loads(file.read_text(encoding="utf-8"))
+    file.write_text(json.dumps(case | {"expected": {"label": "Supported"}}), encoding="utf-8")
+    assert replay() == 1  # it fails, and nobody has written down why
+    (one_case / "saved/power-posing.json").unlink()
+    assert replay() == 2  # one that can't be run is no known mistake either
+
+
+def test_a_repaired_mistake_asks_for_its_note_back(one_case, capsys):
+    """Otherwise it would still be excused when it breaks again."""
+    change_case(one_case, fails_today=KNOWN["fails_today"])
+    assert replay() == 0
+    said = capsys.readouterr().out.splitlines()
+    assert said[0] == "pass power-posing"
+    assert "fails_today" in said[1]
+
+
+def test_a_crash_after_the_label_is_a_failed_case_that_says_where(one_case, monkeypatch):
     monkeypatch.setattr(evals, "answer", crash_at_the_end)
     assert replay() == 1
     assert "a bug of ours" in saved_record(one_case)["crash"]

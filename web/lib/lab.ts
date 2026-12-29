@@ -12,6 +12,8 @@ export type Refused = { what: string; text: string; why: string };
 export type Judged = {
   rules_broken: string[];
   expected: { field: string; right: unknown; got: unknown }[];
+  /** Fields that come out wrong because of a mistake that we know, and why. */
+  fails_today: Record<string, string>;
   dropped: Refused[];
 };
 
@@ -20,6 +22,9 @@ export type Ran = {
   case: string;
   text: string;
   passed: boolean;
+  /** It fails, but only because of a mistake that we know. */
+  known: boolean;
+  fails_today: Record<string, string>;
   rules_broken: string[];
   expected: Record<string, unknown>;
   [field: string]: unknown;

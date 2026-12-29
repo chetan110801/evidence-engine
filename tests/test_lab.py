@@ -42,7 +42,18 @@ def test_when_nothing_breaks_every_case_plays_its_own_answers(case):
     assert name == "answer"
     assert not any(step["problem"] for step in steps.values())
     assert record["expected"]
-    assert all(row["right"] == row["got"] for row in record["expected"])
+    wrong = {row["field"] for row in record["expected"] if row["right"] != row["got"]}
+    assert wrong <= record["fails_today"].keys()  # a mistake that we know, and the lab says why
+
+
+def test_the_lab_shows_which_paper_is_missing_and_that_we_know(monkeypatch):
+    known = {"key_paper_read": "A letter is read in its place."}
+    fields = {"expected": {"key_paper_read": True}, "key_papers": ("x",), "fails_today": known}
+    case = cases.load("power-posing").model_copy(update=fields)
+    monkeypatch.setattr(cases, "load", lambda _: case)
+    *_, record = ask_with("nothing")
+    assert record["expected"] == [{"field": "key_paper_read", "right": True, "got": False}]
+    assert record["fails_today"] == known
 
 
 def test_too_many_questions_are_turned_away_before_anything_costs_money():
@@ -132,7 +143,8 @@ def test_the_page_gets_the_parts_and_the_cases_and_can_run_them_all():
     assert [part["name"] for part in opened.json()["breaks"]] == list(lab.BREAKS)
     assert [case["id"] for case in opened.json()["cases"]] == cases.all_ids()
     assert (no_part.status_code, no_case.status_code) == (422, 422)
-    assert [case["passed"] for case in ran.json()["cases"]] == [True] * len(cases.all_ids())
+    assert [case["case"] for case in ran.json()["cases"]] == cases.all_ids()
+    assert all(case["passed"] or case["known"] for case in ran.json()["cases"])
     assert ran.json()["scores"]["rules broken (must be 0)"] == 0
 
 

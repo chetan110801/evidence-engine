@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from evidence_engine.records import Kind
 from evidence_engine.services.saved import Exchange
@@ -24,6 +24,8 @@ class Case(BaseModel):
     key_papers: tuple[
         str, ...
     ] = ()  # papers a good search finds, from reviews, not from our search
+    # A mistake that we know and haven't repaired: the field that comes out wrong, and why.
+    fails_today: dict[str, str] = Field(default_factory=dict)
 
 
 def load(case_id: str) -> Case:
@@ -39,6 +41,12 @@ def load_saved(case_id: str) -> list[Exchange]:
     if not file.exists():
         return []
     return [Exchange.model_validate(e) for e in json.loads(file.read_text(encoding="utf-8"))]
+
+
+def key_paper_read(case: Case, given: list[dict[str, Any]]) -> bool | None:
+    """Was one of its key papers among those that the model got to read? None: it names none."""
+    wanted = set(case.key_papers)
+    return any({paper["id"], paper["doi"]} & wanted for paper in given) if wanted else None
 
 
 def folder_for(name: str | None = None) -> Path:

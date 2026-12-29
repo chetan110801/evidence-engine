@@ -205,11 +205,13 @@ def try_the_check(abstract: str, quote: str) -> Json:
 
 def judged(run: Json, works: list[Json], case_id: str | None) -> Json:
     """What the evals say about a request: the rules always, and for a case what it expects."""
-    expected = cases.load(case_id).expected if case_id else {}
-    return {
-        "rules_broken": rules.broken(Run.model_validate(run), works),
-        "expected": [{"field": f, "right": v, "got": run[f]} for f, v in expected.items()],
-    }
+    broken = {"rules_broken": rules.broken(Run.model_validate(run), works)}
+    if case_id is None:
+        return broken | {"expected": [], "fails_today": {}}
+    case = cases.load(case_id)
+    seen = run | {"key_paper_read": cases.key_paper_read(case, run["given"])}
+    expected = [{"field": f, "right": v, "got": seen[f]} for f, v in case.expected.items()]
+    return broken | {"expected": expected, "fails_today": case.fails_today}
 
 
 def create_lab(live: Services | None = None, pace: float = 1.0) -> FastAPI:
