@@ -379,7 +379,7 @@ The rule for the busiest moment: five times the average.
 | 10,000 | 30,000 a day, 1.7 a second at peak | money: $60 a day for searches, $36 for the model. The free $1 lasts for 500 searches | keep answers to repeated questions in a database; OpenAlex's $10,000-a-year plan includes $100 a day, less than half the price of paying per search; two or more containers |
 | 1,000,000 | 3 million a day, 174 a second at peak | OpenAlex allows 30 requests a second; searches would cost $6,000 a day | our own search index. The data is free to copy: 156 million abstracts, about 200 GB of text (estimate) |
 
-The seven steps stay the same at every size. What changes is where the papers come from and where answers are kept.
+The seven steps stay the same at every size. What changes is where the papers come from and where answers are kept. The page is a set of ready-made files: a first visit loads 9 of them, 193 kB (measured), and [Vercel's free plan](https://vercel.com/docs/plans/hobby) ends at 1,000,000 files a month. That's about 3,700 first visits a day. After that, the same files go to a paid plan or to another host.
 
 ## 12. What stays out, and when it comes in
 
@@ -396,7 +396,7 @@ The seven steps stay the same at every size. What changes is where the papers co
 | A tracing product such as Langfuse | reading the records by hand takes too long |
 | Releasing to a few visitors first | there are enough visitors to see a difference. Ten a day are not |
 | Releases that go out by themselves | we release more than once a day |
-| A button "This answer is wrong" | the first visitors are people we don't know. Until then they tell us |
+| A button "This answer is wrong" | the first visitors are people we don't know. Until then they tell us. (Decision D17 proposes four such buttons now) |
 
 ## 13. The weakest points
 We reviewed this design against its own promises. What we found, worst first:
@@ -406,6 +406,7 @@ We reviewed this design against its own promises. What we found, worst first:
 | **No model has been measured yet.** Ten real questions gave times, costs and one mistake of ours (step 2), but no score. Of the seven cases, three have a real reply of the model. The other four replies are written by hand: they test our code, not the model | **blocks the rest:** the first live run of the cases |
 | **We can't see every paper.** Only 156 of 302 million works have an abstract. For Elsevier's articles from 2022-2025 it's 32% (measured). "Not enough evidence" can mean "we can't read it" | before real users: the page says so next to that label |
 | **A real quote can mislead** (section 5) | code refuses a quote whose denial was left out in front, and the page shows the whole sentence. The rest, before real users: test cases, and the hand check |
+| **A letter can push out the study it comments on.** We find copies by their title, and the newest one stays (section 5). In one of our seven cases a letter to the editor took the place of the study, so its quote is missing | known since 29 December. It becomes a failing case first, then it gets fixed |
 | **Counting isn't weighing.** One small study against a large review gives "Papers disagree" | before real users: the counts, year and type stand next to the label. Weighing comes later |
 | **Health questions get a label like any other** | the owner's decision. The warning line is on every answer |
 | **We depend on OpenAlex.** If it's down, there are no new answers | accepted for now: the page and the examples keep working |
@@ -430,6 +431,8 @@ We reviewed this design against its own promises. What we found, worst first:
 6. No test noticed when the test program itself called a failed case passed. The repair tool of the second project relies on that program.
 
 All six are corrected. Now a test fails for each of 59 safeguards that we remove (appendix).
+
+**On 29 December** we looked for texts that could hang the service or make an answer expensive. None can hang it: the ugliest of 13 kinds takes 0.12 s for a paper (measured). But an abstract was limited in words only, and Chinese has hardly any spaces. Now it's limited in characters, too (section 5).
 
 **What should stay, whatever else changes:** code computes the label, not the model. The spending limits sit at the providers. The papers appear before the answer. And finding is measured apart from judging.
 
