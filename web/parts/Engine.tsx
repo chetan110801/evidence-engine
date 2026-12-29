@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ask, type Event, type Shown, wake } from "../lib/api.ts";
 import { savedAt } from "../lib/examples.ts";
 import type { Case, Judged as Verdicts } from "../lib/lab.ts";
+import { watch } from "../lib/place.ts";
 import { AskBox } from "./AskBox.tsx";
 import { Examples } from "./Examples.tsx";
 import { Result } from "./Result.tsx";
@@ -52,19 +53,17 @@ export function Engine({ below, intro, note, beside, children, before, after, ca
 
   useEffect(() => {
     // The address says what is shown: after Back and Forward, and with a link to a saved answer.
-    function open() {
+    function open(place: string) {
       work.current?.abort(); // whoever goes back doesn't wait any more
       work.current = undefined;
-      const found = savedAt(location.hash) ?? (location.hash === ANSWER ? last.current : undefined);
+      const found = savedAt(place) ?? (place === ANSWER ? last.current : undefined);
       setRunning(false);
       setShown(found);
       setText(found?.text ?? "");
       setJudged(undefined);
       setTurn((turn) => turn + 1);
     }
-    if (location.hash) open();
-    addEventListener("hashchange", open);
-    return () => removeEventListener("hashchange", open);
+    return watch(open);
   }, []);
 
   async function follow(question: Question, events: (stop: AbortSignal) => AsyncGenerator<Event>) {
