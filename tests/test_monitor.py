@@ -1,8 +1,9 @@
 """The numbers we watch are added up from the records."""
 
 import json
+import sys
 
-from evidence_engine.monitor import percentile, read, summary
+from evidence_engine.monitor import called_wrong, main, percentile, read, read_reports, summary
 from evidence_engine.records import Dropped, Judgement, Run, Step
 
 
@@ -43,6 +44,41 @@ def test_a_visitor_who_left_is_neither_an_answer_nor_a_problem():
     assert numbers["labels"] == {"Supported": 1}
     assert numbers["seconds"]["all"] == {"half": 1.0, "95 of 100": 1.0}
     assert numbers["cost"]["all"] == 0.02  # but it cost money
+
+
+def test_an_answer_that_visitors_call_wrong_is_listed_with_its_question():
+    said = [("b", "wrong_side"), ("a", "says_more"), ("a", "wrong_side"), ("a", "says_more")]
+    lines = [{"run": run(request_id="a", label="Supported").model_dump(mode="json")}]
+    lines += [{"report": {"request_id": number, "reason": reason}} for number, reason in said]
+    our_log = "\n".join(map(json.dumps, lines))
+    cloud = json.dumps([{"jsonPayload": line} for line in lines])
+    for text in (our_log, cloud):
+        assert called_wrong(read(text), read_reports(text)) == [
+            {
+                "answer": "a",
+                "reasons": {"says_more": 2, "wrong_side": 1},
+                "text": "x",
+                "label": "Supported",
+            },
+            # A saved answer, an old one, or a number that somebody has made up.
+            {"answer": "b", "reasons": {"wrong_side": 1}, "text": None, "label": None},
+        ]
+
+
+def test_the_weekly_command_prints_the_numbers_and_what_was_called_wrong(
+    tmp_path, monkeypatch, capsys
+):
+    log = tmp_path / "log.jsonl"
+    lines = [
+        {"run": run(request_id="a").model_dump(mode="json")},
+        {"report": {"request_id": "a", "reason": "says_more"}},
+    ]
+    log.write_text("\n".join(map(json.dumps, lines)), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["monitor", str(log)])
+    main()
+    printed = json.loads(capsys.readouterr().out)
+    assert printed["requests"] == 1
+    assert [one["answer"] for one in printed["called wrong"]] == ["a"]
 
 
 def test_the_same_reader_for_our_log_for_the_cloud_and_for_a_saved_run():

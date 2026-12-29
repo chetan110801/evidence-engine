@@ -3,7 +3,8 @@
     python -m evidence_engine.monitor FILE...      lines of the log, or runs of the evals
 
 The same numbers come from the live log, a test run and the load test, so they can be compared.
-A wrong answer raises no error, so these numbers don't show it: someone reads ten answers a week.
+A wrong answer raises no error, so these numbers don't show it. Someone reads ten answers a week,
+and before those every answer that a visitor has called wrong: they stand at the end.
 """
 
 import json
@@ -14,7 +15,7 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
-from evidence_engine.records import Run
+from evidence_engine.records import Report, Run
 
 
 def share(part: int, whole: int) -> float:
@@ -56,12 +57,42 @@ def summary(runs: Sequence[Run]) -> dict[str, Any]:
     }
 
 
+def called_wrong(runs: Iterable[Run], reports: Iterable[Report]) -> list[dict[str, Any]]:
+    """The answers that visitors have called wrong, for a person to read. The most often called
+    one comes first. Without a text, there is no such answer in this log: it's one of the page's
+    saved answers, it's older, or somebody has made its number up."""
+    said: dict[str, Counter[str]] = {}
+    for report in reports:
+        said.setdefault(report.request_id, Counter())[report.reason] += 1
+    known = {run.request_id: run for run in runs}
+    rows = []
+    for number, reasons in sorted(said.items(), key=lambda item: -item[1].total()):
+        run = known.get(number)
+        rows.append(
+            {
+                "answer": number,
+                "reasons": dict(reasons.most_common()),
+                "text": run.text if run else None,
+                "label": run.label if run else None,
+            }
+        )
+    return rows
+
+
 def read(text: str) -> list[Run]:
+    found = (entry.get("run") or entry for entry in _entries(text))
+    return [Run.model_validate(e) for e in found if "request_id" in e and "steps" in e]
+
+
+def read_reports(text: str) -> list[Report]:
+    return [Report.model_validate(e["report"]) for e in _entries(text) if "report" in e]
+
+
+def _entries(text: str) -> list[dict[str, Any]]:
     """Lines of our log, or the list that Cloud Logging exports, or one saved run."""
     text = text.strip()
-    entries = json.loads(text) if text.startswith("[") else [json.loads(x) for x in _parts(text)]
-    found = (e.get("run") or (e.get("jsonPayload") or {}).get("run") or e for e in entries)
-    return [Run.model_validate(e) for e in found if "request_id" in e and "steps" in e]
+    lines = json.loads(text) if text.startswith("[") else [json.loads(x) for x in _parts(text)]
+    return [line.get("jsonPayload") or line for line in lines]
 
 
 def _parts(text: str) -> list[str]:
@@ -75,7 +106,9 @@ def _parts(text: str) -> list[str]:
 def main() -> None:
     texts = [Path(name).read_text(encoding="utf-8") for name in sys.argv[1:]] or [sys.stdin.read()]
     runs = [run for text in texts for run in read(text)]
-    print(json.dumps(summary(runs), indent=2, ensure_ascii=False))
+    reports = [report for text in texts for report in read_reports(text)]
+    numbers = summary(runs) | {"called wrong": called_wrong(runs, reports)}
+    print(json.dumps(numbers, indent=2, ensure_ascii=False))
 
 
 if __name__ == "__main__":

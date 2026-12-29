@@ -1,6 +1,6 @@
 // What the page says in each case. Every reason the API can give has a text here.
 
-import type { Problem, Shown } from "./api.ts";
+import type { Doubt, Problem, Shown } from "./api.ts";
 import { count } from "./steps.ts";
 
 export const WARNING =
@@ -40,6 +40,28 @@ export function caption(shown: Shown, busy: boolean): string {
     ? "One square is one paper. The label counts the papers that we found. It doesn't say what is true."
     : "One square is one paper.";
 }
+
+/** What can be wrong with this answer. One without quotes can't have a quote that doesn't fit. */
+export function doubts({ papers, answer }: Shown): [Doubt, string][] {
+  const quotes = !!answer?.judgements.length;
+  const all: [boolean, Doubt, string][] = [
+    [quotes, "quote_doesnt_fit", `A quote doesn't fit the ${papers?.kind}`],
+    [quotes && papers?.kind === "claim", "wrong_side", "A paper is on the wrong side"],
+    [quotes, "says_more", "The answer says more than its papers"],
+    [!quotes, "papers_missing", "Papers about it are missing"],
+    [true, "something_else", "Something else"],
+  ];
+  return all.filter(([fits]) => fits).map(([, reason, text]) => [reason, text]);
+}
+
+/** What the page says after a click on one of them. */
+export const SAID = {
+  nothing: "",
+  sending: "Sending …",
+  thanks:
+    "Thank you. A person reads this. If it's a mistake of ours, it becomes a test that every later version has to pass.",
+  lost: "That didn't reach us. Please try again in a minute.",
+};
 
 export function savedText(by: string): string {
   return by === "hand"

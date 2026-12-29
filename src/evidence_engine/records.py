@@ -22,6 +22,10 @@ type Reason = Literal[
     "empty", "too_long", "slow_down", "search_down", "used_up", "no_answer", "broken"
 ]
 
+type Doubt = Literal[
+    "quote_doesnt_fit", "wrong_side", "says_more", "papers_missing", "something_else"
+]
+
 _DOI = re.compile(r"https://doi\.org/10\.\d{4,9}/\S+")
 
 
@@ -161,6 +165,20 @@ class Run(BaseModel):
             yield step
         finally:
             step.seconds = round(time.perf_counter() - start, 3)
+
+
+# ---------------------------------------------------------------- what the page sends
+
+
+class Report(Record):
+    """Somebody says that an answer is wrong. It has no room for a text, so nobody tells us
+    anything private by accident. And it's what a stranger says, not a fact: a person reads the
+    answer before anything changes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: str = Field(pattern=r"^[a-z0-9-]{1,40}$")  # a saved answer has a name
+    reason: Doubt
 
 
 # ---------------------------------------------------------------- what the page gets

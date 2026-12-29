@@ -1,8 +1,9 @@
-"""The API: two addresses.
+"""The API: three addresses.
 
-POST /v1/ask   a stream (Server-Sent Events): a `step` after each step, `papers` as soon as they
-               are there, and `answer` at the end. Or `problem`.
-GET  /health   "ok". The page calls it when it opens, so that a sleeping container wakes up.
+POST /v1/ask     a stream (Server-Sent Events): a `step` after each step, `papers` as soon as they
+                 are there, and `answer` at the end. Or `problem`.
+POST /v1/wrong   somebody says that an answer is wrong: its number, and one of five reasons.
+GET  /health     "ok". The page calls it when it opens, so that a sleeping container wakes up.
 
     uvicorn --factory evidence_engine.api:create_app
 """
@@ -11,9 +12,10 @@ import logging
 from collections.abc import AsyncGenerator, AsyncIterable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from http import HTTPStatus
 
 import httpx2
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
@@ -21,12 +23,12 @@ from pydantic import BaseModel, Field
 
 from evidence_engine.logs import configure_logging, request_id
 from evidence_engine.pipeline import DEADLINE, Event, answer
-from evidence_engine.records import Answer, Papers, Problem, Run, StepDone
+from evidence_engine.records import Answer, Papers, Problem, Report, Run, StepDone
 from evidence_engine.services.interface import Services
 from evidence_engine.services.live import LiveServices
 from evidence_engine.settings import get_settings
 from evidence_engine.steps.limit import VisitorLimit, wrong_with
-from evidence_engine.steps.record import record
+from evidence_engine.steps.record import record, record_report
 
 log = logging.getLogger(__name__)
 
@@ -47,6 +49,7 @@ def create_app(services: Services | None = None, limit: VisitorLimit | None = No
     """The live app, or one with other services for tests and the load test."""
     settings = get_settings()
     visitors = limit or VisitorLimit()
+    reporters = VisitorLimit()  # of its own, so that a report never costs a question
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
@@ -95,6 +98,12 @@ def create_app(services: Services | None = None, limit: VisitorLimit | None = No
             run.left = not answered and run.problem is None
             record(run)
             request_id.reset(token)
+
+    @app.post("/v1/wrong", status_code=HTTPStatus.NO_CONTENT)
+    async def wrong(report: Report, request: Request) -> None:
+        if reporters.wait(_visitor(request)):
+            raise HTTPException(HTTPStatus.TOO_MANY_REQUESTS)
+        record_report(report)
 
     return app
 

@@ -80,11 +80,28 @@ export type Shown = {
   case?: string; // only in the lab: the case whose saved answers are used
 };
 
+/** Why somebody says that an answer is wrong. */
+export type Doubt = "quote_doesnt_fit" | "wrong_side" | "says_more" | "papers_missing" | "something_else";
+
 export const API = process.env.NEXT_PUBLIC_API ?? "http://localhost:8000";
 
 /** Wake the API while the visitor is still typing. Resolves when it's awake. */
 export async function wake(): Promise<void> {
   await fetch(`${API}/health`);
+}
+
+/** Say that an answer is wrong. Resolves with false if that didn't arrive, or was too often. */
+export async function report(answer: string, reason: Doubt): Promise<boolean> {
+  try {
+    const response = await fetch(`${API}/v1/wrong`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ request_id: answer, reason }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 /** Ask, and get the events as they arrive. Ends with an answer or a problem, or without a word when

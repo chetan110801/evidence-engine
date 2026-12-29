@@ -92,6 +92,45 @@ def test_every_request_leaves_one_record_without_the_visitors_address(capsys):
     assert "1.2.3.4" not in json.dumps(lines)
 
 
+def report(visitor="1.1.1.1", **other):
+    """Somebody says that an answer is wrong."""
+    body = {"request_id": "0123456789ab", "reason": "wrong_side"} | other
+    return ("POST", "/v1/wrong"), {"json": body, "headers": {"X-Forwarded-For": visitor}}
+
+
+def test_a_report_leaves_the_number_and_the_reason_and_nothing_else(capsys):
+    [response] = talk(create_app(one_paper()), report())
+    assert (response.status_code, response.content) == (204, b"")
+    lines = log(capsys)
+    [line] = [line for line in lines if line["logger"] == "evidence_engine.report"]
+    assert line["report"] == {"request_id": "0123456789ab", "reason": "wrong_side"}
+    assert "1.1.1.1" not in json.dumps(lines)
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        {"reason": "I know better"},
+        {"request_id": "my name is"},
+        {"request_id": "a" * 41},
+        {"request_id": ""},
+        {"text": "my name is"},
+    ],
+)
+def test_a_report_has_no_room_for_a_text(capsys, other):
+    [response] = talk(create_app(one_paper()), report(**other))
+    assert response.status_code == 422
+    assert "my name is" not in json.dumps(log(capsys))
+
+
+def test_a_report_never_costs_a_question_and_a_flood_of_them_ends():
+    app = create_app(one_paper(), VisitorLimit(at_once=1))
+    sent = [*[report()] * 6, report(visitor="2.2.2.2"), ask(**{"X-Forwarded-For": "1.1.1.1"})]
+    *reports, asked = talk(app, *sent)
+    assert [response.status_code for response in reports] == [204] * 5 + [429, 204]
+    assert events(asked)[-1][0] == "answer"
+
+
 def test_the_record_says_that_the_visitor_left(capsys):
     services = one_paper()
     quick, gone = services.model, asyncio.Event()

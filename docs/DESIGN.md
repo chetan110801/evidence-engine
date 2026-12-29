@@ -119,14 +119,15 @@ Only steps 2 and 5 use a language model. The other five are ordinary code, which
 
 **Why 12 papers.** Evidence against a claim is often not among the first five. Twelve abstracts are about 2,400 words (measured), which costs $0.0005 to read. The test set decides whether 8 or 20 is better.
 
-**The API has two addresses:**
+**The API has three addresses:**
 
 | Address | Gets | Returns |
 |---|---|---|
 | `POST /v1/ask` | the text, up to 500 characters | a stream of events: a `step` after each step, `papers` after the fourth one, `answer` at the end. Or `problem`, with a reason the page can show |
+| `POST /v1/wrong` | the number of an answer and one of five reasons why it's wrong. No text | nothing. The page says thank you |
 | `GET /health` | nothing | "ok". The page calls it when it opens, so the container is awake when the visitor presses Ask |
 
-*The usual name for the second one is `/healthz`. We avoid it: Cloud Run keeps [some addresses that end in "z"](https://docs.cloud.google.com/run/docs/known-issues) for itself and doesn't say which. A call to one of those never reaches our container, so it can't wake it.*
+*The usual name for the last one is `/healthz`. We avoid it: Cloud Run keeps [some addresses that end in "z"](https://docs.cloud.google.com/run/docs/known-issues) for itself and doesn't say which. A call to one of those never reaches our container, so it can't wake it.*
 
 One response with several events lets the visitor read the papers while the model works, and see which step is running. The answer isn't streamed word by word, because we check it first.
 
@@ -206,6 +207,7 @@ The rule for the words in front has gaps, too. It doesn't see a denial *behind* 
 |---|---|---|
 | Papers | at OpenAlex; in our memory during a request | seconds |
 | Record of a request | Cloud Logging | 30 days, then deleted |
+| What visitors have called wrong | the same log, one line each | the same |
 | The saved answers of the start page, the numbers of *Quality* | files in the page | until the next release |
 | Prompts, test cases, saved search results, test runs | files in this repository | for good |
 | Requests per visitor | memory of the running container | until it stops |
@@ -222,6 +224,7 @@ The rule for the words in front has gaps, too. It doesn't see a denial *behind* 
 | Step | name, seconds, calls, tokens read and written, cost, problem (why a call failed, also when the repeat worked). The event for the page also has what came out |
 | Answer | request_id, kind, label, supports, contradicts, judgements, sentences with paper numbers, release, model |
 | Run record | request_id, time, text, kind, query, query_by (model or code), found, incomplete, given, retracted, left_out, form (what the model filled in, as numbers), judgements, sentences, dropped, label, steps, cost, model, release, problem, left (the visitor closed the page before the answer) |
+| Report | request_id, reason (a quote doesn't fit, a paper on the wrong side, says more than its papers, papers are missing, something else) |
 | Test case | id, text, kind, expected fields, key papers, why this case |
 
 A **release** is one commit: code, prompts and model name together. Every answer shows it, so a wrong answer can be traced to the exact version that made it.
@@ -241,13 +244,14 @@ Every request has one deadline of 25 s. Inside it, the query gets 3 s, the searc
 | Today's free searches or model money are used up | "Today's searches are used up. New ones from 14:30. The saved answers still work." | stops asking until the time the provider names. OpenAlex refills once a day at a time of its own for each account, OpenRouter at midnight UTC |
 | The container was asleep | the page is there; "Waking up" | the page called `/health` when it opened |
 | The visitor presses *Stop*, or closes the tab | "Stopped", and the papers found so far | the connection ends, and with it our work: no further call goes out. What the request has already used costs $0.003 at most. Its record says "left", so it counts neither as an answer nor as a problem |
+| What a visitor calls wrong doesn't reach us | "That didn't reach us. Please try again in a minute." The buttons stay | nothing |
 | The visitor presses *Ask* twice | nothing special | meanwhile the button says *Stop*, and it ignores the second press of a double click |
 | A release is bad | wrong or missing answers | one command sends visitors back to the previous release |
 
 ### Who notices a failure
 - **From outside:** a Google uptime check calls `/health` every 5 minutes from three places and sends an e-mail after two failures in a row. That is about 26,000 calls a month; the first million is free.
 - **From inside:** an e-mail when more than 3 requests in 10 minutes ended with a problem. It catches what the first one can't see: OpenAlex or the model is down, while our own API still says "ok".
-- **By reading, once a week:** one command prints the number of requests, of problems and of visitors who left before the answer, the times, the cost, and the share of "not enough evidence" and of dropped quotes. Then someone reads ten answers. A wrong answer raises no error, so only reading finds it.
+- **By reading, once a week:** one command prints the number of requests, of problems and of visitors who left before the answer, the times, the cost, and the share of "not enough evidence" and of dropped quotes. Below them it lists every answer that visitors have called wrong, with the question and the reasons. Someone reads those first, and then ten others. A wrong answer raises no error, so only reading finds it. A real mistake becomes a test case, which every later version has to pass.
 
 ### How a release goes out
 GitHub runs the tests on every pull request. A release is then one command on the laptop. It builds the container, starts it on Cloud Run *without* visitors, asks it three questions with known answers, and only then sends the visitors over. The old version stays there, so going back is one command as well. A new key goes the same way: a release takes the newest version of both keys and keeps it, so no key reaches visitors before it has answered the three questions.
@@ -258,6 +262,8 @@ GitHub runs the tests on every pull request. A release is then one command on th
 **So we limit what the model can do.** It has no tools, no keys and nobody's private data. At worst, a hostile abstract makes it write a misleading sentence, backed by a real quote from that same abstract. It can't read files, send anything away or see another visitor's question. The test set has a case with a planted instruction.
 
 **What reaches the page:** plain text only. Links are built by our code from the paper's DOI. A link written by the model is never shown. What the check refused stays in our record: the page learns only how much it was, and why. A number in a sentence leads to a paper only if that paper's quote passed the check. Every other number stays plain text. The one text of a model that is shown unchecked is its search query.
+
+**"Is something wrong here?"** is a third door for strangers, so it's a narrow one. It takes the number of an answer and one of five reasons, and refuses everything else. Nobody can tell us anything private by accident, and no instruction for a model or for a repair agent gets in this way. What comes in isn't a fact either: numbers and reasons can be made up. So a person reads the answer before anything changes. The limit per visitor is the same as for questions, but counted apart: a report never costs a question.
 
 **The lab** (section 10) can break parts and shows whole records. So it isn't in the container, and it answers only on the laptop where it runs.
 
@@ -322,7 +328,7 @@ Every setting below makes something better and something else worse. The last co
 |---|---|---|---|
 | Rules in code | the "never" list, the expected label, whether a key paper was read | every case, every run, free | it sees only what a rule can say |
 | A second model | does this sentence follow from its quotes: yes, partly, no | live test runs | it can be wrong, and too kind |
-| A person | the same question for 20 answers before a release, and ten answers a week | by hand | slow, and gets tired |
+| A person | the same question for 20 answers before a release. Every week, what visitors have called wrong, and ten answers | by hand | slow, and gets tired |
 
 The second model comes from another maker than the first one, because models tend to like their own style. It sees only the sentence and the quotes, and writes its reason before its verdict. At first its verdicts don't count: a person judges the same sentences without seeing them, and only when the two agree clearly more often than by chance (Cohen's kappa of 0.6 or more) do we trust it. It works in the tests and never in a request. There it would add seconds, money and one more thing that can fail.
 
@@ -422,7 +428,7 @@ The seven steps stay the same at every size. What changes is where the papers co
 | A tracing product such as Langfuse | reading the records by hand takes too long |
 | Releasing to a few visitors first | there are enough visitors to see a difference. Ten a day are not |
 | Releases that go out by themselves | we release more than once a day |
-| A button "This answer is wrong" | decided with D17: four of them come next, below every answer |
+| A text field for what is wrong | the reasons alone don't tell us enough. Then what people type has to be protected |
 
 ## 13. The weakest points
 We reviewed this design against its own promises. What we found, worst first:
@@ -475,7 +481,7 @@ All six are corrected. Now a test fails for each of 59 safeguards that we remove
 
 **On 27 December 2026** the base code of all four steps stands: the whole path with its tests, the command in the terminal, the API and its container, the page with its live steps, the lab, the three judges, the load test and the release script. Of the 40 cases, seven are written, three of them with real replies. One of these three fails because of a mistake that we know (section 13). The 100 SciFact pairs (34 support, 33 contradict, 33 don't say) are measured since 29 December. Still missing, because they need money, a cloud account or people: the numbers for whole answers (R2, R3), the other 33 cases, and the first release.
 
-**The new pages** (decision D17) come in four parts. Since 29 December three of them are there. The first is the answer, on its way with *Stop* and finished, and the lab in the same look. The second is the start page: one checked sentence as an example, and four saved answers that open at once. The third is the page *Quality* (section 10). The four buttons below an answer follow.
+**The new pages** (decision D17) come in four parts. Since 29 December all of them are there. The first is the answer, on its way with *Stop* and finished, and the lab in the same look. The second is the start page: one checked sentence as an example, and four saved answers that open at once. The third is the page *Quality* (section 10). The fourth stands below every answer: "Is something wrong here?" (sections 7 and 8).
 
 If time runs short, these go first, in this order: the weekly live run, 50 of the 100 SciFact pairs. The quote check, the "never" list and the spending limits stay.
 
@@ -514,7 +520,7 @@ On 27 December 2026, the review of the code. No model was asked. SciFact's 5,183
 | Finding the end of a sentence | 96.5% of the data set's ends are found; 0.5% of what the rule finds isn't one there |
 | Titles that start with "retracted" or "withdrawn" | of 125 from OpenAlex, our first rule called 22 retracted, 5 of them wrongly. Now it's 17, all rightly by our own reading |
 | Safeguards removed one at a time in a copy | 9 of 40 were missed by all tests. Now it's none of 59 |
-| Mistakes planted in the new page, one at a time in a copy (29 December) | 4 of the first 16 were missed by all tests. Now it's none of 43 |
+| Mistakes planted in the new page, one at a time in a copy (29 December) | 4 of the first 16 were missed by all tests. Now it's none of 52 |
 | The same in the program that computes the page *Quality* | 2 of 12 were missed at first: nothing noticed when a run forgot its command or its day. Now it's none |
 
 On 27 December 2026, the first ten real requests: six claims and four questions, three at a time, from a laptop, with Claude Haiku 5.5. This shows time and cost. Whether the answers are right wasn't measured. The records are in `evals/runs/first-ten/`.
