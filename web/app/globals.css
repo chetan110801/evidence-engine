@@ -13,18 +13,6 @@
   --contradicts-text: light-dark(#7d3206, #ffcfb3);
 }
 
-/* Things that belong together, one below the other */
-.part {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 1.1rem;
-}
-
-.part > .button {
-  align-self: flex-start;
-}
-
 .trouble {
   color: var(--warn-text);
 }
@@ -421,33 +409,6 @@ a.square:hover {
 }
 
 /* ---------------------------------------------------------------- the lab, only on a laptop */
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.chips .button {
-  height: 100%;
-  padding-block: 0.4rem;
-  font-weight: 400;
-  text-align: left;
-}
-
-.chips [aria-pressed="true"] {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-
-.box {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 1.1rem 1.35rem;
-  border-radius: 0.75rem;
-  background: var(--box);
-}
 
 .try {
   max-width: 48rem;

@@ -5,6 +5,7 @@ results = "evals/runs/replay/tests.xml"             # how each test ended
 replay  = "python -m evals --case {case} --replay"  # saved answers: no network, no cost
 all     = "python -m evals --all --replay"
 record  = "evals/runs/replay/{case}.json"           # what each case leaves behind
+cases   = "evals/cases/{case}.json"                 # what each case asks, and why it exists
 
 # After a change to a prompt, the saved answers don't fit any more. Then the model is asked again,
 # through a proxy of the repair tool: it has the key, and the app only gets the proxy's address.

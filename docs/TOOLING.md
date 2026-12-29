@@ -45,6 +45,7 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **`repair.toml` names a list of test results** (`results`, in the JUnit format that pytest writes by itself), so that a repair tool can compare the tests by name.
 - **`ask` in `repair.toml` changes two settings, not our code:** the address of the model, and a key that says "none". A switch "I run in a repair" would be a second way through the app, and what is tested there wouldn't be what visitors get.
 - **`saved` in `repair.toml` names where new answers are kept**, and `ask` keeps them. Every test that replays a case needs them after a changed prompt, and so do the page's examples.
+- **`cases` in `repair.toml` names the file of each case.** The repair tool shows the question or the claim to the person who decides, and marks its words in the change.
 - **Each example of the page is a file of its own**, named after its case. In one file for all four, two changes to different cases would get in each other's way.
 
 ## 27 December 2026 · the page in a real browser
