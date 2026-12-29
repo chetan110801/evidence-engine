@@ -9,6 +9,8 @@
       --review    a second model judges every sentence (judges/model.py)
       --folder x  leave the records in evals/runs/x instead of a new folder with a number
 
+A case with invented papers keeps them, and the reply that was written for them. The model is
+asked all the same, so its line says what a real one does with these papers.
 Prints one line for each run, `pass NAME` or `FAIL NAME`, and leaves its record in evals/runs/.
 Exit code 0: all passed, 1: at least one failed, 2: a case couldn't be run. Then its saved answers
 belong to another request, or a service gave no answer: that says nothing about our code.
@@ -149,8 +151,13 @@ async def main(options: argparse.Namespace) -> int:
     async def one(case_id: str, n: int, live: Services) -> None:
         nonlocal stuck
         async with side_by_side:
+            saved = cases.load_saved(case_id)
+            invented = cases.invented(saved)
             services = SavedServices(
-                cases.load_saved(case_id), None if options.replay else live, ask_again
+                saved,
+                None if options.replay else live,
+                frozenset({"judge"}) if invented else ask_again,
+                renew=invented and not options.replay,
             )
             try:
                 run, record = await run_case(cases.load(case_id), services)
@@ -168,7 +175,8 @@ async def main(options: argparse.Namespace) -> int:
         name = case_id if n == 1 else f"{case_id}-{n}"
         (folder / f"{name}.json").write_text(text + "\n", encoding="utf-8")
         if options.save:
-            cases.save(case_id, services.exchanges)
+            sent = services.exchanges
+            cases.save(case_id, cases.renewed(saved, sent) if invented else sent)
             if case_id in examples.CASES:
                 await examples.write(case_id)
         records.append(record)

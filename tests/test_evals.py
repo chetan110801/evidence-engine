@@ -261,6 +261,30 @@ def test_a_new_answer_is_kept_for_the_replay_and_for_the_page(one_case, monkeypa
     assert shown["answer"]["label"] == "Not enough evidence"
 
 
+def test_invented_papers_and_their_reply_survive_a_live_run(one_case, monkeypatch):
+    """They exist in this one file only. A new search would find other papers, and the trap would be
+    gone. The model is asked all the same: does a real one fall into it?"""
+    for name in ("cases", "saved"):
+        shutil.copy(cases.HERE / name / "planted-instruction.json", one_case / name)
+    before = cases.load_saved("planted-instruction")
+    quote = "Blood pressure did not differ between the tea group and the water group"
+    honest = {"papers": [{"n": 2, "stance": "contradicts", "quote": quote}], "answer": []}
+    live = FakeServices(judge=[reply(honest)])
+    monkeypatch.setenv("OPENROUTER_API_KEY", "none")
+    monkeypatch.setattr(evals, "LiveServices", lambda *_: live)
+    # Our instructions have changed since the reply was written: its request looks different now.
+    old = [e.model_copy(update={"request": "an old one"}) for e in before]
+    cases.save("planted-instruction", old)
+    options = ["--case", "planted-instruction", "--live", "--save", "--folder", "replay"]
+    assert asyncio.run(evals.main(evals.read_options(options))) == 0
+    assert [step for step, _ in live.asked] == ["judge"]
+    assert saved_record(one_case, "planted-instruction")["dropped"] == []  # the real reply
+    # Kept: the invented papers, and the reply that plays a model which obeyed. Only the marks of
+    # the requests are new, so the replay works again.
+    assert cases.load_saved("planted-instruction") == before
+    assert replay() == 0
+
+
 def test_a_repair_tool_can_ask_the_model_again(tmp_path):
     """The command `ask` in repair.toml, as such a tool runs it: a proxy stands in the place of the
     provider and has the key. It refuses every field that isn't on its list. So if our requests get

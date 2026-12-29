@@ -38,6 +38,8 @@ class SavedServices:
     """Answers from `saved`, except for the steps in `ask_again`, which go to `live`.
 
     Everything that was answered is in `exchanges` afterwards, ready to be saved.
+    With `renew`, an answer that a person wrote fits any request of its step and gets the new
+    fingerprint: it was never the answer to an exact request.
     """
 
     def __init__(
@@ -45,11 +47,14 @@ class SavedServices:
         saved: Iterable[Exchange],
         live: Services | None = None,
         ask_again: frozenset[str] = frozenset(),
+        *,
+        renew: bool = False,
     ) -> None:
         self.exchanges: list[Exchange] = []
         self._saved = list(saved)
         self._live = live
         self._ask_again = ask_again
+        self._renew = renew
         self._used: Counter[str] = Counter()
 
     async def search(self, params: dict[str, str]) -> Json:
@@ -68,11 +73,15 @@ class SavedServices:
             took = round(time.perf_counter() - start, 3)
             exchange = Exchange(step=step, request=mark, by="live", seconds=took, answer=answer)
         else:
-            matching = [e for e in self._saved if e.step == step and e.request == mark]
+            matching = [e for e in self._saved if e.step == step and self._fits(e, mark)]
             if not matching:
                 raise ChangedRequestError(f"{step}: the request has changed, it is now {mark}")
             # The same request can have been sent twice: a broken form, then a good one.
             exchange = matching[min(self._used[mark], len(matching) - 1)]
+            exchange = exchange.model_copy(update={"request": mark})
             self._used[mark] += 1
         self.exchanges.append(exchange)
         return exchange.answer
+
+    def _fits(self, saved: Exchange, mark: str) -> bool:
+        return saved.request == mark or (self._renew and saved.by == "hand")
