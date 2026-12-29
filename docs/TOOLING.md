@@ -85,6 +85,7 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **The saved answers are links and not buttons**: they can be copied, opened in a second tab and reached with the keyboard, without code of ours.
 - **The example on the start page is read from a saved answer**, title, year, side and sentence. So it can't promise something that the app doesn't do.
 - **After a stop nothing is shown any more, also nothing that had already arrived**: several events can come in one piece.
+- **The address is watched from the moment `lib/place.ts` is loaded,** not from when React is ready. In between, the framework writes back the address it began with: with a processor six times slower, 2 of 60 early clicks on a saved answer got lost (measured). Now none does.
 
 ## 29 December 2026 · the page Quality
 - **One file with all its numbers** (`web/lib/quality.json`), written by `evals/quality.py`, as the examples are. The page could count them itself, but then the rules for counting would stand in two languages.

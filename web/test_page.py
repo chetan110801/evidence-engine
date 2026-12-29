@@ -230,6 +230,22 @@ def test_a_saved_answer_has_an_address_and_opens_at_once(phone):
     )
 
 
+EARLY_CLICK = """
+const write = history.replaceState;
+history.replaceState = function (...given) {
+  history.replaceState = write;
+  location.hash = "#power-posing"; // somebody presses the card right now,
+  return write.apply(this, given); // and the framework writes the old address back
+};"""
+
+
+def test_a_click_isnt_lost_while_the_page_is_starting(phone):
+    phone.add_init_script(EARLY_CLICK)
+    phone.goto("http://localhost:3000/")
+    expect(phone.get_by_role("status")).to_have_text("Papers disagree")
+    assert phone.url.endswith("/#power-posing")
+
+
 def test_back_leads_to_the_start_and_not_out_of_the_app(phone, services, records):
     ask(phone, CLAIM)
     expect(phone.get_by_role("status")).to_have_text("Reading 12 papers")
