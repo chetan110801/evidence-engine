@@ -41,7 +41,7 @@ async function call<T>(path: string, body?: object): Promise<T> {
 }
 
 export const openLab = () => call<Lab>("");
-export const set = (broken: string, shown: Shown) => call("/switch", { broken, case: shown.case });
+export const set = (broken: string, asked: { case?: string }) => call("/switch", { broken, case: asked.case });
 export const tryCheck = (abstract: string, quote: string) => call<Verdict>("/check", { abstract, quote });
 export const runCases = () => call<{ cases: Ran[]; scores: Record<string, unknown> }>("/cases", {});
 

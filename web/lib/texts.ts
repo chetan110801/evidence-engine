@@ -1,29 +1,44 @@
-// What the page says in each case. Every reason the API can give has a sentence here.
+// What the page says in each case. Every reason the API can give has a text here.
 
 import type { Problem, Shown } from "./api.ts";
+import { count } from "./steps.ts";
 
 export const WARNING =
-  "Made from paper abstracts. It can be wrong. Open the papers before you rely on it.";
+  "Made from abstracts, not from whole papers. It can be wrong: open the papers before you rely on it.";
 
-export const LABELS: Record<string, string> = {
-  "Not enough evidence":
-    "The papers we found don't answer this. It can also mean that we can't read the right one: for many papers, only the publisher has the abstract.",
-};
-export const ANY_LABEL = "The label describes the papers we found. It doesn't say what is true.";
-
-/** "1 supports · 5 contradict" */
-export function countsText(supports: number, contradicts: number): string {
-  const count = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
-  return `${count(supports, "supports", "support")} · ${count(contradicts, "contradicts", "contradict")}`;
+/** The largest line of the page: what happens right now, and later the conclusion. */
+export function headline(shown: Shown, busy: boolean, awake: boolean): string {
+  if (busy) return happening(shown, awake);
+  if (shown.problem) return problemText(shown.problem).head;
+  if (!shown.answer) return "Stopped";
+  const { label, judgements } = shown.answer;
+  return label ?? count(judgements.length, "paper answers it", "papers answer it");
 }
 
-/** What happens right now, read from the steps that are done. */
-export function statusText(shown: Shown | null, awake: boolean): string {
-  const done = new Set(shown?.steps.map((step) => step.name));
-  if (done.has("judge")) return "Looking for every quote in its paper…";
-  if (shown?.papers) return `Reading ${shown.papers.papers.length} papers…`;
-  if (done.has("query")) return "Searching for papers…";
-  return awake || done.has("limit") ? "Writing the search query…" : "Waking up…";
+/** Read from the steps that are done. */
+function happening({ steps, papers, by }: Shown, awake: boolean): string {
+  const done = new Set(steps.map((step) => step.name));
+  if (done.has("judge")) return "Checking every quote";
+  if (papers?.papers.length) return `Reading ${count(papers.papers.length, "paper", "papers")}`;
+  if (done.has("query")) return "Searching for papers";
+  return awake || by || done.has("limit") ? "Choosing the search words" : "Waking up";
+}
+
+/** The line below the squares: how to read them, or what to do now. */
+export function caption(shown: Shown, busy: boolean): string {
+  if (busy) {
+    return shown.papers
+      ? "You can open them already. A square gets its colour when its quote has been checked."
+      : "The papers come first, the answer a few seconds later.";
+  }
+  if (shown.problem) return problemText(shown.problem).more;
+  if (!shown.answer) return "Nothing more will come. Ask again whenever you like.";
+  if (shown.answer.label === "Not enough evidence") {
+    return "The papers we found don't answer this. It can also mean that we can't read the right one: for many papers, only the publisher has the abstract.";
+  }
+  return shown.answer.label
+    ? "One square is one paper. The label counts the papers that we found. It doesn't say what is true."
+    : "One square is one paper.";
 }
 
 export function savedText(by: string): string {
@@ -32,26 +47,29 @@ export function savedText(by: string): string {
     : "A real answer that we saved, played back four times as fast.";
 }
 
-export function problemText({ reason, until }: Problem): string {
+export function problemText({ reason, until }: Problem): { head: string; more: string } {
   const time = until
     ? new Date(until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     : "later";
   switch (reason) {
     case "empty":
-      return "Type a question or a claim first.";
+      return { head: "Nothing to look for yet", more: "Type a question or a claim first." };
     case "too_long":
-      return "That's too long. Please use at most 500 characters.";
+      return { head: "That's too long", more: "Please use at most 500 characters." };
     case "slow_down":
-      return `That was a lot of questions in a short time. You can ask again from ${time}.`;
+      return { head: "Too many questions in a short time", more: `You can ask again from ${time}.` };
     case "search_down":
-      return "The paper search isn't answering. Try again in a minute.";
+      return { head: "The paper search isn't answering", more: "Try again in a minute." };
     case "used_up":
-      return `Today's searches are used up. New ones from ${time}. The examples below still work.`;
+      return { head: "Today's searches are used up", more: `New ones from ${time}. The saved answers still work.` };
     case "no_answer":
-      return "We couldn't write a checked answer this time. These are the papers we found.";
+      return {
+        head: "No answer this time",
+        more: "We couldn't write one that passes our check. These are the papers that we found.",
+      };
     case "offline":
-      return "The app can't be reached. Are you online?";
+      return { head: "The app can't be reached", more: "Are you online? The saved answers work without it." };
     default:
-      return "Something went wrong on our side. We can see it in our log.";
+      return { head: "Something went wrong on our side", more: "We can see it in our log." };
   }
 }

@@ -1,0 +1,20 @@
+import type { ReactNode } from "react";
+
+/** The top of every page: where am I, and where else can I go? */
+export function Top({ children }: { children?: ReactNode }) {
+  return (
+    <header className="top">
+      <div className="wide">
+        <a className="name" href="/">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" aria-hidden="true">
+            <rect x="1" y="1" width="20" height="20" rx="4" strokeWidth="1.6" />
+            <path d="M5 6.5h12M5 15.5h8" strokeWidth="1.6" />
+            <rect x="4" y="9" width="14" height="4" fill="#ffd84d" stroke="none" />
+          </svg>
+          Evidence engine
+        </a>
+        {children}
+      </div>
+    </header>
+  );
+}

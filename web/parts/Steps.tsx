@@ -1,86 +1,105 @@
-import { useEffect, useState } from "react";
-
 import type { Shown } from "../lib/api.ts";
 import type { Refused } from "../lib/lab.ts";
-import { dollars, price, result, states, STEPS, trouble } from "../lib/steps.ts";
+import { dollars, outOf, price, result, spent, states, STEPS, trouble } from "../lib/steps.ts";
+import { Clock } from "./Clock.tsx";
 
-const FULL_BAR = 10; // seconds. The same for every question, so that two of them can be compared
-
-/** The seven steps: what happens now, what came out, how long it took. `refused` is known only in
- *  the lab: a visitor reads how much the check refused and why, not what. */
-export function Steps({ shown, busy, refused }: { shown: Shown | null; busy: boolean; refused?: Refused[] }) {
+/** The seven steps in short, beside the papers: what happens now, and how long it takes. */
+export function Progress({ shown, busy }: { shown: Shown; busy: boolean }) {
   const now = states(shown, busy);
-  const sum = (of: "seconds" | "cost") => shown?.steps.reduce((all, step) => all + step[of], 0) ?? 0;
+  const seconds = spent(shown, "seconds");
   return (
-    <section className="steps" aria-label="Steps">
-      <h2>{!shown ? "What happens when you ask" : busy ? "What happens now" : "How this answer was made"}</h2>
-      {sum("seconds") > 0.05 && (
-        <p className="total">
-          {sum("seconds").toFixed(1)} seconds, {dollars(sum("cost"))}
-        </p>
-      )}
-      <ol>
-        {STEPS.map(({ name, title, does, fails }, index) => {
+    <aside className="side" aria-label="Steps">
+      <h2>{busy ? "What happens right now" : "It ended here"}</h2>
+      <ol className="progress">
+        {STEPS.map(({ name, title, does }) => {
           const state = now[name];
-          const step = shown?.steps.find((s) => s.name === name);
-          const came = shown && result(name, shown);
-          const why = step && trouble(step);
-          const says = state === "failed" ? fails : (came ?? (state === "skipped" ? "Not reached." : does));
+          const step = shown.steps.find((s) => s.name === name);
           return (
             <li key={name} className={state} aria-current={state === "running" ? "step" : undefined}>
-              <details>
-                <summary>
-                  <span className="mark" aria-hidden="true">
-                    {state === "done" ? "✓" : state === "failed" ? "!" : index + 1}
-                  </span>
-                  <strong>{title}</strong>
-                  <span className="hidden">{state}</span>
-                  {state === "running" ? <Clock /> : step && <Took seconds={step.seconds} />}
-                  <span className={name === "query" && came ? "says code" : "says"}>{says}</span>
-                  {why && <span className="trouble">{why}</span>}
-                </summary>
-                {says !== does && <p>{does}</p>}
-                {step && price(step) && <p>{price(step)}</p>}
-                {step?.out.refused?.map((row, n) => (
-                  <p key={n} className="trouble">
-                    Refused: a {row.what === "row" ? `quote for paper ${row.paper}` : "sentence"}, because {row.why}.
-                    {refused?.[n] && <s>{refused[n].text}</s>}
-                  </p>
-                ))}
-                {name === "record" && shown?.answer && (
-                  <p>
-                    {shown.answer.model}, release {shown.answer.release}
-                  </p>
-                )}
-                {state !== "failed" && <p className="note">{fails}</p>}
-              </details>
+              <span className={`dot ${state}`} aria-hidden="true" />
+              <span>
+                {title}
+                <span className="hidden">, {state}</span>
+              </span>
+              <span className="small time">
+                {state === "running" ? <Clock shown={shown} /> : step?.seconds.toFixed(1)}
+                {(state === "running" || step) && " s"}
+              </span>
+              {state === "running" && <p className="small">{does}</p>}
             </li>
           );
         })}
       </ol>
-    </section>
+      <p className="foot small time">
+        {busy ? <Clock shown={shown} plus={seconds} /> : seconds.toFixed(1)} seconds
+        {busy ? " so far" : `, ${dollars(spent(shown, "cost"))}`}
+      </p>
+    </aside>
   );
 }
 
-function Took({ seconds }: { seconds: number }) {
-  if (seconds < 0.05) return null; // our own code needs a few thousandths
+/** The seven steps in full: who did it, what came out, what it cost, and when it happened.
+ *  Without a question: what each of them is there for. `refused` is known only in the lab: a visitor
+ *  reads how much the check refused and why, not what. */
+export function Timeline({ shown, refused }: { shown?: Shown; refused?: Refused[] }) {
+  const now = shown && states(shown, false);
+  const whole = shown ? spent(shown, "seconds") : 0; // a sample written by hand took no time
+  let before = 0;
   return (
-    <>
-      <span className="time">{seconds.toFixed(1)} s</span>
-      <span className="bar">
-        <span style={{ width: `${Math.min(100, (seconds / FULL_BAR) * 100)}%` }} />
-      </span>
-    </>
+    <ol className="timeline" id="every-step" tabIndex={-1}>
+      {STEPS.map(({ name, title, who, does, fails }, index) => {
+        const step = shown?.steps.find((s) => s.name === name);
+        const out = shown ? outOf(shown, name) : {};
+        const state = now?.[name];
+        const why = step && trouble(step);
+        const cost = step && price(step);
+        const came = shown && result(name, shown);
+        const otherwise = state === "failed" ? fails : state === "skipped" ? "Not reached." : does;
+        const from = before;
+        before += step?.seconds ?? 0;
+        return (
+          <li key={name} className={state}>
+            <div>
+              <strong>
+                {index + 1}. {title}
+              </strong>
+              <span className="small quiet">{out.by === "code" ? "plain code" : who}</span>
+            </div>
+            <div>
+              <p>{came ?? otherwise}</p>
+              {!shown && <p className="small quiet">{fails}</p>}
+              {out.query && <code>{out.query}</code>}
+              {why && <p className="trouble">{why}</p>}
+              {out.refused?.map((row, n) => (
+                <p key={n} className="trouble">
+                  Refused: a {row.what === "row" ? `quote for paper ${row.paper}` : "sentence"}, because {row.why}.
+                  {refused?.[n] && <s>{refused[n].text}</s>}
+                </p>
+              ))}
+              {cost && <p className="small quiet">{cost}</p>}
+              {name === "record" && shown?.answer && (
+                <p className="small quiet">
+                  Request {shown.answer.request_id}, {shown.answer.model}, release {shown.answer.release}
+                </p>
+              )}
+              {name === "record" && shown?.problem?.request_id && (
+                <p className="small quiet">Request {shown.problem.request_id}</p>
+              )}
+            </div>
+            {step && whole > 0 && (
+              <div className="when">
+                <span className="bar" aria-hidden="true">
+                  <span
+                    className={step.calls ? undefined : "own"}
+                    style={{ left: `${(from / whole) * 99}%`, width: `${(step.seconds / whole) * 99}%` }}
+                  />
+                </span>
+                <span className="time">{step.seconds.toFixed(1)} s</span>
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
-}
-
-/** Counts while a step is running. */
-function Clock() {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    const start = performance.now();
-    const timer = setInterval(() => setSeconds((performance.now() - start) / 1000), 100);
-    return () => clearInterval(timer);
-  }, []);
-  return <Took seconds={seconds} />;
 }

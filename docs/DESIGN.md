@@ -20,31 +20,29 @@ Someone types a research question ("What causes fast radio bursts?") or a claim 
 +----------------------------------------------------+
 | [ Power posing increases testosterone    ] [ Ask ] |
 +----------------------------------------------------+
-| PAPERS DISAGREE     1 supports · 4 contradict      |
+| PAPERS DISAGREE                                    |
+| 1 supports    4 contradict    7 don't say          |
+| [1]           [2][3][4][5]    [6][7][8][9]...      |
 |                                                    |
-| The original 2010 study reported that high-power   |
-| posing raised testosterone. Several later studies  |
-| did not find this... [1][2][3][4][5]               |
+| The original 2010 study [1] reported that high-    |
+| power posing raised testosterone. Several later    |
+| studies did not find this: a repeated-posing       |
+| study [2], a replication [3]...                    |
 |                                                    |
-| SUPPORTS                                           |
+| From 22 papers to 5 quotes        8.0 s    $0.0031 |
++----------------------------------------------------+
+| EVIDENCE  |  How it was made  |  Also read (7)     |
+|                                                    |
+| SUPPORTS THE CLAIM                                 |
 | [1] Power Posing: Brief Nonverbal Displays... 2010 |
 |     "High-power posers experienced elevations in   |
 |     testosterone..."                               |
-| CONTRADICTS                                        |
+| CONTRADICTS IT                                     |
 | [3] The effects of power posing on... 2024         |
 |     "Power posing was not found to replicate..."   |
 +----------------------------------------------------+
-| HOW THIS ANSWER WAS MADE         8.0 s     $0.0031 |
-| ✓ Limit     35 of 500 characters                   |
-| ✓ Query     "power posing" AND (testo...     2.1 s |
-| ✓ Search    22 papers match                  1.9 s |
-| ✓ Prepare   12 to read, 10 set aside               |
-| ✓ Judge     1 supports, 4 contradict         4.0 s |
-| ✓ Check     5 quotes stand, 0 refused              |
-| ✓ Record                                           |
-+----------------------------------------------------+
 ```
-*A real answer of 27 December 2026, shortened. On a wide screen the steps stand on the right.*
+*A real answer of 27 December 2026, shortened. Every number leads to its paper. "How it was made" shows the seven steps. While an answer is on its way, they stand beside the papers.*
 
 **The label describes the papers we found. It doesn't say what is true.** The page says this next to the label.
 
@@ -65,6 +63,7 @@ Someone types a research question ("What causes fast radio bursts?") or a claim 
 | R5 | A paper marked as retracted never counts as evidence | never | code and test cases |
 | R6 | It is quick | papers in 4 s, answer in 12 s, for 9 of 10 requests (target). It stops at 25 s | the record of every request |
 | R7 | It opens at once | page visible in 2 s, even when the API is asleep; usable on a 360-pixel phone (target) | a test opens the page in a browser, 360 pixels wide; the time by hand, on a phone |
+| R12 | Everybody can use it | a keyboard is enough; no breach of [WCAG 2.2](https://www.w3.org/TR/WCAG22/), level AA, that a program can find | the same tests: every state, on a phone and on a wide screen, light and dark |
 
 | # | We can rely on | Number | How we check it |
 |---|---|---|---|
@@ -85,7 +84,7 @@ So when in doubt, the app says less. Three rules follow, and code enforces them,
 2. The label is computed from the checked quotes. The model doesn't choose it.
 3. If the search fails, there is no answer. The model never answers from what it learned in training.
 
-Health questions are treated like every other topic (decision D10). Every answer carries the same line: *"Made from paper abstracts. It can be wrong. Open the papers before you rely on it."*
+Health questions are treated like every other topic (decision D10). Every answer carries the same line: *"Made from abstracts, not from whole papers. It can be wrong: open the papers before you rely on it."*
 
 ## 4. The parts
 
@@ -235,13 +234,14 @@ Every request has one deadline of 25 s. Inside it, the query gets 3 s, the searc
 | The query call fails or returns a bad query | the answer as always; step 2 says that our code wrote the query | uses the code-written query |
 | OpenAlex is slow, busy or down | "The paper search isn't answering. Try again in a minute." The examples still work | one repeat if there's time, then stops. No answer from the model |
 | OpenAlex returned an incomplete result | "Some papers may be missing" | goes on, and notes it |
-| The judge call fails or takes too long | the papers, and "We couldn't write a checked answer this time" | one repeat if there's time |
+| The judge call fails or takes too long | "No answer this time", and the papers | one repeat if there's time |
 | The form is broken | the same | counts as a failed call |
 | Quotes aren't in the abstracts | fewer papers in the answer; step 6 says how many it refused, and why | drops them, counts them |
 | No paper answers | "Not enough evidence", and the closest papers | normal result, not an error |
-| Today's free searches or model money are used up | "Today's searches are used up. New ones from 14:30. Here are answers we saved." | stops asking until the time the provider names. OpenAlex refills once a day at a time of its own for each account, OpenRouter at midnight UTC |
+| Today's free searches or model money are used up | "Today's searches are used up. New ones from 14:30. The saved answers still work." | stops asking until the time the provider names. OpenAlex refills once a day at a time of its own for each account, OpenRouter at midnight UTC |
 | The container was asleep | the page is there; "Waking up" | the page called `/health` when it opened |
-| The visitor presses Ask twice, or closes the tab | nothing special | the button is off while an answer is on its way. A request that nobody waits for any more costs $0.003 at most. Its record says "left", so it counts neither as an answer nor as a problem |
+| The visitor presses *Stop*, or closes the tab | "Stopped", and the papers found so far | the connection ends, and with it our work: no further call goes out. What the request has already used costs $0.003 at most. Its record says "left", so it counts neither as an answer nor as a problem |
+| The visitor presses *Ask* twice | nothing special | meanwhile the button says *Stop*, and it ignores the second press of a double click |
 | A release is bad | wrong or missing answers | one command sends visitors back to the previous release |
 
 ### Who notices a failure
@@ -257,7 +257,7 @@ GitHub runs the tests on every pull request. A release is then one command on th
 
 **So we limit what the model can do.** It has no tools, no keys and nobody's private data. At worst, a hostile abstract makes it write a misleading sentence, backed by a real quote from that same abstract. It can't read files, send anything away or see another visitor's question. The test set has a case with a planted instruction.
 
-**What reaches the page:** plain text only. Links are built by our code from the paper's DOI. A link written by the model is never shown. What the check refused stays in our record: the page learns only how much it was, and why. The one text of a model that is shown unchecked is its search query.
+**What reaches the page:** plain text only. Links are built by our code from the paper's DOI. A link written by the model is never shown. What the check refused stays in our record: the page learns only how much it was, and why. A number in a sentence leads to a paper only if that paper's quote passed the check. Every other number stays plain text. The one text of a model that is shown unchecked is its search query.
 
 **The lab** (section 10) can break parts and shows whole records. So it isn't in the container, and it answers only on the laptop where it runs.
 
@@ -402,7 +402,7 @@ The rule for the busiest moment: five times the average.
 | 10,000 | 30,000 a day, 1.7 a second at peak | money: $60 a day for searches, $36 for the model. The free $1 lasts for 500 searches | keep answers to repeated questions in a database; OpenAlex's $10,000-a-year plan includes $100 a day, less than half the price of paying per search; two or more containers |
 | 1,000,000 | 3 million a day, 174 a second at peak | OpenAlex allows 30 requests a second; searches would cost $6,000 a day | our own search index. The data is free to copy: 156 million abstracts, about 200 GB of text (estimate) |
 
-The seven steps stay the same at every size. What changes is where the papers come from and where answers are kept. The page is a set of ready-made files: a first visit loads 9 of them, 193 kB (measured), and [Vercel's free plan](https://vercel.com/docs/plans/hobby) ends at 1,000,000 files a month. That's about 3,700 first visits a day. After that, the same files go to a paid plan or to another host.
+The seven steps stay the same at every size. What changes is where the papers come from and where answers are kept. The page is a set of ready-made files: a first visit loads up to 12 of them, 243 kB (measured in a browser, compressed), and [Vercel's free plan](https://vercel.com/docs/plans/hobby) ends at 1,000,000 files a month. That's about 2,700 first visits a day. After that, the same files go to a paid plan or to another host.
 
 ## 12. What stays out, and when it comes in
 
@@ -419,7 +419,7 @@ The seven steps stay the same at every size. What changes is where the papers co
 | A tracing product such as Langfuse | reading the records by hand takes too long |
 | Releasing to a few visitors first | there are enough visitors to see a difference. Ten a day are not |
 | Releases that go out by themselves | we release more than once a day |
-| A button "This answer is wrong" | the first visitors are people we don't know. Until then they tell us. (Decision D17 proposes four such buttons now) |
+| A button "This answer is wrong" | decided with D17: four of them come together with the page *Quality* |
 
 ## 13. The weakest points
 We reviewed this design against its own promises. What we found, worst first:
@@ -472,6 +472,8 @@ All six are corrected. Now a test fails for each of 59 safeguards that we remove
 
 **On 27 December 2026** the base code of all four steps stands: the whole path with its tests, the command in the terminal, the API and its container, the page with its live steps, the lab, the three judges, the load test and the release script. Of the 40 cases, seven are written, three of them with real replies. One of these three fails because of a mistake that we know (section 13). The 100 SciFact pairs (34 support, 33 contradict, 33 don't say) are measured since 29 December. Still missing, because they need money, a cloud account or people: the numbers for whole answers (R2, R3), the other 33 cases, and the first release.
 
+**The new pages** (decision D17) come in four parts. Since 29 December the first one is there: the answer, on its way with *Stop* and finished, and the lab in the same look. The start page and the page *Quality* with its four buttons follow.
+
 If time runs short, these go first, in this order: the weekly live run, 50 of the 100 SciFact pairs. The quote check, the "never" list and the spending limits stay.
 
 ## Appendix: what was measured
@@ -509,6 +511,7 @@ On 27 December 2026, the review of the code. No model was asked. SciFact's 5,183
 | Finding the end of a sentence | 96.5% of the data set's ends are found; 0.5% of what the rule finds isn't one there |
 | Titles that start with "retracted" or "withdrawn" | of 125 from OpenAlex, our first rule called 22 retracted, 5 of them wrongly. Now it's 17, all rightly by our own reading |
 | Safeguards removed one at a time in a copy | 9 of 40 were missed by all tests. Now it's none of 59 |
+| Mistakes planted in the new page, one at a time in a copy (29 December) | 4 of 16 were missed by all tests. Now it's none of 17 |
 
 On 27 December 2026, the first ten real requests: six claims and four questions, three at a time, from a laptop, with Claude Haiku 5.5. This shows time and cost. Whether the answers are right wasn't measured. The records are in `evals/runs/first-ten/`.
 

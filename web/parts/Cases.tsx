@@ -8,20 +8,22 @@ export function Cases() {
   const passed = done?.cases.filter((one) => one.passed).length;
   const known = done?.cases.filter((one) => one.known).length;
   return (
-    <section className="try" aria-label="The evals">
+    <section className="part" aria-label="The evals">
       <h2>Run the evals</h2>
-      <p>
+      <p className="try">
         Every case is a question whose right result we know. They run here with saved answers: that is free, and it
         tests our code. How good the model is, only a run with the real model can tell (about $0.001 for each case).
       </p>
-      <button onClick={async () => setDone(await runCases())}>Run all cases</button>
+      <button className="button first" onClick={async () => setDone(await runCases())}>
+        Run all cases
+      </button>
       {done && (
         <>
           <p role="status">
             {passed} of {done.cases.length} passed{known ? `, ${known} failed because of a mistake that we know` : ""}.
             Rules broken: {value(done.scores["rules broken (must be 0)"])}.
           </p>
-          <div className="scroll">
+          <div className="scroll small" tabIndex={0} role="region" aria-label="All cases">
             <table>
               <thead>
                 <tr>

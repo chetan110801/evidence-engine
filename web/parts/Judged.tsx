@@ -4,8 +4,8 @@ import { type Judged as Given, value } from "../lib/lab.ts";
 export function Judged({ judged }: { judged: Given }) {
   const { rules_broken: broken, expected, fails_today: known } = judged;
   return (
-    <section className="judged" aria-label="What the evals say">
-      <h3>What the evals say</h3>
+    <section className="box" aria-label="What the evals say">
+      <h2>What the evals say</h2>
       {broken.length === 0 ? (
         <p>
           ✓ No rule is broken: every sentence has a quote, every quote stands in its paper, nothing retracted or

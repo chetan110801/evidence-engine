@@ -1,442 +1,32 @@
+/* What only this app has. The colours, the letters and the parts that every page is made of stand in
+   look.css. */
+
 :root {
-  color-scheme: light dark;
-  --text: light-dark(#17191d, #ecebe8);
-  --quiet: light-dark(#5b6068, #a3a8b0);
-  --page: light-dark(#ffffff, #15171a);
-  --box: light-dark(#f4f5f7, #1f2227);
-  --line: light-dark(#dcdfe4, #363b43);
-  --accent: light-dark(#1f5fbf, #8ab4f8);
-  --halo: light-dark(#cce3fd, #24406b);
-  --marker: light-dark(#ffeb99, #54470f); /* this exact sentence stands in the paper */
-  --good: #0a8a1f;
-  --bad: light-dark(#c62f30, #e35d5e);
-  --warn: light-dark(#8a4b00, #f0b46a);
-  --supports: light-dark(#257de0, #338ced);
-  --contradicts: light-dark(#f47230, #e76624);
+  /* The sides a paper can be on */
+  --supports: light-dark(#1f5fbf, #8ab4f8);
+  --on-supports: light-dark(#ffffff, #10141c);
+  --supports-soft: light-dark(#dbe9fd, #1d3557);
+  --supports-text: light-dark(#123f86, #c5dbff);
+  --contradicts: #f47230;
+  --on-contradicts: #17191d;
+  --contradicts-soft: light-dark(#fde4d3, #4b2611);
+  --contradicts-text: light-dark(#7d3206, #ffcfb3);
 }
 
-* {
-  box-sizing: border-box;
-  min-width: 0;
-}
-
-body {
-  margin: 0;
-  background: var(--page);
-  color: var(--text);
-  font: 1rem/1.55 system-ui, sans-serif;
-}
-
-main {
-  max-width: 74rem;
-  margin: 0 auto;
-  padding: 1.25rem 1rem 3rem;
-  overflow-wrap: anywhere; /* a long title or address must not widen a phone's page */
-}
-
-header p,
-footer p {
-  max-width: 42rem;
-}
-
-h1 {
-  margin: 0;
-  font-size: 2rem;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-h2 {
-  margin: 1.5rem 0 0.5rem;
-  font-size: 1.15rem;
-}
-
-h3 {
-  margin: 1.5rem 0 0.25rem;
-  font-size: 1rem;
-}
-
-a {
-  color: var(--accent);
-}
-
-/* On a phone: the question with its answer, the steps, the examples. Before the first question the
-   examples come before the steps. */
-.engine {
-  display: grid;
-  gap: 1.5rem;
-}
-
-.idle .steps {
-  order: 1;
-}
-
-/* On a wide screen the steps stand on the right. */
-@media (min-width: 60rem) {
-  main {
-    padding-inline: 2rem;
-  }
-
-  .engine {
-    grid-template: auto 1fr / minmax(0, 1fr) 25rem;
-    column-gap: 3.5rem;
-    align-items: start;
-  }
-
-  .engine > .steps {
-    position: sticky;
-    top: 1rem;
-    grid-area: 1 / 2 / span 2;
-    max-height: calc(100vh - 2rem);
-    overflow-y: auto;
-  }
-}
-
-/* ---------------------------------------------------------------- the question */
-
-label,
-legend {
-  display: block;
-  margin-bottom: 0.25rem;
-  padding: 0;
-  font-weight: 600;
-}
-
-textarea,
-input[type="text"] {
-  width: 100%;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  background: var(--box);
-  color: inherit;
-  font: inherit; /* at least 16 pixels, or phones zoom in */
-}
-
-button {
-  min-height: 2.75rem; /* wide enough for a thumb */
-  margin-top: 0.5rem;
-  padding: 0 1.5rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: var(--accent);
-  color: var(--page);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-
-button.link {
-  margin: 0;
-  padding: 0;
-  background: none;
-  color: var(--accent);
-  font-weight: 400;
-  text-align: left;
-  text-decoration: underline;
-}
-
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.status {
-  min-height: 1.55em; /* the page doesn't jump when the text appears */
-  color: var(--quiet);
-}
-
-.note,
-footer {
-  color: var(--quiet);
-  font-size: 0.9rem;
-}
-
-/* ---------------------------------------------------------------- the answer */
-
-.asked {
-  margin-top: 0;
-  font-size: 1.4rem;
-  line-height: 1.25;
-}
-
-.label {
-  margin: 1rem 0;
-  padding: 1rem 1.25rem;
-  border-radius: 0.75rem;
-  background: var(--box);
-}
-
-.label strong {
-  display: block;
-  font-size: 1.6rem;
-  line-height: 1.2;
-}
-
-.label p {
-  margin: 0.25rem 0 0;
-}
-
-/* How many papers stand on each side. The numbers are written below it. */
-.sides {
+/* Things that belong together, one below the other */
+.part {
   display: flex;
-  gap: 2px;
-  height: 8px;
-  margin: 0.75rem 0 0.35rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1.1rem;
 }
 
-.sides span {
-  flex-basis: 0;
-  border-radius: 4px;
-}
-
-.sides .supports {
-  background: var(--supports);
-}
-
-.sides .contradicts {
-  background: var(--contradicts);
-}
-
-h3.supports,
-h3.contradicts {
-  padding-left: 0.6rem;
-  border-left: 4px solid var(--supports);
-}
-
-h3.contradicts {
-  border-color: var(--contradicts);
-}
-
-.answer {
-  font-size: 1.1rem;
-}
-
-.warning,
-.problem,
-.trouble {
-  color: var(--warn);
-}
-
-.warning {
-  font-size: 0.9rem;
-}
-
-.problem {
-  font-size: 1.1rem;
-}
-
-.examples,
-.papers {
-  margin: 0;
-  padding: 0;
-  list-style: none; /* the papers carry their own numbers */
-}
-
-.examples li {
-  padding: 0.35rem 0;
-}
-
-.examples .link {
-  min-height: 0;
-  padding: 0.35rem 0;
-}
-
-.examples .note {
-  display: block;
-}
-
-.papers li {
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.papers li:target {
-  background: var(--box);
-}
-
-.retracted a {
-  text-decoration: line-through;
-}
-
-blockquote {
-  margin: 0.4rem 0 0;
-}
-
-mark {
-  padding: 0.1em 0.2em;
-  background: var(--marker);
-  color: inherit;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-
-mark::before {
-  content: "“";
-}
-
-mark::after {
-  content: "”";
-}
-
-details {
-  margin-top: 1rem;
-}
-
-summary {
-  min-height: 2.75rem;
-  color: var(--accent);
-  cursor: pointer;
-}
-
-/* ---------------------------------------------------------------- the steps */
-
-.steps h2,
-.others h2 {
-  margin-top: 0;
-}
-
-.steps ol {
-  margin: 0;
-  padding: 0;
-  list-style: none; /* the marks carry the numbers */
-}
-
-.steps li {
-  position: relative;
-  padding: 0 0 1rem 2.75rem;
-}
-
-.steps li:not(:last-child)::before {
-  content: "";
-  position: absolute;
-  top: 2rem;
-  bottom: 0;
-  left: 0.9rem;
-  width: 2px;
-  background: var(--line);
-}
-
-.steps li.done:not(:last-child)::before {
-  background: var(--good);
-}
-
-.steps details {
-  margin: 0;
-  font-size: 0.9rem;
-}
-
-.steps summary {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.15rem 0.5rem;
-  align-content: start;
-  color: inherit;
-  list-style: none;
-}
-
-.steps summary::-webkit-details-marker {
-  display: none;
-}
-
-.steps strong {
-  font-size: 1rem;
-}
-
-.steps details p {
-  margin: 0.35rem 0 0;
-}
-
-.mark {
-  position: absolute;
-  left: 0;
-  display: grid;
-  place-items: center;
-  width: 1.9rem;
-  height: 1.9rem;
-  border: 2px solid var(--line);
-  border-radius: 50%;
-  background: var(--page);
-  color: var(--quiet);
-  font-weight: 600;
-}
-
-.done .mark {
-  border-color: var(--good);
-  background: var(--good);
-  color: #fff;
-}
-
-.failed .mark {
-  border-color: var(--bad);
-  background: var(--bad);
-  color: #fff;
-}
-
-.running .mark {
-  border-color: var(--accent);
-  color: var(--accent);
-  animation: ring 1.2s ease-out infinite;
-}
-
-@keyframes ring {
-  from {
-    box-shadow: 0 0 0 0 var(--halo);
-  }
-  to {
-    box-shadow: 0 0 0 0.6rem transparent;
-  }
-}
-
-.waiting strong,
-.skipped strong {
-  color: var(--quiet);
-}
-
-.time {
-  grid-area: 1 / 2;
-  font-variant-numeric: tabular-nums;
-}
-
-.says {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  color: var(--quiet);
-}
-
-.done .says {
-  color: var(--text);
-}
-
-.code {
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 0.85rem;
-}
-
-.bar {
-  grid-column: 1 / -1;
-  grid-row: 3;
-  height: 6px;
-  margin-top: 0.2rem;
-  border-radius: 3px;
-  background: var(--halo);
-}
-
-.bar span {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--supports);
+.part > .button {
+  align-self: flex-start;
 }
 
 .trouble {
-  grid-column: 1 / -1;
-  grid-row: 4;
+  color: var(--warn-text);
 }
 
 .trouble s {
@@ -444,104 +34,432 @@ summary {
   color: var(--quiet);
 }
 
-.total {
-  margin: -0.5rem 0 0.75rem;
+.lead {
+  max-width: 46ch;
+  color: var(--soft);
+  font-size: 1.2rem;
+  line-height: 1.5;
+}
+
+/* ---------------------------------------------------------------- the question */
+
+.ask {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ask > div {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.4rem 0.4rem 0.4rem 1rem;
+  border: 1.5px solid var(--edge);
+  border-radius: 0.75rem;
+}
+
+.ask > div:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+
+.ask textarea {
+  flex: 1;
+  field-sizing: content; /* as high as its text. A browser that can't do that lets it scroll */
+  max-height: 11rem;
+  padding: 0.55rem 0;
+  border: 0;
+  outline: 0; /* the box around it shows it */
+  background: none;
+  font-size: 1.05rem;
+  resize: none;
+}
+
+.ask textarea:read-only {
+  color: var(--soft);
+}
+
+.ask .button {
+  flex: none;
+  min-width: 4.75rem; /* "Ask" and "Stop" are equally wide, so nothing moves */
+}
+
+.examples li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+}
+
+/* ---------------------------------------------------------------- what happens, and the conclusion */
+
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 2rem 4rem;
+}
+
+.said {
+  display: flex;
+  flex: 999 1 35rem;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.result > .side {
+  flex: 1 1 17.5rem;
+}
+
+.asked {
+  color: var(--soft);
+  font-size: 1.2rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-wrap: wrap;
+}
+
+.big {
+  margin: 0.25rem 0 0.35rem;
+  font-size: clamp(2.1rem, 5vw, 3rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+/* On a phone, the steps stand far below. So the time stands here as well. */
+@media (min-width: 60rem) {
+  .narrow {
+    display: none;
+  }
+}
+
+.squares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.75rem;
+}
+
+.squares > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.35rem;
+}
+
+.square {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1.5px solid transparent;
+  border-radius: 0.375rem;
+  background: var(--track); /* no paper yet */
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.square.little {
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 0.3rem;
+  font-size: var(--small);
+}
+
+.square.supports,
+.patch.supports {
+  background: var(--supports);
+  color: var(--on-supports);
+}
+
+.square.contradicts,
+.patch.contradicts {
+  background: var(--contradicts);
+  color: var(--on-contradicts);
+}
+
+.square.answers,
+.patch.answers {
+  background: var(--text);
+  color: var(--page);
+}
+
+.square.rest {
+  border-color: var(--edge);
+  background: var(--page);
+}
+
+a.square:hover {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.patch {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-right: 0.6rem;
+  border-radius: 0.2rem;
+}
+
+.sentences {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  max-width: 66ch;
+  font-size: 1.2rem;
+  line-height: 1.6;
+}
+
+.sources {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  vertical-align: 2px;
+}
+
+.source {
+  min-width: 1.625rem;
+  padding: 0 0.3rem;
+  border-radius: 0.3rem;
+  background: var(--track);
+  color: var(--text);
+  font-size: var(--small);
+  font-weight: 600;
+  line-height: 1.625rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.source.supports {
+  background: var(--supports-soft);
+  color: var(--supports-text);
+}
+
+.source.contradicts {
+  background: var(--contradicts-soft);
+  color: var(--contradicts-text);
+}
+
+.source:hover {
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+/* ---------------------------------------------------------------- beside it: the steps, the numbers */
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.progress li {
+  display: grid;
+  grid-template-columns: 1.25rem 1fr auto;
+  align-items: center;
+  gap: 0.1rem 0.75rem;
+}
+
+.progress p {
+  grid-column: 2;
+  color: var(--soft);
+}
+
+.progress .running {
+  font-weight: 600;
+}
+
+.progress .running p,
+.progress .running .time {
+  font-weight: 400;
+}
+
+.progress .waiting,
+.progress .skipped,
+.progress .time {
   color: var(--quiet);
 }
 
-.hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+.funnel {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem 0.9rem;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .running .mark {
-    animation: none;
+.funnel div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+}
+
+.funnel dt {
+  font-size: 1.2rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+.side div.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+/* ---------------------------------------------------------------- behind it: papers */
+
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+  align-items: start;
+  gap: 2.25rem 3rem;
+}
+
+.papers {
+  display: grid;
+  gap: 1.5rem 3rem;
+}
+
+/* Never more than two: 40% of the room for each leaves none for a third */
+.papers.two {
+  grid-template-columns: repeat(auto-fit, minmax(min(max(20rem, 40%), 100%), 1fr));
+}
+
+.paper {
+  display: grid;
+  grid-template-columns: 1.625rem 1fr;
+  align-content: start;
+  gap: 0.75rem;
+  border-radius: 0.25rem;
+}
+
+.paper > :only-child {
+  grid-column: 1 / -1;
+}
+
+/* A press on a number leads here */
+.paper:focus,
+.timeline:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 0.6rem;
+}
+
+.paper a {
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration-color: var(--edge);
+}
+
+.paper a:hover {
+  color: var(--accent);
+}
+
+.paper p {
+  margin-top: 0.3rem;
+}
+
+.paper blockquote {
+  margin-top: 0.5rem;
+}
+
+.retracted a {
+  text-decoration: line-through;
+}
+
+/* ---------------------------------------------------------------- behind it: every step */
+
+.timeline li {
+  display: grid;
+  grid-template-columns: 10.5rem 1fr 13.75rem;
+  align-items: baseline;
+  gap: 0.4rem 1.5rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.timeline li > div:first-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.timeline p + p,
+.timeline code {
+  display: block;
+  margin-top: 0.3rem;
+}
+
+.timeline .skipped {
+  color: var(--quiet);
+}
+
+.when {
+  display: grid;
+  grid-template-columns: 1fr 3rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.when .time {
+  text-align: right;
+}
+
+@media (max-width: 52rem) {
+  .timeline li {
+    grid-template-columns: 1fr;
+  }
+
+  .timeline li > div:first-child {
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 0 0.6rem;
   }
 }
 
 /* ---------------------------------------------------------------- the lab, only on a laptop */
 
-nav {
-  display: flex;
-  gap: 1.5rem;
-  margin-bottom: 1.5rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--line);
-}
-
-fieldset {
-  margin: 0 0 1.25rem;
-  padding: 0;
-  border: 0;
-}
-
-.choices {
+.chips {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.choices label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2.75rem;
-  margin: 0;
-  padding: 0 0.9rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
+.chips .button {
+  height: 100%;
+  padding-block: 0.4rem;
   font-weight: 400;
-  cursor: pointer;
+  text-align: left;
 }
 
-.choices label:has(:checked) {
+.chips [aria-pressed="true"] {
   border-color: var(--accent);
-  background: var(--halo);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.1rem 1.35rem;
+  border-radius: 0.75rem;
+  background: var(--box);
 }
 
 .try {
   max-width: 48rem;
 }
 
-.verdict,
-.judged {
-  padding: 0.75rem 1rem;
-  border-radius: 0.5rem;
-  background: var(--box);
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
 }
 
-.judged {
-  margin-top: 1.5rem;
-}
-
-.judged h3,
-.judged p {
-  margin: 0 0 0.35rem;
-}
-
-.scroll {
-  overflow-x: auto; /* a wide table scrolls, the page doesn't */
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-}
-
-th,
-td {
-  padding: 0.4rem 0.75rem 0.4rem 0;
-  border-bottom: 1px solid var(--line);
-  text-align: left;
-  vertical-align: top;
-}
-
-footer {
-  margin-top: 3rem;
-  border-top: 1px solid var(--line);
+.serif {
+  font: 1.0625rem/1.7 var(--serif);
 }
