@@ -408,12 +408,13 @@ We reviewed this design against its own promises. What we found, worst first:
 | Weak point | What we do about it |
 |---|---|
 | **No model has been measured yet.** Ten real questions gave times, costs and one mistake of ours (step 2), but no score. Of the seven cases, three have a real reply of the model. The other four replies are written by hand: they test our code, not the model | **blocks the rest:** the first live run of the cases |
-| **We can't see every paper.** Only 156 of 302 million works have an abstract. For Elsevier's articles from 2022-2025 it's 32% (measured). "Not enough evidence" can mean "we can't read it" | before real users: the page says so next to that label |
+| **We can't see every paper.** Only 156 of 302 million works have an abstract. For Elsevier's articles from 2022-2025 it's 32% (measured). Of 72 well-known papers that we looked up for our cases, 14 have none. "Not enough evidence" can mean "we can't read it" | before real users: the page says so next to that label |
+| **An entry at OpenAlex can be wrong.** Later versions of a review are joined into one entry with an old year: a text from 2023 says 2012. For one study, the introduction stands where the abstract should be | accepted for now: every paper has its link, so a visitor can compare |
 | **A real quote can mislead** (section 5) | code refuses a quote whose denial was left out in front, and the page shows the whole sentence. The rest, before real users: test cases, and the hand check |
 | **A letter can push out the study it comments on.** We find copies by their title, and the newest one stays (section 5). In one of our seven cases a letter to the editor took the place of the study, so its quote is missing | known since 29 December. That case now demands the study, and fails until this is repaired (section 10) |
 | **Counting isn't weighing.** One small study against a large review gives "Papers disagree" | before real users: the counts, year and type stand next to the label. Weighing comes later |
 | **Health questions get a label like any other** | the owner's decision. The warning line is on every answer |
-| **We depend on OpenAlex.** If it's down, there are no new answers | accepted for now: the page and the examples keep working |
+| **We depend on OpenAlex.** If it's down, there are no new answers. On 29 December it refused most searches that came without a key (appendix) | accepted for now: the page and the examples keep working, and no release goes out without a key |
 | **SciFact is about biology and medicine.** Our visitors ask about physics and philosophy too | our own 40 cases cover those |
 | **40 cases are few** | failures from real use become new cases |
 | **The per-visitor limit forgets** when the container restarts | accepted: the limits at the providers don't |
@@ -500,5 +501,13 @@ On 27 December 2026, the first ten real requests: six claims and four questions,
 | Quotes that weren't in the abstract | none of 68 |
 | Queries of the model that we threw away | 2 of 10, for 6 and 8 AND/OR/NOT instead of 5 |
 | The same question with the shortened query | "Does free will exist?": 12 of 12 papers are about free will. With the code-written query it was 8 of 12. *Judged by reading titles* |
+
+On 29 December 2026, while we looked up papers for the test cases. No key, and no model was asked.
+
+| What | Result |
+|---|---|
+| Searches without a key | most were refused for at least a quarter of an hour, 24 of 28 in the last five minutes that we looked: "paused while the search cluster recovers from heavy load". Papers asked for by their DOI still came |
+| What our app did meanwhile: three tries, with the real search and a stand-in for the model | twice the visitor would have read "The paper search isn't answering" after 1 s. Once the repeat got through, and the papers were there after 5.5 s |
+| 72 papers looked up by DOI, well-known ones on the topics of our cases | 14 have no abstract: 8 from Nature journals, 6 from Elsevier |
 
 **Official facts used:** [OpenAlex search](https://help.openalex.org/api/searching/) and [prices](https://help.openalex.org/access/pricing/), [OpenRouter limits](https://openrouter.ai/docs/api-reference/limits), [Cloud Run](https://cloud.google.com/run/pricing) and [Cloud Logging](https://cloud.google.com/stackdriver/pricing) prices, [SciFact](https://github.com/allenai/scifact). All read on 25 December 2026. On 26 December: OpenAlex on [keys and budgets](https://help.openalex.org/api/authentication/) and on [abstracts](https://help.openalex.org/api-entities/works/work-object), and [Cloud Run's known issues](https://docs.cloud.google.com/run/docs/known-issues).

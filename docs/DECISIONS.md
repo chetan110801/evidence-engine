@@ -17,7 +17,7 @@ The choices that shape the evidence engine, and what would make us change them. 
 
 **Reason:** OpenAlex searches 302 million works and answers in about 1.1 s (measured). New papers and retractions arrive there without any work of ours. At 30 questions a day, an index of our own would mean copying, embedding and updating millions of abstracts for no visible benefit.
 
-**Cost:** $0.002 a search. We depend on a service we can't repair, and we can't change how it ranks.
+**Cost:** $0.002 a search. We depend on a service we can't repair, and we can't change how it ranks. When it's overloaded, it refuses searches without a key first (seen on 29 December), so no release goes out without one.
 
 **What would change our mind:** a key paper is missing in more than 2 of 10 test cases *because of the search*. Or we pass 500 searches a day. Or we add texts that OpenAlex doesn't have, such as classic books.
 
