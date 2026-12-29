@@ -43,6 +43,17 @@ def load_saved(case_id: str) -> list[Exchange]:
     return [Exchange.model_validate(e) for e in json.loads(file.read_text(encoding="utf-8"))]
 
 
+def invented(saved: list[Exchange]) -> bool:
+    """Did a person make up its papers? Then they stand in this one file and nowhere else."""
+    return any(e.step == "search" and e.by == "hand" for e in saved)
+
+
+def renewed(saved: list[Exchange], sent: list[Exchange]) -> list[Exchange]:
+    """The saved answers as they are, now with the fingerprints of what our code sends today."""
+    now = {e.step: e.request for e in sent}
+    return [e.model_copy(update={"request": now.get(e.step, e.request)}) for e in saved]
+
+
 def key_paper_read(case: Case, given: list[dict[str, Any]]) -> bool | None:
     """Was one of its key papers among those that the model got to read? None: it names none."""
     wanted = set(case.key_papers)
