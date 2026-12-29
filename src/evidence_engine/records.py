@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, computed_field
 
 type Kind = Literal["claim", "question"]
 type Stance = Literal["supports", "contradicts", "answers", "doesnt_say"]
@@ -99,6 +99,11 @@ class Step(BaseModel):
     tokens_written: int = 0
     cost: float = 0.0
     problem: str | None = None  # why a call failed. It stays, also when the repeat then worked
+    _began: float = PrivateAttr(default_factory=time.perf_counter)
+
+    def so_far(self) -> float:
+        """Seconds since it began, with the pause before a repeat."""
+        return time.perf_counter() - self._began
 
     def done(self, **out: object) -> StepDone:
         return StepDone(**self.model_dump(), out=out)
@@ -158,13 +163,15 @@ class Run(BaseModel):
 
     @contextmanager
     def step(self, name: str) -> Generator[Step]:
-        """Measure a step, also when it fails: a failed call costs time and money too."""
-        step, start = Step(name=name), time.perf_counter()
-        self.steps.append(step)
+        """Measure a step, also when it fails: a failed call costs time and money too.
+        The repeat of a step goes on with its line."""
+        if not self.steps or self.steps[-1].name != name:
+            self.steps.append(Step(name=name))
+        step = self.steps[-1]
         try:
             yield step
         finally:
-            step.seconds = round(time.perf_counter() - start, 3)
+            step.seconds = round(step.so_far(), 3)
 
 
 # ---------------------------------------------------------------- what the page sends

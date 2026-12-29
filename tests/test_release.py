@@ -54,6 +54,7 @@ def test_visitors_come_only_after_three_good_answers(release):
     done, [deploy, questions, keep_old, switch] = release()
     assert done.returncode == 0, done.stderr
     assert "--no-traffic" in deploy
+    assert "--max-instances 1 " in deploy  # the limits per visitor live in its memory
     assert "RELEASE=abc1234" in deploy
     assert "evals.smoke https://candidate.example" in questions
     assert "--update-tags previous=app-7" in keep_old

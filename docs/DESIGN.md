@@ -111,6 +111,12 @@ Health questions are treated like every other topic (decision D10). Every answer
 
 Only steps 2 and 5 use a language model. The other five are ordinary code, which we can test without a model and without money.
 
+**LangGraph carries a request through steps 2 to 6** (decision D19). Each step is a function, and all ways between them stand together at the end of one file. The way forks in two places:
+- No paper has an abstract: the judge is left out, and the answer is "Not enough evidence".
+- A step has failed for good: one function decides how to go on. Without the model's query, the visitor's own words do the search. Without papers or a judge, the visitor hears why there's no answer.
+
+No model chooses the way. That makes it a *workflow*, not an agent: all ways are known in advance, and each one has a test.
+
 **Why step 2 exists.** OpenAlex's keyword search returns only papers that contain *all* the words. For 3 of 10 real topics, the visitor's own words found five papers or fewer (measured). "Why do galaxies spin faster than their visible mass allows?" found 3. Papers use other words: *galaxy rotation*, *dark matter*. With queries we wrote by hand in the papers' words, all 10 topics had fitting papers at the top.
 
 **If step 2 fails,** code writes a simpler query from the visitor's words, joined with OR: six words at most, because OpenAlex slows down queries with more than five AND/OR/NOT. That found fitting papers for 8 of 10 topics (measured; none of those ten queries was longer than six words), so the visitor still gets an answer. A text that ends with a question mark then counts as a question, every other one as a claim.
@@ -230,7 +236,7 @@ The rule for the words in front has gaps, too. It doesn't see a denial *behind* 
 A **release** is one commit: code, prompts and model name together. Every answer shows it, so a wrong answer can be traced to the exact version that made it.
 
 ## 7. When something breaks
-Every request has one deadline of 25 s. Inside it, the query gets 3 s, the search 6 s and the judge 15 s. Repeats happen in one place, our own code; the libraries' automatic repeats are switched off.
+Every request has one deadline of 25 s. Inside it, the query gets 3 s, the search 6 s and the judge 15 s, together with the repeat and the pause before it. Repeats happen in one place, the graph. The libraries beneath it would repeat a failed call, too: that is switched off, and a test counts the calls.
 
 | What breaks | What the visitor sees | What the code does |
 |---|---|---|
@@ -482,7 +488,7 @@ All six are corrected. Now a test fails for each of 59 safeguards that we remove
 
 **The new pages** (decision D17) come in four parts. Since 29 December all of them are there. The first is the answer, on its way with *Stop* and finished, and the lab in the same look. The second is the start page: one checked sentence as an example, and four saved answers that open at once. The third is the page *Quality* (section 10). The fourth stands below every answer: "Is something wrong here?" (sections 7 and 8).
 
-**Ready-made tools** (decision D19) come in three parts. The first is there since 29 December: the page is made of shadcn/ui's parts. The second, LangGraph for the steps and LangChain for the calls of the model, and the third, LangSmith for the traces and the measurements, are decided and not built yet. What this design promises stays, and the same tests and cases have to say so before and after.
+**Ready-made tools** (decision D19) come in three parts. The first is there since 29 December: the page is made of shadcn/ui's parts. The second is there since 30 December: LangGraph carries the steps, and LangChain's client the calls of the model. No real model has answered through them yet. The third, LangSmith for the traces and the measurements, is decided and not built yet. What this design promises stays, and the same tests and cases have to say so before and after.
 
 If time runs short, these go first, in this order: the weekly live run, 50 of the 100 SciFact pairs. The quote check, the "never" list and the spending limits stay.
 
@@ -566,5 +572,19 @@ Then what a version costs in a real request, with the query and the 12 papers sa
 | DeepSeek V4.1 Flash | 2.9 s | 6.3 s | $0.0005 |
 
 *Every quote of Haiku and Luna in these requests stands in its abstract. In one of DeepSeek's eight answers, four don't. Everything together cost $0.33.*
+
+On 30 December 2026, the same program before and after LangGraph and LangChain. A laptop, pretend services, no model.
+
+| What | Before | After |
+|---|---|---|
+| Our own code for one question (median) | 0.9 ms | 4.4 ms |
+| One call of the model, without the model's own time | 0.4 ms | 3.0 ms |
+| From the start of the program to its first answer | 0.4 s | 1.2 s |
+| Memory after the start | 59 MB | 113 MB |
+| 100 visitors at the same moment: 95 have their answer after | 8.5 s | 8.9 s |
+| Its container, with one processor: from the start to the first answer. 0.7 s of it are Docker's own | 1.7 s | 2.7 s |
+| The size of the container | 210 MB | 324 MB |
+| Packages that the program needs | 20 | 50 |
+| Safeguards of the steps and the calls removed one at a time | | 2 of 28 were missed by all tests, both about the time that a repeat gets. Now it's none |
 
 **Official facts used:** [OpenAlex search](https://help.openalex.org/api/searching/) and [prices](https://help.openalex.org/access/pricing/), [OpenRouter limits](https://openrouter.ai/docs/api-reference/limits), [Cloud Run](https://cloud.google.com/run/pricing) and [Cloud Logging](https://cloud.google.com/stackdriver/pricing) prices, [SciFact](https://github.com/allenai/scifact). All read on 25 December 2026. On 26 December: OpenAlex on [keys and budgets](https://help.openalex.org/api/authentication/) and on [abstracts](https://help.openalex.org/api-entities/works/work-object), and [Cloud Run's known issues](https://docs.cloud.google.com/run/docs/known-issues).

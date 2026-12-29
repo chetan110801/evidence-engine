@@ -24,9 +24,9 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **No database and no folder for decision records (ADRs).** The first draft had a local Postgres and an ADR template. The design needs neither: OpenAlex holds the papers, and [DECISIONS.md](DECISIONS.md) holds the decisions.
 
 ## 26 December 2026 · the base code
-- **httpx2 instead of httpx** for our calls: a fork with the same interface, actively maintained by the Pydantic team.
+- **httpx2 instead of httpx** for the search (OpenRouter's library brings httpx along for the calls of the model): a fork with the same interface, actively maintained by the Pydantic team.
 - **Server-Sent Events from FastAPI itself** (`fastapi.sse`), no extra library. The page reads them with `fetch`, because the browser's `EventSource` can only send GET requests.
-- **No SDK for the model**: one POST request and a Pydantic class. `services/live.py` is the only file that knows the provider.
+- **One file knows the model's provider** (`services/live.py`). At first it sent the request itself, since 30 December through LangChain's client (D19). The form is a Pydantic class of ours, then as now.
 - **`require_parameters` in every model request**: two of the five companies that run Haiku don't support forms with a fixed schema, and without this line OpenRouter may pick one of them.
 - **Model replies in the saved cases are marked** `"by": "hand"` or `"by": "live"`. The first six were written by hand, because no key existed yet. Three cases have real replies since 27 December. The page says which kind it shows.
 - **pytest-xdist** runs the tests side by side on the laptop (`-n 6`).
@@ -111,3 +111,19 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **A light runs over the step that is at work**, and over the headline. Whoever has asked the device for less motion sees plain letters.
 - **The arrow behind a link stands in a room of its own**, not in the line: otherwise it sometimes stood alone on the next one.
 - **What we looked at before:** Consensus, Elicit and Perplexity for the box and the sources, Linear and Langfuse for the menu and the steps, and shadcn/ui's *Prompt Input*, *Inline Citation*, *Trace* and *Suggestion*.
+
+## 30 December 2026 · LangGraph and LangChain inside
+- **One graph serves all requests** (`pipeline.py`). It's put together once, at the start. What belongs to a single request comes along with it: its record, its services, its deadline.
+- **LangGraph saves nothing here.** A request takes about eight seconds. If the server dies meanwhile, the visitor asks again, and that is cheaper than a database.
+- **What a step hands on is a class with fixed fields, not a dictionary.** So the type check knows them. But LangGraph silently ignores a wrong name in what a step gives back: only the tests of the whole way notice that.
+- **The pause before a repeat lasts 0.1 to 1.1 seconds** (before: 0.1 to 0.5). LangGraph adds up to a second, at random. A repeat starts only if the longest pause still fits into the step's time.
+- **The obvious switch against repeats makes it worse** (`services/live.py`): with `max_retries=0`, OpenRouter's library beneath LangChain's client takes its own rule, and repeats a failed call for up to an hour. `retries: None` ends all of them.
+- **The library gets a limit of 25 seconds.** Without one it gives up after 5, and the judge often needs longer. The real limits are set by the step.
+- **What the library loads at its first call, we load at the start** (`services/live.py`): 187 modules, a fifth of a second on a laptop. Otherwise the first visitor waits for it, and everybody else, too.
+- **No second processor during the start,** which Google offers (`--cpu-boost`). Loading libraries is work for a single one: in our container, two were no quicker than one (measured).
+- **`finish_reason: "error"` counts as no answer.** The provider reports a failure in the middle of writing with status 200 and half a text, and the library hands that on like any other answer.
+- **An error doesn't name its cause.** The message of a broken form repeats what the model wrote, and that can be a sentence from an abstract or the visitor's words. Errors get into logs.
+- **LangGraph's own log lines are off below WARNING,** because it writes one with the whole error at every repeat. Our record says the same in one word.
+- **LangSmith is switched off in the code** until it's built in. Otherwise a variable in someone's shell would be enough to send every question there.
+- **Our calls don't say that they come from LangChain** (`app_url`, `app_title`), which its client does by itself.
+- **The pretend provider in the tests sends whole answers.** The library refuses one that lacks a number or a header, which our own code didn't need.

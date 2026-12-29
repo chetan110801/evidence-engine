@@ -230,8 +230,8 @@ The choices that shape the evidence engine, and what would make us change them. 
 
 ---
 
-## D13 · One deadline, and repeats only in our own code
-**Choice:** a request may take 25 s in total. A failed call is repeated once, if there's time left. The automatic repeats inside the libraries are off.
+## D13 · One deadline, and repeats only in one place
+**Choice:** a request may take 25 s in total. A failed call is repeated once, if there's time left. Since 30 December LangGraph does that (D19). The automatic repeats of all libraries beneath it are off.
 
 **Alternatives**
 - leave each library's own timeouts and repeats
@@ -239,7 +239,7 @@ The choices that shape the evidence engine, and what would make us change them. 
 
 **Reason:** repeats multiply. If three layers each try three times, one request becomes 27 calls, exactly when the other side is already overloaded. In one place we can count them and stop in time.
 
-**Cost:** we write and test that code ourselves.
+**Cost:** we set the limits ourselves, and tests count the calls.
 
 **What would change our mind:** nothing so far. The limits themselves change with the measured times.
 
@@ -362,40 +362,46 @@ Below each answer, four buttons ask "Is something wrong here?". A click writes t
 ---
 
 ## D19 · Ready-made tools carry the steps, our own code keeps the promise
-**Status:** decided by the owner on 29 December 2026: every part uses the best tool there is today. Which tool takes which part was settled by a trial the same day. The page is built since then, the other rows of the table aren't yet.
+**Status:** decided by the owner on 29 December 2026: every part uses the best tool there is today. Which tool takes which part was settled by a trial the same day. **Built so far** (30 December): the page, and LangGraph and LangChain inside. **Open:** LangSmith, and the measurement before and after with a real model.
 
 **Choice:**
 
 | Part | Tool |
 |---|---|
-| The steps: their order, a time limit for each, one repeat, what happens after a failure | LangGraph |
-| The two calls of the model | LangChain: it sends them to OpenRouter and fills in our forms |
+| The steps: their order, one repeat, what happens after a failure | LangGraph |
+| The two calls of the model | LangChain's client for OpenRouter |
 | Watching: one trace for each question, with the time and the cost of every step | LangSmith, without the visitor's words |
 | Measuring: the cases as a data set, and each version as an experiment next to the others | LangSmith |
 | The parts of the page | shadcn/ui with Tailwind CSS, still on Next.js and React |
 
-Our own code stays where the app keeps its promise: the check of the quotes, the label, the search at OpenAlex, the limits for each visitor, and one record for each request. What a visitor sees of the steps still comes from that record.
+Our own code stays where the app keeps its promise: the time limits, the two forms that the model fills in, the check of the quotes, the label, the search at OpenAlex, the limits for each visitor, and one record for each request. What a visitor sees of the steps still comes from that record.
 
 **Alternatives**
-- our own pipeline, as until now: 164 lines and no new package. But whatever it should do next, we have to write
+- our own pipeline, as before: 164 lines and no new package. But whatever it should do next, we have to write
 - only LangSmith, on top of our own functions: the traces without the graph. The smallest change, and the way back if the graph doesn't earn its place
 - LangGraph's own server, together with LangChain's parts for React: less code between the page and the steps. But both are made for conversations with a history, and here every question stands alone
 - Vercel's AI SDK for the stream: made for chats that write word by word. Here an answer is shown only after its check (D8)
 - Langfuse in place of LangSmith: open source, and we could run it ourselves. That would be one more server to look after
 - for the page, a finished library such as Material UI: more parts at once. But they stay in a package, and whoever wants another look works against it. The parts of shadcn/ui are files in our own repository, so we change them like all our code
 
-**Reason:** LangGraph has ready-made what our pipeline does by hand. In a trial with pretend services it did the same in all six cases: all well, the query's model hangs, the search fails once, its budget is used up, the judge is down, the judge hangs. And LangSmith puts an old prompt next to a new one, question by question. With single records we'd have to do that by hand.
+**Reason:** LangGraph has ready-made most of what our pipeline did by hand. In a trial with pretend services it did the same in all six cases: all well, the query's model hangs, the search fails once, its budget is used up, the judge is down, the judge hangs. And LangSmith puts an old prompt next to a new one, question by question. With single records we'd have to do that by hand.
 
-**Cost** (measured in the trial, on a laptop):
-- the graph adds 2 ms to a question, the tracing 7 more. If LangSmith can't be reached, a question takes no longer
-- the program starts in 1.1 s instead of 0.4 s. Whoever comes first after a pause waits for that, and a small server in the cloud needs longer than a laptop
+**What building it changed.** Two things that the tools can do stayed with us:
+- **The time limits.** LangGraph can stop a step that takes too long, but it counts each attempt anew: a judge with a limit of 15 s could take 30. It knows no deadline for the whole request either. So our code sets both, as before, and a repeat starts only if there's time for it.
+- **The forms.** LangChain can put a form into the request and check the reply. But it words the request in its own way. Then no saved answer would fit any more, and a comparison before and after would mix two changes. So our code builds the request, LangChain sends it as it is, and our code checks the reply. Fourteen real requests from the cases arrived word for word, with one field more: `"stream": false`.
+
+**Cost** (measured on a laptop):
+- the graph adds 3 ms to a question, LangChain's client 3 ms to each of the two calls. The tracing will add about 7 more (trial). If LangSmith can't be reached, a question takes no longer
+- the program starts in 1.2 s instead of 0.4 s, and holds 113 MB of memory instead of 59. Whoever comes first after a pause waits for that, and a small server in the cloud needs longer than a laptop
 - it runs with 50 packages instead of 20, and all of them want updates
+- it saved no code of ours. The files concerned have 525 lines and had 438 (without comments)
+- more code between us and the model, with surprises. Four that we found: with its repeats switched off in the obvious way, the library repeats a failed call for up to an hour. Without a limit of ours, it gives up after 5 s, and the judge often needs longer. It loads 187 modules in the middle of the first visitor's question. And a variable in the shell is enough to send every question to LangSmith. Each one has a test now
 - one more company learns when somebody asks, and how long each step takes. The visitor's words are taken out before anything leaves: in the trial, none of them stood in the 3 MB that were sent. A test has to keep it that way
 - the steps are almost a straight line. So LangGraph brings less here than in a program that waits or goes back
 - a first visit to the page loads 58 kB more: 289 instead of 231. 37 of them are the two parts with difficult behaviour, the tabs and the card that shows a quote as soon as the pointer stands on its number
 
 **As it grows:** LangSmith's free plan holds 5,000 traces a month, each for 14 days. Thirty questions a day are 900. At 30,000 a day we'd send a sample, one in 200.
 
-**What would change our mind:** the same cases, before and after: worse answers, or clearly slower ones. Or an update breaks the steps twice in a month. Then our own pipeline comes back: it's one file behind one function.
+**What would change our mind:** the same cases, before and after: worse answers, or clearly slower ones. Or an update breaks the steps twice in a month. Then our own pipeline comes back: it was one file behind one function, and it still is.
 
 *Background: 17, 26, 27*

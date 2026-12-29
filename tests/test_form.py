@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import traceback
 from typing import Literal
 
 import pytest
@@ -63,3 +64,11 @@ def test_a_broken_reply_is_an_error_and_is_paid_all_the_same(answer):
     with pytest.raises(ServiceError):
         fill(answer, step)
     assert (step.calls, step.tokens_read, step.tokens_written, step.cost) == (1, 100, 10, 0.001)
+
+
+def test_the_error_doesnt_tell_what_the_model_wrote():
+    """Not even in its cause. It can be the visitor's words, or a sentence from an abstract."""
+    wrote = "The sky was green"
+    with pytest.raises(ServiceError) as caught:
+        fill(reply({"colour": wrote}))
+    assert wrote not in "".join(traceback.format_exception(caught.value))

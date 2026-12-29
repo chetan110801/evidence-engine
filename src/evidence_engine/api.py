@@ -54,8 +54,9 @@ def create_app(services: Services | None = None, limit: VisitorLimit | None = No
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         configure_logging(settings.log_level, settings.log_format)
-        # One client for all requests: it keeps connections open, which saves a handshake each
-        # time. The pipeline sets the real time limits; this one only catches a bug.
+        # One client for all searches: it keeps connections open, which saves a handshake each time.
+        # The pipeline sets the real time limits; this one only catches a bug. LangChain's client
+        # does the same for the model.
         async with httpx2.AsyncClient(timeout=DEADLINE) as client:
             app.state.services = services or LiveServices(client, settings)
             yield

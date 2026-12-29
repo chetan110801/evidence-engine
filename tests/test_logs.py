@@ -89,10 +89,11 @@ def test_records_below_the_level_are_dropped() -> None:
     assert out.getvalue() == ""
 
 
-def test_the_question_never_stands_in_a_line_of_the_http_library() -> None:
+@pytest.mark.parametrize("library", ["httpx2", "httpx", "langgraph.pregel._retry"])
+def test_the_question_never_stands_in_a_line_of_a_library(library: str) -> None:
     out = io.StringIO()
     configure_logging("INFO", "json", stream=out)
-    logging.getLogger("httpx2").info("HTTP Request: GET https://search.example/?q=my+question")
+    logging.getLogger(library).info("HTTP Request: GET https://search.example/?q=my+question")
     assert out.getvalue() == ""
 
 

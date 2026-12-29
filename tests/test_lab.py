@@ -31,7 +31,8 @@ def ask_with(broken, case="power-posing", live=None):
 
 @pytest.fixture(autouse=True)
 def _quick(monkeypatch):
-    monkeypatch.setattr("evidence_engine.pipeline.random.uniform", lambda *_: 0)
+    monkeypatch.setattr("random.uniform", lambda *_: 0)  # LangGraph's pause
+    monkeypatch.setattr(pipeline, "LONGEST_PAUSE", 0)
     monkeypatch.setattr(pipeline, "FOR_JUDGE", 0.5)
 
 
