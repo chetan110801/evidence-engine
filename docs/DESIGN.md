@@ -246,6 +246,8 @@ Every request has one deadline of 25 s. Inside it, the query gets 3 s, the searc
 | The query call fails or returns a bad query | the answer as always; step 2 says that our code wrote the query | uses the code-written query |
 | OpenAlex is slow, busy or down | "The paper search isn't answering. Try again in a minute." The examples still work | one repeat if there's time, then stops. No answer from the model |
 | OpenAlex returned an incomplete result | "Some papers may be missing" | goes on, and notes it |
+| One paper has an odd form: a field of another kind, or half an emoji | the answer from the others. Step 4 says "1 unreadable" | leaves that paper out, and counts it |
+| More than half of the papers have one | "Something went wrong on our side" | stops. That's no odd paper, but a new form that we have to learn. An answer from the few that are left would look like any other |
 | The judge call fails or takes too long | "No answer this time", and the papers | one repeat if there's time |
 | The form is broken | the same | counts as a failed call |
 | Quotes aren't in the abstracts | fewer papers in the answer; step 6 says how many it refused, and why | drops them, counts them |
@@ -262,7 +264,7 @@ Every request has one deadline of 25 s. Inside it, the query gets 3 s, the searc
 - **From outside:** a Google uptime check calls `/health` every 5 minutes from three places and sends an e-mail after two failures in a row. That is about 26,000 calls a month; the first million is free.
 - **From inside:** an e-mail when more than 3 requests in 10 minutes ended with a problem. It catches what the first one can't see: OpenAlex or the model is down, while our own API still says "ok".
 - **Why was this one slow, or expensive?** LangSmith shows a request as a tree, each step with its time, its tokens, its cost and its error. It also finds all requests of a kind, such as those whose search took more than 3 s. It doesn't know the question: that stands only in our log, under the same number.
-- **By reading, once a week:** one command prints the number of requests, of problems and of visitors who left before the answer, the times, the cost, and the share of "not enough evidence" and of dropped quotes. Below them it lists every answer that visitors have called wrong, with the question and the reasons. Someone reads those first, and then ten others. A wrong answer raises no error, so only reading finds it. A real mistake becomes a test case, which every later version has to pass.
+- **By reading, once a week:** one command prints the number of requests, of problems and of visitors who left before the answer, the times, the cost, the share of "not enough evidence" and of dropped quotes, and how many papers nobody could read. Below them it lists every answer that visitors have called wrong, with the question and the reasons. Someone reads those first, and then ten others. A wrong answer raises no error, so only reading finds it. A real mistake becomes a test case, which every later version has to pass.
 
 ### How a release goes out
 GitHub runs the tests on every pull request. A release is then one command on the laptop. It builds the container, starts it on Cloud Run *without* visitors, asks it three questions with known answers, and only then sends the visitors over. The old version stays there, so going back is one command as well. A new key goes the same way: a release takes the newest version of every key and keeps it, so no key reaches visitors before it has answered the three questions.
@@ -486,6 +488,8 @@ All six are corrected. Now a test fails for each of 59 safeguards that we remove
 
 **On 29 December** we looked for texts that could hang the service or make an answer expensive. None can hang it: the ugliest of 13 kinds takes 0.12 s for a paper (measured). But an abstract was limited in words only, and Chinese has hardly any spaces. Now it's limited in characters, too (section 5).
 
+**On 30 December** we looked for papers that can break an answer. A single one was enough. Everybody whose question finds it would have read "Something went wrong on our side", and asking again would have changed nothing. Now that paper is left out, and the others answer (section 7). None of the 1,212 papers that we have from OpenAlex is like that. But this only says that they are rarer than about 1 in 400, and every search brings 25.
+
 **What should stay, whatever else changes:** code computes the label, not the model. The spending limits sit at the providers. The papers appear before the answer. And finding is measured apart from judging.
 
 ## 14. Building it
@@ -617,6 +621,15 @@ The same day, what a trace costs. A hundred visitors at the same moment, twice, 
 | The seven measurements of 29 December as experiments | LangSmith will count the same as we do: read right, and on a false side |
 | LangChain's own traces, with inputs and outputs hidden, when the provider's error repeats the question | the visitor's words left eight times, together with the names of our folders |
 | Safeguards of the traces removed one at a time | 4 of 34 were missed by all tests. Now it's none of 41 |
+
+The same day, papers and texts of an odd form. Each went once through the whole API, with stand-ins for the model and the search:
+
+| What | Before | Now |
+|---|---|---|
+| 67 odd papers, each next to a good one | 32 ended the answer. 4 of them left no record, either: half an emoji can't be written into a log | none does |
+| 22 odd requests | 4 were answered with "500", as if we had a bug | none is. What nobody can read is refused |
+| 12 odd replies of the model | each led to an answer or to "No answer this time", as planned | the same |
+| Papers with an odd form among 1,212 real ones | none, so fewer than 1 in 400 (95% sure) | |
 
 **With the real model, before and after,** on 30 December: the same 100 pairs, four times with each version, in turns on one laptop. A run asks for many pairs at a time, so it takes about 20 seconds and costs about $0.024. All eight cost $0.195 together. The runs are in `evals/runs/0001`, `0008` and `before-after-2026-12-30/`.
 

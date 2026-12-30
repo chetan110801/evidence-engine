@@ -147,3 +147,10 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **A quote opens only on a number where the mouse has moved** (`web/ui/hover-card.tsx`). The page also changes under a mouse that rests: an answer arrives, and a number lies there now. A browser calls that a hover, too, so a card opened by itself and covered the headline.
 - **"Seconds so far" counts from the press.** Until then it added up the finished steps, so the time until the first one arrived was lost: with an app that has to wake up, the clock would have jumped back to 0. A finished answer says "7.5 s of work": the steps alone, as the record has them.
 - **The claim above the example on the start page is a link** to its whole answer. It looked like something to press, and nothing happened.
+
+## 30 December 2026 · papers and texts of an odd form
+- **A paper that our record can't take is left out, and counted** (`steps/prepare.py`). There is no list of what can be wrong with one: if building the record fails, or writing it, the paper is unreadable.
+- **More than half unreadable is an error of ours.** One in 25 is an accident. Most of them mean that OpenAlex has changed its form, and then an answer from the rest would hide it.
+- **Our code writes each event itself** (`raw_data` in `api.py`). FastAPI would do it after our function has handed the event over, so an error in there got past our `except`: the visitor saw the stream stop, and heard no reason.
+- **A request that nobody can read gets one word and status 422.** FastAPI's own answer repeats the whole input, and breaks where that can't be written. Our page doesn't send one: where a text box is full, Chrome never cuts an emoji in half (tried).
+- **The log writes half an emoji as `\ud83d`** (`logs.py`), which JSON reads as the same sign. Before, Python refused to write the line, and the record of that request was lost.

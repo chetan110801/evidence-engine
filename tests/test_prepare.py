@@ -25,6 +25,34 @@ def test_only_kinds_we_know_and_texts_of_a_sensible_length():
     assert ready.left_out == {"not a paper": 2, "abstract too short or too long": 2}
 
 
+ODD = {
+    "nothing": None,
+    "a text": "a text",
+    "no number": work(9, id=None),
+    "a title in a list": work(9, title=["Tea"]),
+    "a kind in a list": work(9, type=["article"]),
+    "a year in words": work(9, publication_year="unknown"),
+    "a journal without its name": work(9, primary_location="Journal of Tests"),
+    "a word without its places": work(9, abstract_inverted_index={"word": None}),
+    "half an emoji in the title": work(9, title="half \ud83d"),
+    "half an emoji in the abstract": work(9, "half \ud83d"),
+}
+
+
+@pytest.mark.parametrize("odd", ODD.values(), ids=ODD)
+def test_one_odd_paper_is_left_out_and_the_others_stay(odd):
+    ready = prepare([work(1), odd, work(2)])
+    assert [p.title for p in ready.papers] == ["Paper 1", "Paper 2"]
+    assert ready.left_out == {"unreadable": 1}
+
+
+def test_if_most_cant_be_read_their_form_has_changed_and_we_say_nothing():
+    """An answer would rest on the few papers that chance has left."""
+    with pytest.raises(ValueError, match="most of the papers"):
+        prepare([work(1, id=None), work(2, id=None), work(3)])
+    assert prepare([]).papers == ()
+
+
 def test_a_text_without_spaces_is_limited_too():
     # 40 "words", 12,000 characters. The model is paid by length, whatever the language.
     chinese = work(1, " ".join(["\u5b57" * 300] * 40))

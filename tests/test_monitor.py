@@ -34,7 +34,7 @@ def test_summary():
     numbers = summary(
         [
             run(label="Supported", judgements=[quote], dropped=[lost], query_by="model"),
-            run(3.0, label="Not enough evidence", query_by="code"),
+            run(3.0, label="Not enough evidence", query_by="code", left_out={"unreadable": 2}),
             run(9.0, problem="no_answer"),
         ]
     )
@@ -44,6 +44,7 @@ def test_summary():
     assert numbers["cost"]["all"] == 0.03  # failures cost money too
     assert numbers["quotes dropped"] == 0.5
     assert numbers["query written by code"] == 0.5
+    assert numbers["papers nobody could read"] == 2
 
 
 def test_a_share_of_nothing_says_nothing_instead_of_zero():
