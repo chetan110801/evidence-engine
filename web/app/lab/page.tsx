@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { judge, type Lab, openLab, set } from "../../lib/lab.ts";
 import { Cases } from "../../parts/Cases.tsx";
 import { Engine } from "../../parts/Engine.tsx";
+import { Mails } from "../../parts/Mails.tsx";
 import { Timeline } from "../../parts/Steps.tsx";
 import { Top } from "../../parts/Top.tsx";
 import { TryCheck } from "../../parts/TryCheck.tsx";
@@ -68,6 +69,7 @@ export default function LabPage() {
             </Engine>
             <TryCheck />
             <Cases />
+            <Mails />
           </>
         )}
       </main>

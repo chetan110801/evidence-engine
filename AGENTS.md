@@ -3,7 +3,7 @@
 For AI coding agents and for people. Claude Code, Codex and other agents read this file.
 
 ## What this is
-Someone types a research question or a claim and gets an answer made only from paper abstracts, with quotes that code has checked. The design is in `docs/DESIGN.md`, the decisions behind it in `docs/DECISIONS.md`, and the small choices of tools in `docs/TOOLING.md`.
+Someone types a research question or a claim and gets an answer made only from paper abstracts, with quotes that code has checked. The same for somebody's own documents is being built, in steps: section 15 of the design says which of them exist. The design is in `docs/DESIGN.md`, the decisions behind it in `docs/DECISIONS.md`, and the small choices of tools in `docs/TOOLING.md`.
 
 ## Who decides what
 - The owner of this repository decides. An agent lays out the options, recommends one, and writes it into `docs/DESIGN.md` and `docs/DECISIONS.md` as a proposal. No code for it before the owner's OK.
@@ -13,6 +13,8 @@ Someone types a research question or a claim and gets an answer made only from p
 ## Commands
 - Set up a clone: `uv sync`, then `cp .env.example .env`, then `uv run pre-commit install`.
 - Before opening a PR, both must pass: `uv run pre-commit run --all-files` and `uv run pytest`.
+- The tests of accounts and projects need a database, and those of their pages a login, too: `docker compose up -d --wait`. Without a database they are left out on a laptop, and fail in CI.
+- A change of the tables is a new file in `src/evidence_engine/documents/tables/`, never a change to one that has run. The lab runs it when it starts, and a release before the new version comes.
 - Add a dependency with `uv add <package>` (a dev tool: `uv add --dev <package>`). Never `pip install`.
 - One test case: `uv run python -m evals --case power-posing --replay`. All of them: `--all --replay`. Without `--replay` it asks the model and costs money. With `--times 3` each case runs three times. `--case` takes several names. Exit code 1 means that a case failed, 2 that one couldn't be run: that says nothing about our code. A mistake that we know stands under `fails_today` in the case's file. With `--all` it's no reason for exit code 1, alone it is. After the repair, take the note out.
 - Two runs side by side, case by case: `uv run python -m evals.compare evals/runs/0001 evals/runs/0002`.
@@ -28,6 +30,8 @@ Someone types a research question or a claim and gets an answer made only from p
 - Log with `logging.getLogger(__name__)`; no `print` in `src/`. Put values in `extra={...}`, not inside the message text, so they stay searchable fields.
 - Every module has tests. Every safeguard has one that fails when it's taken out: try it in a copy.
 - No test asks anybody outside of this machine, and a rule in `tests/conftest.py` makes sure of it. For the services there are stand-ins.
+- Every query stands in `documents/store.py`, runs after `enter()` and names its owner (`owner = me()`). A new table also gets its rule in the database. What belongs to somebody else and what doesn't exist get the same reply.
+- Who somebody is comes from their login token alone (`documents/login.py`), never from an address or a field.
 - The seven steps know only `services/interface.py`, never a real service (`tests/test_layers.py` checks it).
 - A changed prompt, form or model no longer fits the saved answers, and the replay stops with exit code 2. Ask again with `--save` and look at what changed: that also writes the page's examples anew. Never edit a fingerprint by hand.
 - After a change to a record that the page shows, without new answers: `uv run python -m evals.examples`.
@@ -48,6 +52,8 @@ src/evidence_engine/
   prompts/      instructions for the model
   services/     the outside: interface, live, saved,
                 traces
+  documents/    accounts and projects: login, store,
+                tables/ and migrate, api
   api.py        the API
   __main__.py   the command in the terminal
   monitor.py    adds up the records
@@ -56,6 +62,7 @@ evals/
   cases/, saved/  cases and their saved answers
   judges/       rules, a second model, a person
   lab.py        the app with switches, on a page
+  laptop.py     its database and its login
   examples.py   writes the examples of the page
   quality.py    writes the numbers of the page
   scifact.py    the reading step alone
@@ -67,6 +74,7 @@ web/            the page (Next.js, plain files)
   ui/           the look, and parts that fit any app
   parts/        what this app's pages are made of
   lib/          what they know, without React
+compose.yaml    a database and a login for a laptop
 deploy/         release.sh: release and undo
 tests/          pytest tests
 docs/           design, decisions, tooling

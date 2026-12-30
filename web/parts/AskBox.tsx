@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ArrowUp, Square } from "lucide-react";
-import type { KeyboardEvent, MouseEvent, Ref } from "react";
+import { type KeyboardEvent, type MouseEvent, type Ref, useEffect, useRef, useState } from "react";
 
 import { Button } from "../ui/button.tsx";
 import { Label } from "../ui/field.tsx";
@@ -19,6 +19,14 @@ type Props = {
 /** One line that grows with its text. Enter asks, Shift and Enter begin a new line. */
 export function AskBox({ text, busy, small, note, box, onText, onAsk, onStop }: Props) {
   const large = !!note && !small; // before the first question, it's the largest thing to press
+  const field = useRef<HTMLTextAreaElement>(null);
+
+  // On a slow phone, people type before our code runs. What stands there by then counts, too.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(true);
+    if (field.current?.value) onText(field.current.value);
+  }, []);
 
   function key(event: KeyboardEvent<HTMLTextAreaElement>) {
     // While a Japanese or Chinese word is being put together, Enter only finishes the word.
@@ -54,6 +62,7 @@ export function AskBox({ text, busy, small, note, box, onText, onAsk, onStop }: 
         )}
       >
         <textarea
+          ref={field}
           id="text"
           rows={1}
           required
@@ -69,7 +78,12 @@ export function AskBox({ text, busy, small, note, box, onText, onAsk, onStop }: 
           onKeyDown={key}
         />
         {large && <span className="flex-1 text-sm text-muted-foreground">{note}</span>}
-        <Button variant={busy ? "outline" : "default"} className="min-w-24 transition-none" onClick={press}>
+        <Button
+          variant={busy ? "outline" : "default"}
+          className="min-w-24 transition-none"
+          disabled={!ready}
+          onClick={press}
+        >
           {busy ? <Square className="size-3.5 fill-current" /> : <ArrowUp />}
           {busy ? "Stop" : "Ask"}
         </Button>

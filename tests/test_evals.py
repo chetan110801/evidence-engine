@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tomllib
 from datetime import UTC, datetime
+from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -21,6 +22,7 @@ from evals import cases, examples, load, quality, scifact, smoke
 from evals.compare import by_luck, compare
 from evals.judges import human, model, rules
 from evidence_engine.api import create_app
+from evidence_engine.documents.store import Store
 from evidence_engine.pipeline import answer
 from evidence_engine.records import Judgement, Run, Sentence, Step
 from evidence_engine.services.interface import ServiceError, UsedUpError
@@ -635,6 +637,18 @@ def test_the_three_questions_before_a_release_find_a_wrong_answer():
     # This app gives the same answer to everything: right for one question, wrong for the others.
     found = asyncio.run(go())
     assert [f.split(":")[0] for f in found] == ["ganymede-mercury", "fast-radio-bursts"]
+
+
+@pytest.mark.parametrize(("with_projects", "code"), [(True, 0), (False, 1)])
+def test_before_a_release_somebody_asks_for_projects(monkeypatch, with_projects, code):
+    async def none(client):
+        return []
+
+    store = Store("postgresql://nobody@127.0.0.1:9/none") if with_projects else None
+    way = httpx2.ASGITransport(create_app(FakeServices(), store=store))
+    monkeypatch.setattr(smoke, "mistakes", none)
+    monkeypatch.setattr(httpx2, "AsyncClient", partial(httpx2.AsyncClient, transport=way))
+    assert asyncio.run(smoke.main("http://test", "--projects")) == code
 
 
 @pytest.mark.parametrize("case_id", examples.CASES)

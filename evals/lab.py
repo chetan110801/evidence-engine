@@ -2,13 +2,17 @@
 
     uv run python -m evals.lab          then open http://localhost:8000/lab/
 
-The same API and the same page as for visitors, and five things more. A switch breaks one part.
+The same API and the same page as for visitors, and six things more. A switch breaks one part.
 Every answer is judged by the rules of the evals. Below it stands what LangSmith gets of it. The
-check can be tried alone. All cases can be run with one button. None of this is in the container:
-it stands in evals/, which the app doesn't know.
+check can be tried alone. All cases can be run with one button. The links that Google would send by
+mail stand there, too. None of this is in the container: evals/ is a folder that the app doesn't
+know.
 
 The question of a saved case gets its saved answers, as slowly as the real ones came. That never
 costs anything. Every other question goes to the real services.
+
+Accounts and projects need Docker, because the database and the login run in containers
+(evals/laptop.py). Without it, everything else works.
 """
 
 import asyncio
@@ -27,10 +31,12 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from evals import cases
+from evals import cases, laptop
 from evals.__main__ import run_case, scores
 from evals.judges import rules
 from evidence_engine.api import create_app
+from evidence_engine.documents.login import Login
+from evidence_engine.documents.store import Store
 from evidence_engine.pipeline import DEADLINE
 from evidence_engine.records import ReadPaper, Run, Stance
 from evidence_engine.services.interface import Json, ServiceError, Services
@@ -222,10 +228,15 @@ def traced(given: Json) -> Json:
     return {"trace": lines, "leaves": settings.langsmith_api_key is not None}
 
 
-def create_lab(live: Services | None = None, pace: float = 1.0) -> FastAPI:
+def create_lab(
+    live: Services | None = None,
+    pace: float = 1.0,
+    login: Login | None = None,
+    store: Store | None = None,
+) -> FastAPI:
     """`pace`: 1 answers as slowly as the real services did, 0 at once."""
     services = LabServices(live, pace)
-    app = create_app(services, LabLimit(services))
+    app = create_app(services, LabLimit(services), login=login, store=store)
     records = Records()
     logging.getLogger("evidence_engine.request").addHandler(records)
 
@@ -237,6 +248,14 @@ def create_lab(live: Services | None = None, pace: float = 1.0) -> FastAPI:
             "breaks": breaks,
             "cases": [case.model_dump(include={"id", "text", "why"}) for case in known],
         }
+
+    @app.get("/v1/lab/mails")
+    async def mails() -> list[Json]:
+        """What Google would send by mail. The stand-in for its login only writes it down."""
+        try:
+            return await laptop.mails()
+        except httpx2.HTTPError:
+            raise HTTPException(503, "the login isn't running") from None
 
     @app.post("/v1/lab/switch")
     async def switch(given: Switch) -> None:
@@ -278,8 +297,15 @@ def create_lab(live: Services | None = None, pace: float = 1.0) -> FastAPI:
 
 
 async def main() -> None:
+    print("Starting the database and the login ...")
+    missing = await asyncio.to_thread(laptop.start)
+    if missing:
+        print(f"There are no accounts and no projects this time: {missing}")
+    own = None if missing else Store(laptop.APP.format("evidence"))
     async with httpx2.AsyncClient(timeout=DEADLINE) as client:
-        app = create_lab(LiveServices(client, get_settings()))
+        app = create_lab(
+            LiveServices(client, get_settings()), login=laptop.LaptopLogin(), store=own
+        )
         # Only this laptop can reach it: a stranger could spend our money. The second line is for a
         # website that points its own name at this laptop, open in the browser at the same time.
         config = uvicorn.Config(app, host="127.0.0.1", port=8000, access_log=False)

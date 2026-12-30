@@ -467,7 +467,7 @@ Our own code stays where the app keeps its promise: the time limits, the two for
 - an index for meaning (HNSW): looks at some of the passages only. Quick with many, but it misses a few
 - an index for words (GIN): the wall makes it useless here. Postgres may not look at a word of a row before it has checked the owner, so it doesn't use the index at all (tried)
 
-**Reason (measured):** a full account has at most about 1,350 passages. With one processor, both searches together take 16 ms, and nothing is missed. With half the precision, 5,994 of 6,000 results stay the same, and a full account takes 10 MB instead of 15.5.
+**Reason (measured):** a full account has at most about 1,350 passages. With one processor, both searches together take 15 ms, and nothing is missed. With half the precision, 5,994 of 6,000 results stay the same, and a full account takes 10 MB instead of 15.5.
 
 **Cost:** the time grows with the project: 29 ms for 10,000 passages, about a second for 110,000.
 

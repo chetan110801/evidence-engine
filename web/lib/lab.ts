@@ -5,6 +5,8 @@ import { API, type Shown } from "./api.ts";
 export type Break = { name: string; title: string; expect: string };
 export type Case = { id: string; text: string; why: string };
 export type Lab = { breaks: Break[]; cases: Case[] };
+/** What Google would send by mail. The laptop's stand-in for its login only writes it down. */
+export type Mail = { to: string; about: string; link: string };
 export type Verdict = { counts: boolean; sentence: string | null; why: string | null };
 
 export type Refused = { what: string; text: string; why: string };
@@ -56,6 +58,7 @@ async function call<T>(path: string, body?: object): Promise<T> {
 }
 
 export const openLab = () => call<Lab>("");
+export const readMails = () => call<Mail[]>("/mails");
 export const set = (broken: string, asked: { case?: string }) => call("/switch", { broken, case: asked.case });
 export const tryCheck = (abstract: string, quote: string) => call<Verdict>("/check", { abstract, quote });
 export const runCases = () => call<{ cases: Ran[]; scores: Record<string, unknown> }>("/cases", {});

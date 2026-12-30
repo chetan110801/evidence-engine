@@ -1,4 +1,5 @@
-"""The API: three addresses.
+"""The API: three addresses for questions to papers. Those for your own documents stand in
+documents/api.py, and exist only where there is a database.
 
 POST /v1/ask     a stream (Server-Sent Events): a `step` after each step, `papers` as soon as they
                  are there, and `answer` at the end. Or `problem`.
@@ -10,7 +11,7 @@ GET  /health     "ok". The page calls it when it opens, so that a sleeping conta
 
 import logging
 from collections.abc import AsyncGenerator, AsyncIterable
-from contextlib import aclosing, asynccontextmanager
+from contextlib import aclosing, asynccontextmanager, nullcontext
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 
@@ -22,6 +23,9 @@ from fastapi.responses import PlainTextResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field
 
+from evidence_engine.documents import api as documents
+from evidence_engine.documents.login import FirebaseLogin, Login
+from evidence_engine.documents.store import Store
 from evidence_engine.logs import configure_logging, request_id
 from evidence_engine.pipeline import DEADLINE, Event, answer
 from evidence_engine.records import Answer, Papers, Problem, Report, Run, StepDone
@@ -52,11 +56,15 @@ def create_app(
     limit: VisitorLimit | None = None,
     *,
     traces: bool = True,
+    login: Login | None = None,
+    store: Store | None = None,
 ) -> FastAPI:
     """The live app, or one with other services for tests, the lab and the load test."""
     settings = get_settings()
     visitors = limit or VisitorLimit()
     reporters = VisitorLimit()  # of its own, so that a report never costs a question
+    if store is None and settings.database_url:
+        store = Store(settings.database_url.get_secret_value())
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
@@ -64,17 +72,19 @@ def create_app(
         # One client for all searches: it keeps connections open, which saves a handshake each time.
         # The pipeline sets the real time limits; this one only catches a bug. LangChain's client
         # does the same for the model.
-        async with httpx2.AsyncClient(timeout=DEADLINE) as client:
+        async with httpx2.AsyncClient(timeout=DEADLINE) as client, store or nullcontext():
             app.state.services = services or LiveServices(client, settings)
             app.state.traces = Traces(client, settings) if traces else None
+            app.state.login = login or FirebaseLogin(client, settings.firebase_project or "")
+            app.state.store = store
             yield
 
     app = FastAPI(title="Evidence Engine", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[settings.page_origin],
-        allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_headers=["Content-Type", "Authorization"],
     )
 
     @app.exception_handler(RequestValidationError)
@@ -121,6 +131,8 @@ def create_app(
             raise HTTPException(HTTPStatus.TOO_MANY_REQUESTS)
         record_report(report)
 
+    if store:
+        app.include_router(documents.router)
     return app
 
 

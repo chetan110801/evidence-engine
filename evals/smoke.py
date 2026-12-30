@@ -1,6 +1,7 @@
 """Ask a running app three questions with known answers, before any visitor gets this release.
 
     python -m evals.smoke https://...
+    python -m evals.smoke https://... --projects      it also has accounts and projects
 
 The tests ran against saved answers. This is the first time that the new container meets the real
 keys, the real search and the real model. Exit code 0: send the visitors over, 1: don't.
@@ -8,6 +9,7 @@ keys, the real search and the real model. Exit code 0: send the visitors over, 1
 
 import asyncio
 import sys
+from http import HTTPStatus
 
 import httpx2
 
@@ -32,13 +34,17 @@ async def mistakes(client: httpx2.AsyncClient) -> list[str]:
     return found
 
 
-async def main(address: str) -> int:
+async def main(address: str, *more: str) -> int:
     async with httpx2.AsyncClient(base_url=address, timeout=60) as client:
         (await client.get("/health")).raise_for_status()
         found = await mistakes(client)
+        if "--projects" in more:
+            status = (await client.get("/v1/projects")).status_code
+            if status != HTTPStatus.UNAUTHORIZED:
+                found.append(f"projects: {status}, but nobody has logged in")
     print("\n".join(found) or f"{len(CASES)} questions, {len(CASES)} good answers")
     return 1 if found else 0
 
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run(main(sys.argv[1])))
+    sys.exit(asyncio.run(main(*sys.argv[1:])))

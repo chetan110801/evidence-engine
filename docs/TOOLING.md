@@ -154,3 +154,28 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **Our code writes each event itself** (`raw_data` in `api.py`). FastAPI would do it after our function has handed the event over, so an error in there got past our `except`: the visitor saw the stream stop, and heard no reason.
 - **A request that nobody can read gets one word and status 422.** FastAPI's own answer repeats the whole input, and breaks where that can't be written. Our page doesn't send one: where a text box is full, Chrome never cuts an emoji in half (tried).
 - **The log writes half an emoji as `\ud83d`** (`logs.py`), which JSON reads as the same sign. Before, Python refused to write the line, and the record of that request was lost.
+
+## 30 December 2026 · accounts, projects and the wall between them
+- **Plain SQL in one file** (`documents/store.py`), with psycopg and its pool of connections. A library that writes the queries, such as SQLAlchemy, would hide what this file has to show: each of them names its owner.
+- **No open connection without a visitor:** none at the start, and after a minute without work it goes. Neon counts the hours in which a database is awake, and a single connection keeps it so. The first request after a pause opens a new one.
+- **A query may take ten seconds.** Then the database ends it, and the page says that the projects can't be reached.
+- **The database's own messages stay out of our log.** They can repeat a row, and with it what somebody wrote. The log names the rule that was broken, and nothing more.
+- **Forty lines of our own bring the tables up to date** (`documents/migrate.py`), not Alembic: numbered files, each once, all in one step. A fingerprint notices if somebody changes a file that has run.
+- **Such a file only adds.** While a release is under way, the version before still works with the new tables.
+- **The number of a project is random** (`gen_random_uuid`). So an address tells nobody how many there are, or which one comes next.
+- **The first visit makes the account, inside the database** (`enter()`), because the app's own role may neither read nor change the table of accounts.
+- **PyJWT checks the login token,** and a few lines of ours fetch Google's keys as often as its reply says. Google's own package for servers would bring its database and its file store along. If Google can't be reached, the keys we have go on working until they end.
+- **On a laptop, Google's own stand-in for its login** (`compose.yaml`, `Dockerfile.login`). The page talks to it with the same library as later to the real Firebase, without an account, a key or a mail. The lab shows the links that would stand in one.
+- **Its tokens aren't signed.** Only `evals/laptop.py` believes them. The app refuses them, and nothing of `evals/` is in its container. Both have a test.
+- **There, the number of a person is their address.** If the stand-in forgets an account, whoever signs up again still finds their projects.
+- **Nothing younger than a week** gets into that container (`npm --before`), or among our own packages.
+- **The ports are 15432 and 9099.** A database that somebody has on their laptop already uses 5432.
+- **Firebase's code comes only with the pages that need it** (`import()` in `lib/login.ts`), and no other file of the page knows it. Google's script for its login belongs to the two pages with its button.
+- **Behind the links in a mail stand Firebase's own pages.** From there, a button leads back to ours.
+- **One page for all projects,** and the number stands in the address (`/project/?id=…`). The website is plain files, so there can't be one for each. The number opens nothing by itself.
+- **The door reads its fields when a button is pressed,** and its buttons wait until our code is there. A password manager is quicker than our code, and what it had filled in was lost. The question box had the same gap.
+- **A confirmed address needs a new token.** The old one goes on saying "not confirmed" for up to an hour, in the other tabs, too. So the page compares the two whenever somebody comes back to it (`lookAgain`). A test with two tabs has found that.
+- **The code of a project's page comes while somebody types its name.** React holds a page back for 0.3 s if its code comes late, and here it did so twice: 862 ms after the press, and now 79.
+- **Each process of the tests has a database of its own.** Without Docker, these tests are left out on a laptop. In CI they fail instead: there, nobody would notice the gap.
+- **One browser for all tests of the page,** with a fresh context for each. That saves about a second a test.
+- **The page can be built without accounts** (`NEXT_PUBLIC_FIREBASE_PROJECT=`), and then nothing leads there. CI builds it both ways.
