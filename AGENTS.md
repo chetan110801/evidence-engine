@@ -27,6 +27,7 @@ Someone types a research question or a claim and gets an answer made only from p
 - Settings come only from `get_settings()` (`src/evidence_engine/settings.py`); nothing in `src/` reads `os.environ` directly. A new setting is a typed field there plus a line in `.env.example`.
 - Log with `logging.getLogger(__name__)`; no `print` in `src/`. Put values in `extra={...}`, not inside the message text, so they stay searchable fields.
 - Every module has tests. Every safeguard has one that fails when it's taken out: try it in a copy.
+- No test asks anybody outside of this machine, and a rule in `tests/conftest.py` makes sure of it. For the services there are stand-ins.
 - The seven steps know only `services/interface.py`, never a real service (`tests/test_layers.py` checks it).
 - A changed prompt, form or model no longer fits the saved answers, and the replay stops with exit code 2. Ask again with `--save` and look at what changed: that also writes the page's examples anew. Never edit a fingerprint by hand.
 - After a change to a record that the page shows, without new answers: `uv run python -m evals.examples`.

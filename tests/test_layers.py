@@ -6,6 +6,9 @@ If a step imported the live services, no test and no eval could put saved answer
 import ast
 from pathlib import Path
 
+import httpx2
+import pytest
+
 import evidence_engine
 
 HOME = Path(evidence_engine.__file__).parent
@@ -19,6 +22,12 @@ def imports(file: Path) -> set[str]:
         elif isinstance(node, ast.Import):
             found |= {name.name for name in node.names}
     return found
+
+
+def test_no_test_reaches_the_internet():
+    """What every test is kept from (conftest.py), so that none asks a real service by mistake."""
+    with pytest.raises(pytest.fail.Exception, match="a test wants to reach 'nobody"):
+        httpx2.get("https://nobody.invalid")  # no such address exists, whatever happens
 
 
 def test_steps_and_pipeline_know_the_interface_and_no_real_service():
