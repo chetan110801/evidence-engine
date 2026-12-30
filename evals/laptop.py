@@ -36,10 +36,15 @@ def start() -> str:
         return done.stderr.strip().splitlines()[-1]
     make_role(OWNER.format("evidence"), APP.format("evidence"))
     migrate(OWNER.format("evidence"))
-    # As in every new project at Firebase: nobody learns whether an address has an account here.
+    like_a_new_project()
+    return ""
+
+
+def like_a_new_project() -> None:
+    """In every new project at Firebase, Google doesn't tell whether an address has an account. The
+    stand-in tells it, until somebody makes this setting."""
     private = {"emailPrivacyConfig": {"enableImprovedEmailPrivacy": True}}
     httpx2.patch(f"{ABOUT}/config", json=private).raise_for_status()
-    return ""
 
 
 class LaptopLogin:

@@ -42,7 +42,7 @@ def people():
 def site(database, people, tmp_path, monkeypatch):  # noqa: F811
     monkeypatch.chdir(tmp_path)  # no .env here, so no key is loaded
     try:
-        httpx2.get(laptop.LOGIN)
+        laptop.like_a_new_project()
     except httpx2.ConnectError:
         pytest.fail("needs the login: docker compose up -d --wait")
     store = Store(laptop.APP.format(database), wait=2)
@@ -206,6 +206,29 @@ def test_what_the_door_says(phone, people):
     phone.title("Your projects")
     page.goto(f"{SITE}/login/")
     phone.title("Your projects")  # who is logged in has nothing to do at the door
+
+
+def test_nobody_learns_who_has_an_account(phone, people):
+    """Also when Google tells it to our page, because its setting for that is off."""
+    page, said = phone.page, phone.page.get_by_role("status")
+
+    def google_says(call, word):
+        answer = {
+            "json": {"error": {"message": word}},
+            "headers": {"Access-Control-Allow-Origin": "*"},
+        }
+        page.route(f"**/accounts:{call}**", lambda route: route.fulfill(status=400, **answer))
+
+    page.goto(f"{SITE}/login/")
+    for word in ("EMAIL_NOT_FOUND", "INVALID_PASSWORD"):
+        google_says("signInWithPassword", word)
+        phone.log_in(people[0])
+        expect(page.get_by_role("button", name="Log in", exact=True)).to_be_enabled()
+        expect(said).to_have_text("This address and this password don't fit together.")
+    google_says("sendOobCode", "EMAIL_NOT_FOUND")
+    press(page, "Forgot your password?")
+    press(page, "Send the link")
+    expect(page.get_by_text("a link is on its way")).to_be_visible()
 
 
 def test_a_password_manager_is_faster_than_our_code(phone, people):

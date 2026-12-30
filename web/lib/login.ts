@@ -95,10 +95,13 @@ export async function withGoogle(): Promise<boolean> {
   return sdk.getAdditionalUserInfo(came)?.isNewUser ?? false;
 }
 
-/** A link with which they choose a new password. */
+/** A link with which they choose a new password. For an address without an account, nothing is said:
+ *  who asks doesn't learn which addresses have one, whatever the setting for it at Google says. */
 export async function sendNewPassword(mail: string): Promise<void> {
   const { sdk, auth } = await firebase();
-  await sdk.sendPasswordResetEmail(auth, mail, back());
+  await sdk.sendPasswordResetEmail(auth, mail, back()).catch((error) => {
+    if (reasonOf(error) !== "user-not-found") throw error;
+  });
 }
 
 /** Once more the link that proves that the address is theirs. */

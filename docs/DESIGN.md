@@ -685,6 +685,8 @@ Each of these needs a login token. A row of the table is one address:
 
 **An address has to be confirmed before the first file.** Otherwise a program could make a thousand accounts and use up the day's money for everybody. Whoever comes with Google's login has confirmed it there.
 
+**Nobody learns who has an account.** The login and *Forgot your password?* say the same for every address, also when Google's own setting for that is off. Only *Sign up* has to say that there is one already.
+
 **A login token is good for one hour,** also after its owner has logged out elsewhere. The page keeps it in the browser, where a script could read it. So the only script from outside is Google's own, for its login.
 
 **Deleting** takes the rows first, all in one step. The file goes right after them. If the store doesn't answer, its name waits in a list, and the next request tries again.

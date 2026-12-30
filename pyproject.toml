@@ -40,7 +40,7 @@ dev = [
 browser = [
     "axe-playwright-python>=0.1.10",
     "playwright>=1.66.1",
-] # only for web/test_page.py
+] # only for the tests in a real browser
 
 # ---------------------------------------------------------------- ruff (lint + format)
 [tool.ruff]
