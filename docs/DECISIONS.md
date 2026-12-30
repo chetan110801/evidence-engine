@@ -396,7 +396,7 @@ Our own code stays where the app keeps its promise: the time limits, the two for
 - the graph adds 3 ms to a question, LangChain's client 3 ms to each of the two calls, a trace 2 ms. If LangSmith hangs, the answer comes as quickly as before, and the request ends up to 2 s later
 - the program starts in 1.2 s instead of 0.4 s, and holds 113 MB of memory instead of 59. Whoever comes first after a pause waits for that, and a small server in the cloud needs longer than a laptop
 - it runs with 50 packages instead of 20, and all of them want updates
-- it saved no code of ours. The files concerned have 525 lines and had 438 (without comments). The traces are 114 lines more, the experiments 92
+- it saved no code of ours. The files concerned have 525 lines and had 438 (without comments). The traces are 116 lines more, the experiments 92
 - more code between us and the model, with surprises. Four that we found: with its repeats switched off in the obvious way, the library repeats a failed call for up to an hour. Without a limit of ours, it gives up after 5 s, and the judge often needs longer. It loads 187 modules in the middle of the first visitor's question. And a variable in the shell is enough to send every question to LangSmith. Each one has a test now
 - one more company learns when somebody asks, how long the text is, and how long each step takes. No word of the visitor leaves, nor anything made from it. A test holds a list of every text that may, so whoever adds one thinks about it once
 - the steps are almost a straight line. So LangGraph brings less here than in a program that waits or goes back

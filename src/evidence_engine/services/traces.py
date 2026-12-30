@@ -44,8 +44,7 @@ class Traces:
     async def send(self, run: Run) -> None:
         """Before the request ends: after it, Cloud Run takes the processor away."""
         key = self._settings.langsmith_api_key
-        # A question that step 1 turns away has none: a flood of them would use up the month.
-        if key is None or len(run.steps) < 2 or time.monotonic() < self._quiet_until:
+        if key is None or not wanted(run) or time.monotonic() < self._quiet_until:
             return
         try:
             # `shield`: a visitor who has left stops everything else, but not this.
@@ -62,6 +61,11 @@ class Traces:
         if why and time.monotonic() >= self._quiet_until:
             self._quiet_until = time.monotonic() + PAUSE
             log.warning("no trace", extra={"why": why})
+
+
+def wanted(run: Run) -> bool:
+    """A question that step 1 turns away has no trace: a flood of them would use up the month."""
+    return len(run.steps) > 1
 
 
 def trace(run: Run, project: str) -> list[Json]:

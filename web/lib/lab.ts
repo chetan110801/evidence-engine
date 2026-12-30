@@ -8,13 +8,28 @@ export type Lab = { breaks: Break[]; cases: Case[] };
 export type Verdict = { counts: boolean; sentence: string | null; why: string | null };
 
 export type Refused = { what: string; text: string; why: string };
-/** What the evals say about one answer, and what the check refused, word for word. */
+/** One line of the trace, as services/traces.py writes it. */
+export type Line = {
+  id: string;
+  name: string;
+  start_time: string;
+  end_time: string;
+  inputs: Record<string, unknown>;
+  outputs: Record<string, unknown>;
+  error?: string;
+  extra: { metadata: { usage_metadata?: { total_cost: number } } };
+};
+/** What the evals say about one answer, what the check refused, word for word, and what LangSmith
+ *  gets of it. */
 export type Judged = {
   rules_broken: string[];
   expected: { field: string; right: unknown; got: unknown }[];
   /** Fields that come out wrong because of a mistake that we know, and why. */
   fails_today: Record<string, string>;
   dropped: Refused[];
+  trace: Line[];
+  /** Is there a key for LangSmith? Without one, nothing leaves. */
+  leaves: boolean;
 };
 
 /** A case after its run. Its other fields are those of the record. */
@@ -49,6 +64,15 @@ export const runCases = () => call<{ cases: Ran[]; scores: Record<string, unknow
 export async function judge(shown: Shown): Promise<Judged | undefined> {
   const id = shown.answer?.request_id ?? shown.problem?.request_id;
   return id ? call<Judged>(`/records/${id}`) : undefined;
+}
+
+/** A value of the trace as a person reads it. */
+export function plain(given: unknown): string {
+  if (given === null || given === undefined) return "none";
+  if (typeof given === "boolean") return given ? "yes" : "no";
+  if (typeof given !== "object") return String(given);
+  const parts = Object.entries(given).map(([name, inside]) => `${plain(inside)} × ${name}`);
+  return parts.join(", ") || "none";
 }
 
 /** A value of a record as a person reads it. */

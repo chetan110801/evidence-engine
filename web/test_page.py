@@ -21,6 +21,7 @@ import pytest
 import uvicorn
 from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import expect, sync_playwright
+from pydantic import SecretStr
 
 from evals import cases, quality
 from evals.lab import Records, create_lab
@@ -28,6 +29,7 @@ from evidence_engine.api import create_app
 from evidence_engine.services.interface import Json
 from evidence_engine.services.saved import SavedServices
 from evidence_engine.services.traces import Traces
+from evidence_engine.settings import get_settings
 
 BUILT = Path(__file__).parent / "out"
 SAVED = Path(__file__).parent / "lib" / "examples"
@@ -161,9 +163,19 @@ BROKEN_WORDS = r"""() => {
 }"""
 
 
+# What is just fading in can't be read yet, and that's no mistake. What turns for ever isn't
+# waited for.
+NOTHING_MOVES = """() => Promise.all(
+  document.getAnimations()
+    .filter((move) => move.effect.getComputedTiming().iterations !== Infinity)
+    .map((move) => move.finished.catch(() => null)),
+).then(() => true)"""
+
+
 def everybody_can_use(page):
     """The checks of axe-core for WCAG 2.2, levels A and AA: text that can be read, a name for
     everything that can be pressed, and enough room to press it."""
+    page.evaluate(NOTHING_MOVES)
     levels = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
     found = Axe().run(page, options={"runOnly": levels, "resultTypes": ["violations"]})
     assert found.violations_count == 0, found.generate_report()
@@ -591,6 +603,15 @@ def test_the_lab_breaks_a_part_and_judges_what_comes_out(tmp_path, monkeypatch):
         judged = page.get_by_role("region", name="What the evals say")
         press(page, CLAIM)
         expect(judged).to_contain_text("✓ label: Papers disagree")
+        traced = page.get_by_role("region", name="What LangSmith gets")
+        expect(traced).to_contain_text("There's no key for LangSmith on this laptop")
+        traced.get_by_text("Look at it").click()
+        table = traced.get_by_role("group", name="The trace")
+        expect(table).to_contain_text(f"characters: {len(CLAIM)}")
+        expect(table).to_contain_text("incomplete: no")
+        expect(table.get_by_role("row")).to_have_count(8)  # its head, the question, six steps
+        expect(traced).not_to_contain_text("testosterone", ignore_case=True)
+        everybody_can_use(page)
 
         page.get_by_label("The model changes a quote").check()
         expect(page.get_by_text("Step 6 doesn't find that quote")).to_be_visible()
@@ -623,6 +644,29 @@ def test_the_lab_breaks_a_part_and_judges_what_comes_out(tmp_path, monkeypatch):
         count = re.compile(rf"\d+ of {len(cases.all_ids())} passed.*Rules broken: 0", re.DOTALL)
         expect(evals.get_by_role("status")).to_have_text(count)
         everybody_can_use(page)
+
+
+def test_the_lab_says_what_leaves_and_where_it_failed(tmp_path, monkeypatch):
+    """With a key. The failure of a step stands in the trace, and in the line of the question."""
+    monkeypatch.chdir(tmp_path)
+    with_key = get_settings().model_copy(update={"langsmith_api_key": SecretStr("any")})
+    monkeypatch.setattr("evals.lab.get_settings", lambda: with_key)  # only the page believes it
+    with running(create_lab(pace=0)), browser_at("http://localhost:8000/lab/", 360) as page:
+        page.get_by_label("The paper search is down").check()
+        press(page, CLAIM)
+        traced = page.get_by_role("region", name="What LangSmith gets")
+        expect(traced).to_contain_text("It leaves as soon as the answer is there")
+        traced.get_by_text("Look at it").click()
+        expect(traced.get_by_text("error: ")).to_have_text(
+            ["error: search_down", "error: search: HTTP 503"]
+        )
+        everybody_can_use(page)
+
+        page.get_by_label("Too many questions").check()  # turned away, so nothing leaves
+        press(page, CLAIM)
+        expect(page.get_by_role("region", name="What the evals say")).to_be_visible()
+        expect(headline(page)).to_contain_text("Too many questions")
+        expect(traced).to_have_count(0)
 
 
 def test_the_lab_says_which_mistakes_we_know(tmp_path, monkeypatch):

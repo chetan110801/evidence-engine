@@ -1,6 +1,7 @@
 """The lab promises what each broken part does to the others. Here every promise is kept."""
 
 import asyncio
+import json
 import threading
 
 import pytest
@@ -10,6 +11,7 @@ from evals import cases, lab
 from evidence_engine import pipeline
 from evidence_engine.api import create_app
 from evidence_engine.records import Run
+from evidence_engine.settings import get_settings
 from evidence_engine.steps.record import record as write
 from tests.fakes import FakeServices, found, reply, work
 from tests.test_api import ask, events, talk
@@ -37,6 +39,21 @@ def _quick(monkeypatch):
     monkeypatch.setattr("random.uniform", lambda *_: 0)  # LangGraph's pause
     monkeypatch.setattr(pipeline, "LONGEST_PAUSE", 0)
     monkeypatch.setattr(pipeline, "FOR_JUDGE", 0.5)
+
+
+def test_the_lab_shows_what_leaves_for_langsmith_and_whether_it_does(monkeypatch):
+    _, _, last, record = ask_with("nothing")
+    question, *steps = record["trace"]
+    assert question["extra"]["metadata"]["request_id"] == last["request_id"]
+    assert [line["name"] for line in steps] == [step["name"] for step in record["steps"]]
+    assert "testosterone" in record["query"]  # our own record has the words, and the trace doesn't
+    assert "testosterone" not in json.dumps(record["trace"]).lower()
+    assert record["leaves"] is False
+
+    monkeypatch.setenv("LANGSMITH_API_KEY", "any")
+    get_settings.cache_clear()
+    run = Run(text="x", release="dev", model="a/model")
+    assert lab.traced(run.model_dump(mode="json")) == {"trace": [], "leaves": True}  # turned away
 
 
 def test_a_record_that_is_on_its_way_is_waited_for():

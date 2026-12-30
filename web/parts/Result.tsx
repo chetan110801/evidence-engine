@@ -14,6 +14,7 @@ import { Clock } from "./Clock.tsx";
 import { Judged } from "./Judged.tsx";
 import { EmptySquares, PaperItem, Squares, ToPaper } from "./Papers.tsx";
 import { Progress, Timeline } from "./Steps.tsx";
+import { Traced } from "./Traced.tsx";
 import { Wrong } from "./Wrong.tsx";
 
 type Props = {
@@ -105,6 +106,7 @@ export function Result({ shown, busy, awake, first, judged }: Props) {
       </section>
 
       {judged && <Judged judged={judged} />}
+      {judged && <Traced trace={judged.trace} leaves={judged.leaves} />}
       {papers && answer && (
         <Behind
           shown={shown}

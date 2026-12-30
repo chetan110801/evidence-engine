@@ -408,9 +408,10 @@ Everything saved belongs to one exact request, to the model or to the search. If
 
 Every case can run alone, with one command that ends in success or failure. That is for us, and for a second project that will repair this app from its failed cases. `repair.toml` tells it the commands. After a change to a prompt it asks our model again, through a proxy of its own that has the key: our code gets only another address. The new answers are kept, because our own tests and the examples on the page need them. Every run that asked a model is kept in `evals/runs/`, the first one too.
 
-**The lab: the same on a page.** `uv run python -m evals.lab` starts the real app on a laptop, with four things more:
+**The lab: the same on a page.** `uv run python -m evals.lab` starts the real app on a laptop, with five things more:
 - a switch that breaks one part: the limit, the model, its form, its speed, a quote, the search;
 - the verdict of the rules under every answer, and for a case what it expects;
+- what LangSmith gets about the question, line by line;
 - step 6 alone, with any abstract and any quote;
 - all cases with one button, as `--replay` runs them.
 
@@ -535,7 +536,7 @@ On 27 December 2026, the review of the code. No model was asked. SciFact's 5,183
 | Finding the end of a sentence | 96.5% of the data set's ends are found; 0.5% of what the rule finds isn't one there |
 | Titles that start with "retracted" or "withdrawn" | of 125 from OpenAlex, our first rule called 22 retracted, 5 of them wrongly. Now it's 17, all rightly by our own reading |
 | Safeguards removed one at a time in a copy | 9 of 40 were missed by all tests. Now it's none of 59 |
-| Mistakes planted in the new page, one at a time in a copy (29 December) | 4 of the first 16 were missed by all tests. Now it's none of 59 |
+| Mistakes planted in the new page, one at a time in a copy (29 December) | 4 of the first 16 were missed by all tests. Now it's none of 62 |
 | The same in the program that computes the page *Quality* | 2 of 12 were missed at first: nothing noticed when a run forgot its command or its day. Now it's none |
 
 On 27 December 2026, the first ten real requests: six claims and four questions, three at a time, from a laptop, with Claude Haiku 5.5. This shows time and cost. Whether the answers are right wasn't measured. The records are in `evals/runs/first-ten/`.
@@ -611,6 +612,6 @@ The same day, what a trace costs. A hundred visitors at the same moment, twice, 
 | Traces and experiments, compared with LangSmith's published description of what it takes | they fit. Of five mistakes that we planted, the comparison found all |
 | The seven measurements of 29 December as experiments | LangSmith will count the same as we do: read right, and on a false side |
 | LangChain's own traces, with inputs and outputs hidden, when the provider's error repeats the question | the visitor's words left eight times, together with the names of our folders |
-| Safeguards of the traces removed one at a time | 4 of 34 were missed by all tests. Now it's none of 36 |
+| Safeguards of the traces removed one at a time | 4 of 34 were missed by all tests. Now it's none of 41 |
 
 **Official facts used:** [OpenAlex search](https://help.openalex.org/api/searching/) and [prices](https://help.openalex.org/access/pricing/), [OpenRouter limits](https://openrouter.ai/docs/api-reference/limits), [Cloud Run](https://cloud.google.com/run/pricing) and [Cloud Logging](https://cloud.google.com/stackdriver/pricing) prices, [SciFact](https://github.com/allenai/scifact). All read on 25 December 2026. On 26 December: OpenAlex on [keys and budgets](https://help.openalex.org/api/authentication/) and on [abstracts](https://help.openalex.org/api-entities/works/work-object), and [Cloud Run's known issues](https://docs.cloud.google.com/run/docs/known-issues). On 30 December: LangSmith's [published interface](https://api.smith.langchain.com/openapi.json), [traces](https://docs.langchain.com/langsmith/trace-with-api), [experiments](https://docs.langchain.com/langsmith/upload-existing-experiments) and [limits](https://docs.langchain.com/langsmith/usage-and-billing).
