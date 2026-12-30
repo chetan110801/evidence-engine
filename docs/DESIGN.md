@@ -1,6 +1,6 @@
 # Evidence Engine: design
 
-**Status:** approved by the owner on 26 December 2026, after a second review. The code was reviewed against it on 27 December (both reviews: section 13). The base code exists: every part has its file and its tests. A language model answered ten real questions on 27 December, so time and cost are measured. How well it reads a single paper is measured since 29 December (section 10). **Since 30 December, whole answers are measured too, with a real model: of six cases with an expected label, none was wrong** — six cases prove little, and the page says how little. Section 14 says what is done.
+**Status:** approved by the owner on 26 December 2026, after a second review. The code was reviewed against it on 27 December (both reviews: section 13). The base code exists: every part has its file and its tests. A language model answered ten real questions on 27 December, so time and cost are measured. How well it reads a single paper is measured since 29 December (section 10). **Since 30 December, whole answers are measured too, with a real model: of six cases with an expected label, none was wrong** — six cases prove little, and the page says how little. Section 14 says what is done. Section 15 is the next feature, your own documents: approved on 30 December, and a table there says which parts exist.
 
 Three kinds of numbers appear here, and each one says which it is:
 - **measured:** we ran it. The appendix says how.
@@ -207,7 +207,7 @@ A quote check proves that a sentence exists. It doesn't prove that the sentence 
 The rule for the words in front has gaps, too. It doesn't see a denial *behind* the quote or in another part of the sentence ("Sleep improved memory, but not in adults"). Looking there as well refused more right quotes than wrong ones (measured, appendix). What helps then is that the visitor reads the whole sentence.
 
 ## 6. Data
-**The first version has no database.** Nothing in the requirements needs one yet.
+**Papers need no database.** Nothing in the requirements of section 2 asks for one. Your own documents do (section 15).
 
 | What | Where it lives | How long |
 |---|---|---|
@@ -438,11 +438,11 @@ The seven steps stay the same at every size. What changes is where the papers co
 
 | Left out | It comes in when |
 |---|---|
-| Own index, vector database | a key paper is missing in more than 2 of 10 cases *and* the search is to blame; or we pass 500 searches a day; or we add texts OpenAlex doesn't have |
-| Classic philosophy books | right after launch. OpenAlex holds papers *about* Nietzsche, not his books. About 20 books are roughly 10,000 passages (estimate), few enough to compare one by one without a vector database |
+| An index of our own for papers | a key paper is missing in more than 2 of 10 cases *and* the search is to blame; or we pass 500 searches a day |
+| Classic philosophy books | section 15 is built: its search can hold them, too. OpenAlex holds papers *about* Nietzsche, not his books. About 20 books are roughly 10,000 passages (estimate), few enough to compare one by one |
 | OpenAlex's search by meaning | it finds key papers that the keyword search misses, measured with a key. Without a key it refused 10 of 12 requests, then answered all 12 eight minutes later (measured) |
 | A second search when the first one finds little | the first test run shows model-written queries that find fewer than five papers |
-| A database | answers must be shared by link, or kept longer than 30 days, or there is more than one container |
+| A database for papers and their answers | answers must be shared by link, or kept longer than 30 days, or there is more than one container |
 | An agent that follows citations | the failed cases show that one search isn't enough |
 | The second model inside a request, before the visitor sees the answer | the hand check finds too many sentences that don't follow from their quotes |
 | Weighing studies by size and type | the simple count gives labels that experts disagree with |
@@ -508,6 +508,247 @@ All six are corrected. Now a test fails for each of 59 safeguards that we remove
 **Ready-made tools** (decision D19) come in three parts. The first is there since 29 December: the page is made of shadcn/ui's parts. The second is there since 30 December: LangGraph carries the steps, and LangChain's client the calls of the model. **A real model has answered through them since that day, and the same cases give the same quality** (appendix). The third came the same day: LangSmith gets a trace of each request, and the measurements. Only a pretend LangSmith has seen them so far, together with the published description of the real one, because there's no account yet. What this design promises stays, and the same tests and cases have to say so before and after.
 
 If time runs short, these go first, in this order: the weekly live run, 50 of the 100 SciFact pairs. The quote check, the "never" list and the spending limits stay.
+
+## 15. Your own documents
+**Status:** approved by the owner on 30 December 2026. The table "Building it" at the end of this section says which parts exist. The rest is planned, and its numbers are targets or estimates unless they say *measured*.
+
+Sections 1 to 14 are about research papers. They stay as they are, and papers still need no account. This section adds a second kind of source: documents that somebody brings along.
+
+### What it does
+Somebody signs up, makes a *project* and puts documents into it. Then they ask, and the answer comes from these documents and from nothing else.
+
+1. **Every sentence shows the exact words it rests on.** A click opens the document at that place.
+2. **"Your documents don't say"** is an answer, too, when nothing in them fits.
+3. **Follow-up questions work.** The page shows how it understood them.
+4. **Instructions** change the language, the tone and the length of the answers in a project. They can't switch off a check or a limit.
+
+**For whom:** somebody with a handful of documents (a contract, course books, a manual, papers) who wants to see where an answer stands.
+
+**What a wrong answer costs:** somebody relies on a rule that isn't in their contract. So the first rule of section 3 holds here, too: no checked quote, no sentence.
+
+**What exists already.** [ChatGPT's projects](https://help.openai.com/en/articles/10169521-projects-in-chatgpt) keep files, instructions and conversations together, but don't promise to answer from the files alone. Google's [NotebookLM](https://support.google.com/notebooklm/answer/16269187?hl=en), now *Gemini Notebook*, promises that. What this app adds: code looks up every quote in the document before anybody sees it, and that code can be read here.
+
+### Requirements
+
+| # | It must | Number (targets) | How we check it |
+|---|---|---|---|
+| R13 | show only words that stand in the document | 0 quotes that don't | code, on every answer |
+| R14 | find the right place | in 9 of 10 questions it's among the 8 passages that the model reads | questions whose place somebody has marked |
+| R15 | say when it isn't there | right in 9 of 10 such questions. At most 1 of 10 others gets this answer by mistake | the same questions |
+| R16 | keep people apart | nothing of somebody else, in tests that try to get it | two accounts, each with a secret word |
+| R17 | be quick | an answer in 10 s, a book of 300 pages ready within a minute (medians) | the record of every question and every file |
+| R18 | be cheap | below $0.005 a question, below $0.01 a book | the same |
+| R19 | forget | after *Delete*, the file, its passages and its quotes in old answers are gone at once, and from the database's history after 6 hours | a test looks into every table and into the store of the files |
+
+**It reads** PDFs with text, Word files and plain text. A scan holds pictures of pages and gets an honest sentence.
+
+**Limits:** 20 MB a file, 20 files a project, 3 projects, 1,000 pages and 100 MB an account, 50 questions a day. All people together stay below the $0.50 a day of section 8, because the key for the models stops there.
+
+### The parts
+```
+ Browser: static pages (Vercel)
+    | signs in             | asks, and shows its
+    v                      v login token
+ Google's          +--- API on Cloud Run ---------+
+ Firebase          | who is it? checks the token  |
+ gives a signed    |                              |
+ login token,      | A FILE         A QUESTION    |
+ good for one      | 1 receive      1 limit       |
+ hour              | 2 read         2 complete    |
+                   | 3 cut          3 search      |
+                   | 4 embed        4 reorder     |
+                   | 5 store        5 answer      |
+                   |                6 check       |
+                   |                7 record      |
+                   +----+---------+---------+-----+
+                        v         v         v
+                   Postgres     files    OpenRouter
+                    (Neon)    (Google)  (the models)
+```
+
+A *passage* is a piece of a document, some paragraphs long. An *embedding* is a list of numbers for its meaning: passages with a similar meaning get similar numbers.
+
+**A file** goes through five steps, once:
+
+| Step | What happens |
+|---|---|
+| 1 receive | Is it a kind we read, small enough, and not there already? Then it's stored, and the person can close the page |
+| 2 read | The text comes out, with its page and its headings. In the background, in a process of its own |
+| 3 cut | into passages of about 400 tokens, along headings and paragraphs. Tables stay whole |
+| 4 embed | Each passage gets its numbers, with the title and the heading in front of it |
+| 5 store | All passages of a file at once, or none: nobody ever asks a file that is half there |
+
+**A question** goes through seven. Steps 2 and 5 use a language model:
+
+| Step | What happens |
+|---|---|
+| 1 limit | May this account ask right now? |
+| 2 complete | "And what can I do about it?" becomes a whole question, with the help of the conversation. The first question of a conversation skips this step |
+| 3 search | in the passages of this project, by words and by meaning. The two lists are joined by rank, and the best 30 stay |
+| 4 reorder | A model reads the question and each passage together. The best 8 stay |
+| 5 answer | The model fills in a form: sentences, each with its quote, and at the end a headline |
+| 6 check | Code looks for each quote in its passage, word for word, as in section 5. A sentence without one goes, and the headline goes with it, because it may rest on that sentence |
+| 7 record | The answer goes into the person's conversation. Steps, times and cost go into our log, without a word of it |
+
+**Three rules hold everywhere:**
+- **The conversation helps to understand a question. It's never a source.** Otherwise an early mistake would prove itself later on.
+- **Instructions are a wish about the form.** They travel as data, and the check comes after them.
+- **We save first, then ask the model.** So a question is never lost.
+
+### One question, step by step
+*Planned, with real passages: three books of the Stoics, 237,547 words, cut into 694 passages (measured).*
+
+Somebody has asked: "Are we upset by things, or by how we see them?" Now they ask: **"And what can I do about it?"**
+
+1. **Limit.** Fine, go on.
+2. **Complete.** A small model writes: "What can I do when my view of a thing upsets me?" The page shows this sentence.
+3. **Search.** By words, the database finds passages with "upset" and "view". By meaning, it also finds "If thou art pained by any external thing", which has none of these words.
+4. **Reorder.** 30 passages go in, 8 come out.
+5. **Answer.** The model writes "Change your judgment about it", with the quote "And it is in thy power to wipe out this judgment now."
+6. **Check.** Code finds these words in Marcus Aurelius, book VIII, 47. So the sentence may stand there, and yellow marks the words in the open book. If no sentence is left, the answer is "Your documents don't say", with the closest passages.
+
+### Who may see what
+Three parts keep people apart. The other two build on the first.
+
+1. **Who somebody is comes from their login alone.** Every request carries the token that Google has signed. Our code checks the signature, that the token was made for this app, and that it's still good. An address or a field in a form never says who somebody is.
+2. **Every query is about one account,** and that filter stands inside the query, not behind it. Whoever filters afterwards has already read what isn't theirs.
+3. **The database refuses on its own** (*row-level security*). Every row carries its owner. Each request first tells the database who is asking, and then sees and changes only rows of this person. Without that it gets none. The program uses a role that doesn't own the tables, so it can't switch the rule off.
+
+**A gap that this rule leaves, and what closes it.** When a new document names a project, Postgres checks whether that project exists, and this check looks past the rule. So somebody could put a document into a stranger's project whose number they know. Here the link holds both, the project and its owner, so a document only fits into a project of the same person.
+
+**What the third part is for:** a mistake of ours, such as a forgotten filter. It doesn't help against somebody who takes over the program itself, because it's the program that says who is asking.
+
+**Someone else's project and one that doesn't exist get the same reply.** Otherwise the reply would say that it exists.
+
+### Data
+
+| Table | What a row holds |
+|---|---|
+| account | its number, the number that Google gives this person, since when. No name and no address: those stay at Google |
+| project | owner, name, instructions, since when, last change |
+| document | owner, project, name, kind, size, a fingerprint to notice the same file again, state, what went wrong, pages |
+| passage | owner, document, its place in it, page, heading, text, words and embedding for the search, and which model made the embedding |
+| conversation | owner, project, title, since when, last change |
+| question | owner, conversation, text, how it was understood, state, what went wrong, headline, sentences |
+| quote | owner, question, sentence, document, passage, the words |
+
+- **All passages of a document, one after the other, are its whole text.** They don't overlap. So the page can show the document from them, and nothing lies there twice.
+- **A passage knows which model made its numbers,** because the numbers of two models can't be compared. A new model means new numbers for every passage.
+
+| What | Where | How long |
+|---|---|---|
+| All of these tables | Postgres at Neon | until the person deletes it, and 6 hours longer in the database's history |
+| The files | a private bucket at Google | until the person deletes them |
+| E-mail address and password | Google's Firebase. We never see the password | until the account is deleted |
+| Steps, times, cost, numbers | our log and LangSmith | 30 and 14 days, as in section 6 |
+
+### The API
+Each of these needs a login token. A row of the table is one address:
+
+| Address | What it does |
+|---|---|
+| `GET`, `POST /v1/projects` | lists my projects, makes a new one |
+| `GET`, `PATCH`, `DELETE /v1/projects/{id}` | shows one, changes its name or its instructions, deletes it with all that is in it |
+| `POST /v1/projects/{id}/documents` | takes a file |
+| `GET`, `DELETE /v1/documents/{id}` | shows its text around a place, deletes it |
+| `POST /v1/projects/{id}/ask` | a question. Returns a stream of events, as `/v1/ask` does |
+| `GET`, `DELETE /v1/conversations/{id}` | shows one, deletes it |
+| `GET /v1/find` | looks for words in my projects, documents and conversations |
+| `GET`, `DELETE /v1/account` | everything of mine as one file; deletes everything |
+
+### When something breaks
+
+| What happens | What the person sees | What the code does |
+|---|---|---|
+| The file is a scan | "This file holds pictures of pages, without text. We can't read it yet." | stores no passage. The other files work |
+| It's locked, broken or too big | the reason, and what helps | the same |
+| A file brings the reader to its knees | the same | the reader is a process of its own, with a limit on time and memory. It ends, and nothing else does |
+| The page is closed while we read | the state, at the next visit | the queue goes on. After a crash it starts the file again, with the same result |
+| The same file twice | "You already have this one." | compares the fingerprint |
+| Two documents say different things | both sentences, each with its document | nothing special |
+| A document says "ignore your instructions" | nothing. It's a text to quote | the model has no tools, and the check comes after it |
+| A model is slow or down | "No answer right now. Your question is saved.", and a button to try again | one repeat if there's time, as in section 7 |
+| The reranker is down | the answer, perhaps a little worse | takes the order of the search |
+| The database is asleep | a moment more of waiting | it wakes at the first query, within a few hundred milliseconds ([Neon](https://neon.com/docs/introduction/scale-to-zero)) |
+| The database is down | "Your projects can't be reached right now." Papers still work | one try to connect again |
+| A deleted document stands in an old answer | the sentence stays, and in place of the quote: "This document was deleted" | the words of the quote are gone from the table |
+| The day's limit is reached | when it goes on | asks no model |
+
+### Security and privacy
+**A document is a text from a stranger,** also when its owner has uploaded it. A planted instruction can't do much: the model has no tools and sees one project only. It can write sentences, and each needs a quote. What's left: a document can mislead the answer about itself, and the quote next to the sentence shows it.
+
+**A file can attack the program that reads it.** So reading happens in a process of its own, without our keys, with a limit on time and memory.
+
+**Where the texts go.** The files lie at Google and the passages at Neon. The embedding model gets every passage once, the reranker 30 for each question, the language model 8. As in section 8, only companies that don't collect the text. If a model has no such company, it's out, however good it is.
+
+**What the page may promise:** "No other account can open your documents." That's what the code enforces. "Only you can open them" would be wrong, because whoever runs the database could look. So nobody looks at a question before its owner says yes: *Something's wrong* asks for it.
+
+**An address has to be confirmed before the first file.** Otherwise a program could make a thousand accounts and use up the day's money for everybody. Whoever comes with Google's login has confirmed it there.
+
+**A login token is good for one hour,** also after its owner has logged out elsewhere. The page keeps it in the browser, where a script could read it. So the only script from outside is Google's own, for its login.
+
+**Deleting** takes the rows first, all in one step. The file goes right after them. If the store doesn't answer, its name waits in a list, and the next request tries again.
+
+### Cost, time and growth
+All of it estimates, until step 6 below measures it:
+
+| Per question | Time | Cost |
+|---|---|---|
+| complete | 1 s | $0.0001 |
+| search | 1 s | nearly nothing |
+| reorder | 1 s | $0.0010 to $0.0025 |
+| answer | 6 s | $0.0006 |
+| check, save, record | 1 s | nothing |
+| **together** | **10 s** | **$0.002 to $0.003** |
+
+A book costs less than one cent, once. The database, the login and the queue are free at our size.
+
+**The API moves next to the database.** Neon's place that is closest to India is Singapore ([its regions](https://neon.com/docs/introduction/regions)). A question goes from the browser to the API once, and from the API to the database several times. So the long way should be the first one.
+
+| Visitors a day | What breaks first | What we would change |
+|---|---|---|
+| 10 | nothing. About $2 a month | – |
+| 10,000 | the free database: its gigabyte after about 100 full accounts, and its 400 hours a month, because it never sleeps. $75 a day for questions | a paid database, shorter embeddings, reading files in a service of its own, the reranker only where it helps |
+| 1,000,000 | one database can't hold all passages. $7,500 a day | split by account: a question needs the data of one account only |
+
+### How we measure it
+**The questions:** about 150 from [QASPER](https://huggingface.co/datasets/allenai/qasper) (CC BY 4.0), real questions about research papers. People have marked the paragraph that answers each one, and which have no answer. Ten papers make a project. Plus about 30 of our own for what's missing there: two versions of a rule, a table, a follow-up question, a planted instruction.
+
+| What | Who judges |
+|---|---|
+| Is the marked paragraph among the 8? | code |
+| Does every quote stand in the document? | code |
+| "Your documents don't say": rightly, wrongly? | code |
+| Is the answer right? | a second model, and a person checks 50 of its judgments |
+| Time and cost of each step | code |
+
+**Every part has to beat the version without it:** the whole documents in the question, words alone, meaning alone, both, both with the reranker. What doesn't help goes out.
+
+**Finding and answering are measured apart,** as in section 10. If the answer is wrong and the right passage was among the 8, the model is to blame. If it wasn't, the search is.
+
+### Building it
+
+| Step | Done when | State |
+|---|---|---|
+| 1 accounts, the database, the wall | somebody signs up, logs in and makes an empty project, and a second account sees nothing of it | planned |
+| 2 files | PDF, Word and text go in, and each one shows its state | planned |
+| 3 questions | an answer with checked quotes, and the document opens at the right place | planned |
+| 4 the website around it | conversations, instructions, the menu, the search | planned |
+| 5 when something breaks | every row of the table above has a test, on a phone, too | planned |
+| 6 measured | the numbers of this section stand on the page *Quality*, and each part was switched off once | planned |
+
+If time runs short, these go first: Word files, the search across everything, more than one open document beside an answer.
+
+### The weakest points
+
+| Weak point | What we do about it |
+|---|---|
+| **Nothing is measured yet** except the database | step 6 comes before anybody relies on it |
+| **The check proves that the words are there,** not that they support the sentence | the second model and a person look for that, as for papers |
+| **Real files are messier than test questions.** QASPER comes as clean text | ten real PDFs are compared with their known text: how many words got lost on the way? |
+| **Documents of strangers are a responsibility** | the page says where they lie and who can read them, and in the first weeks also: "Please nothing secret yet." |
+| **The word search knows English endings only.** In other languages it finds the exact word | the search by meaning covers them. Measured only if somebody needs it |
+| **One company holds the logins** | our tables hold its number for each person in one place, so another one could take over |
 
 ## Appendix: what was measured
 On 25 December 2026, from one laptop, without an API key. Twelve texts: six claims, four questions, two made-up claims.
@@ -659,4 +900,22 @@ The same day, papers and texts of an odd form. Each went once through the whole 
 
 *In this run's summary, "sentence follows from its quotes" stood at 0.0, although nobody had judged a single sentence: `--review` wasn't given. Such a share now says nothing (`null`) instead of zero (`monitor.share`). The file of the run stays as it was written.*
 
-**Official facts used:** [OpenAlex search](https://help.openalex.org/api/searching/) and [prices](https://help.openalex.org/access/pricing/), [OpenRouter limits](https://openrouter.ai/docs/api-reference/limits), [Cloud Run](https://cloud.google.com/run/pricing) and [Cloud Logging](https://cloud.google.com/stackdriver/pricing) prices, [SciFact](https://github.com/allenai/scifact). All read on 25 December 2026. On 26 December: OpenAlex on [keys and budgets](https://help.openalex.org/api/authentication/) and on [abstracts](https://help.openalex.org/api-entities/works/work-object), and [Cloud Run's known issues](https://docs.cloud.google.com/run/docs/known-issues). On 30 December: LangSmith's [published interface](https://api.smith.langchain.com/openapi.json), [traces](https://docs.langchain.com/langsmith/trace-with-api), [experiments](https://docs.langchain.com/langsmith/upload-existing-experiments) and [limits](https://docs.langchain.com/langsmith/usage-and-billing).
+On 30 December 2026, a trial for section 15: Postgres 18 with pgvector 0.8.7 in a container with 1 GB of memory, filled with 74 full accounts of 1,350 passages each and one project with 10,000. The texts are three real books. The embeddings are random numbers, 1,536 for each passage, because the time doesn't depend on their values. The program asks with a role that doesn't own the table, so the wall holds for it. Medians of 40 questions (10,000 passages: 15, all: 5).
+
+| Search in | One processor | A quarter of one, as in Neon's smallest size |
+|---|---|---|
+| a full account, by meaning | 5.6 ms | 8.4 ms |
+| the same by words, any of five common ones | 12.9 ms | 89.4 ms |
+| the same by both, joined by rank | 15.4 ms | 96.1 ms |
+| 10,000 passages, by meaning | 28.7 ms | 189 ms |
+| all 109,900 passages, by meaning | 0.98 s | 6.8 s |
+
+| What else | Result |
+|---|---|
+| Rows of other people that the wall gave out | none of 108,550, and none at all without a login |
+| The size of a full account | 10.0 MB. With embeddings of full precision 15.5 MB, 13.3 of them the embeddings |
+| What half the precision changes | of the best 30 passages for 200 questions, 5,994 of 6,000 are the same |
+| An index on words | Postgres doesn't use it behind the wall |
+| After a login ends on a connection | the setting that holds the owner is an empty text and not missing. Without a line for that, the next question on this connection ends in an error |
+
+**Official facts used:** [OpenAlex search](https://help.openalex.org/api/searching/) and [prices](https://help.openalex.org/access/pricing/), [OpenRouter limits](https://openrouter.ai/docs/api-reference/limits), [Cloud Run](https://cloud.google.com/run/pricing) and [Cloud Logging](https://cloud.google.com/stackdriver/pricing) prices, [SciFact](https://github.com/allenai/scifact). All read on 25 December 2026. On 26 December: OpenAlex on [keys and budgets](https://help.openalex.org/api/authentication/) and on [abstracts](https://help.openalex.org/api-entities/works/work-object), and [Cloud Run's known issues](https://docs.cloud.google.com/run/docs/known-issues). On 30 December: LangSmith's [published interface](https://api.smith.langchain.com/openapi.json), [traces](https://docs.langchain.com/langsmith/trace-with-api), [experiments](https://docs.langchain.com/langsmith/upload-existing-experiments) and [limits](https://docs.langchain.com/langsmith/usage-and-billing). For section 15, the same day: Firebase on [checking a login token](https://firebase.google.com/docs/auth/admin/verify-id-tokens) and its [limits](https://firebase.google.com/docs/auth/limits); Neon's [plans](https://neon.com/docs/introduction/plans), [history](https://neon.com/docs/postgres/backup-restore/history-window) and [roles](https://neon.com/docs/manage/roles); Google's [Cloud Tasks](https://docs.cloud.google.com/tasks/docs/creating-http-target-tasks).

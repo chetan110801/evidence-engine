@@ -2,7 +2,7 @@
 
 The choices that shape the evidence engine, and what would make us change them. The design itself is in [DESIGN.md](DESIGN.md).
 
-**Status:** proposed on 25 December 2026, D3, D5 and D12 made more exact on 26 December, approved by the owner the same day. D10 is the owner's own decision. D14 was added on 26 December, when the owner asked for all three kinds of judge. D15 was added on 27 December, during a review of the code that the owner had asked for, and waits for the owner's yes. D16 was asked for and approved by the owner on 27 December. D17 was proposed on 29 December and approved the same day. D18 was proposed on 29 December, after the first measurement, and waits for the owner's OK. D19 was decided by the owner in the evening of that day. Its first part, the page, is built.
+**Status:** proposed on 25 December 2026, D3, D5 and D12 made more exact on 26 December, approved by the owner the same day. D10 is the owner's own decision. D14 was added on 26 December, when the owner asked for all three kinds of judge. D15 was added on 27 December, during a review of the code that the owner had asked for, and waits for the owner's yes. D16 was asked for and approved by the owner on 27 December. D17 was proposed on 29 December and approved the same day. D18 was proposed on 29 December, after the first measurement, and waits for the owner's OK. D19 was decided by the owner in the evening of that day, and is built. D20 to D28 were approved by the owner on 30 December, together, as one feature: your own documents.
 
 "Measured" means: we ran it on 25 December 2026 (for D15 and D16 on 27 December); the appendix of DESIGN.md says how. The numbers after "Background" are pages of the author's own study notes, which aren't part of this repository.
 
@@ -20,6 +20,8 @@ The choices that shape the evidence engine, and what would make us change them. 
 **Cost:** $0.002 a search. We depend on a service we can't repair, and we can't change how it ranks. When it's overloaded, it refuses searches without a key first (seen on 29 December), so no release goes out without one.
 
 **What would change our mind:** a key paper is missing in more than 2 of 10 test cases *because of the search*. Or we pass 500 searches a day. Or we add texts that OpenAlex doesn't have, such as classic books.
+
+**Since 30 December 2026** the last one is the case, for documents that somebody brings along. They get a search of their own (D20). Papers are still searched live.
 
 *Background: 32, 41*
 
@@ -131,6 +133,8 @@ The choices that shape the evidence engine, and what would make us change them. 
 **Cost:** an answer can't be shared by link. A repeated question is paid for again. The limit per visitor starts from zero when the container restarts.
 
 **What would change our mind:** any of these three starts to hurt, or there is more than one container.
+
+**Since 30 December 2026** this decision is about papers only. Documents that somebody brings along need a database (D21).
 
 *Background: 04*
 
@@ -413,3 +417,171 @@ Our own code stays where the app keeps its promise: the time limits, the two for
 **What would change our mind:** the same cases, before and after: worse answers, or clearly slower ones. Or an update breaks the steps twice in a month. Then our own pipeline comes back: it was one file behind one function, and it still is.
 
 *Background: 17, 26, 27*
+
+---
+
+**D20 to D28 belong to one feature: your own documents** (DESIGN.md, section 15). The owner approved it on 30 December 2026. What they describe is planned until the table "Building it" there says that it's done.
+
+---
+
+## D20 · A search of our own for your documents
+**Choice:** we read, cut and store the documents ourselves, search them ourselves, and give the model the 8 passages that fit best.
+
+**Alternatives**
+- a finished service, such as the file search of Gemini or OpenAI: there in a day. But when it misses a passage, nobody can say why, and nobody can repair it
+- the whole documents in every question: nothing to build, and nothing gets missed. Three books are about 320,000 tokens, so about $0.03 a question instead of $0.002 to $0.003 (estimate), if they fit at all. For one short document it may well be better
+- an agent that searches by itself until it has enough: better for questions with several steps, but slower and dearer
+
+**Reason:** finding the right place is what this feature stands or falls with. It has to be ours, so that we can measure and improve each part of it.
+
+**Cost:** the most code of all ways, and a store that holds other people's texts.
+
+**What would change our mind:** the measurement. The whole documents in the question are the version that every other one has to beat.
+
+*Background: 32, 41*
+
+---
+
+## D21 · One Postgres for everything, at Neon
+**Choice:** accounts, projects, passages, embeddings and conversations lie in one Postgres database, with the extension *pgvector* for the search by meaning. In production it runs at Neon, on a laptop in a container. **Papers still need no database** (D7), and the app also runs without one.
+
+**Alternatives**
+- Supabase: as good, with logins included. But its free plan stops after a week without visitors, and its own mails go only to the team
+- Cloud SQL, Google's Postgres: from about $8 a month, and it never sleeps
+- a vector database of its own, such as Qdrant or Pinecone: fast with many millions of passages. But then two stores have to agree about who owns what, and about what is deleted
+
+**Reason:** the search by words, the search by meaning and the wall between people stand in one place. A deletion is one step for all tables. Neon is free up to 1 GB and 400 hours a month, and it sleeps when nobody asks.
+
+**Cost:** the first question after a pause waits until it's awake. Its nearest place to India is Singapore, so the API moves there, too. And one more company holds the texts.
+
+**What would change our mind:** the free hours or the gigabyte are used up. Then Neon's paid plan or Cloud SQL, with the same tables.
+
+*Background: 04, 21*
+
+---
+
+## D22 · No index: every passage of a project is compared
+**Choice:** Postgres compares the question with every passage of the project, by meaning and by words. The embeddings are stored with half the precision (`halfvec`).
+
+**Alternatives**
+- an index for meaning (HNSW): looks at some of the passages only. Quick with many, but it misses a few
+- an index for words (GIN): the wall makes it useless here. Postgres may not look at a word of a row before it has checked the owner, so it doesn't use the index at all (tried)
+
+**Reason (measured):** a full account has at most about 1,350 passages. With one processor, both searches together take 16 ms, and nothing is missed. With half the precision, 5,994 of 6,000 results stay the same, and a full account takes 10 MB instead of 15.5.
+
+**Cost:** the time grows with the project: 29 ms for 10,000 passages, about a second for 110,000.
+
+**What would change our mind:** a project with more than 10,000 passages. Our limits don't allow one today.
+
+*Background: 13*
+
+---
+
+## D23 · Google's Firebase knows who you are, the database keeps people apart
+**Choice:** people sign up with an e-mail address and a password, or with Google. Firebase checks both, sends the mails and gives the page a signed token. Our API checks the signature itself. After that, two more walls: every query is about one account, and the database refuses rows of anybody else (DESIGN.md, section 15). An account is needed for own documents only.
+
+**Alternatives**
+- a login of our own: then we'd store passwords, send mails and learn from our own mistakes
+- Clerk or Auth0: fine products, but one more company
+- the login of the database's provider (Supabase): ties two choices together
+- a user name in place of the address: whoever forgets the password can only get a new one by e-mail, so we need the address in any case
+- only our own filters, without the wall in the database: less to set up, and one forgotten filter shows a stranger's contract
+
+**Reason:** free up to 50,000 people a month, and we never see a password. The check of a token is a few lines and asks nobody, once Google's public keys are there.
+
+**Cost:** Google knows who uses this app. A token stays good for up to an hour, also when somebody's account has just been closed. And every table needs its rule: a test looks for one that has none.
+
+**What would change our mind:** people who may not use Google. Our tables hold Firebase's number for each person in one place only, so another provider changes one column.
+
+*Background: 21*
+
+---
+
+## D24 · Passages follow the headings, about 400 tokens each
+**Choice:** code cuts along headings and paragraphs. A table stays whole. In front of each passage, the search also reads the title and the heading. Passages don't overlap, and in their order they are the whole text.
+
+**Alternatives**
+- fixed lengths: simple, but they cut sentences in two
+- passages that overlap: a sentence at an edge has its surroundings. But the same words are found twice and take two of the 8 places
+- a model that writes a line of context for each passage: finds more in published tests, and costs a call for each passage. An experiment for later
+
+**Reason:** a passage about one thing gets an embedding for one thing. And because nothing overlaps, the page can show the document from its passages.
+
+**Cost:** a PDF has no headings, only larger letters. Where our code doesn't recognise one, the passage loses its context.
+
+**What would change our mind:** the marked paragraph is missing among the 30 in more than 1 of 10 questions, and other lengths find it.
+
+*Background: 11*
+
+---
+
+## D25 · By words and by meaning, then a reranker
+**Choice:** two searches, joined by rank, and a reranker that puts the best 8 of 30 on top.
+
+**Alternatives**
+- words alone: finds names, numbers and paragraphs of a law, but no other word for the same thing
+- meaning alone: the opposite
+- no reranker: a second less, and most of the price of a question
+
+**Reason:** each of the two finds what the other misses. A reranker reads the question and a passage together, which an embedding can't. OpenAlex's own did that for papers (D3).
+
+**Cost:** the reranker is the dearest part: $0.0010 to $0.0025 of $0.002 to $0.003 a question (estimate). It has to earn its place, so it's measured with and without.
+
+**What would change our mind:** without it, the right passage is among the 8 just as often.
+
+*Background: 13*
+
+---
+
+## D26 · A quote for every sentence, or no sentence
+**Choice:** the model fills in a form: sentences, each with the number of a passage and a quote from it. Code looks up each quote, as for papers (D5). If a sentence goes, the headline goes, too. If none is left, the answer is "Your documents don't say".
+
+**Alternatives**
+- Claude's own citations: exact by design, but only with the models of one company
+- free text with numbers behind the sentences: most tools do that. Nobody checks whether the number is right
+- ask the model nicely to stay with the documents: in a trial of ours, we took the evidence away, and a model still answered 7 of 14 questions
+
+**Reason:** the promise "only from your documents" is kept by code and not by a request.
+
+**Cost:** a right sentence is lost when the model changes one word of its quote. And a quote can be there without supporting its sentence.
+
+**What would change our mind:** more than 1 in 10 quotes are refused. Then the model gets one more try.
+
+*Background: 14*
+
+---
+
+## D27 · Files are read in the background, in a process of their own
+**Choice:** the API stores the file and puts a note into a queue. The queue then calls the API again, which reads the file. In production that's Google's *Cloud Tasks*, on a laptop a task in the same program. PDFs are read by *pypdfium2*, the engine inside Chrome, in a separate process with a limit on time and memory.
+
+**Alternatives**
+- reading while the person waits: simpler, but a closed page would end it
+- a service of its own for reading: the right thing once many files come at the same time
+- *PyMuPDF*: its licence (AGPL) would bind everybody who uses our code
+- *Docling*: reads tables better, but brings PyTorch along, a very large package
+- a model that looks at each page: reads scans, too, and costs more. That's how scans could come in later
+
+**Reason:** the page can be closed, and a failed try is repeated by the queue. Reading a file twice ends as reading it once: all of its passages are written in one step, and the old ones go in the same step. A file that is made to break its reader ends one small process.
+
+**Cost:** a file has a state that the page has to ask for. And tables in a PDF come out as lines of text.
+
+**What would change our mind:** reading takes longer than the queue allows, or it slows down the questions.
+
+*Background: 11*
+
+---
+
+## D28 · Models in one place, and no company that collects the text
+**Choice:** Claude Haiku 5.5 completes and answers, as for papers. For the embeddings two candidates are measured on the same questions: OpenAI's *text-embedding-3-small* ($0.02 per million tokens) and Perplexity's *pplx-embed-v1-0.6b* ($0.004, open). A reranker from Cohere or Voyage. Every name stands in the settings, once.
+
+**Alternatives**
+- a larger model for the answer: 20 times the price, which breaks R18
+- an embedding model in our own container: no text leaves, but the container needs gigabytes of memory
+
+**Reason:** prices and models change every few months, so the test questions decide. One rule stands above quality and price: **a company that collects the text is out.** OpenRouter can enforce it for each request, for embeddings as well ([its documentation](https://openrouter.ai/docs/projects/docs/api_reference/embeddings)). For rerankers we haven't found that yet, so it's checked before the first real document.
+
+**Cost:** a new embedding model means new numbers for every passage. For three books that's less than one cent.
+
+**What would change our mind:** the measurement, once a quarter or when a model goes away.
+
+*Background: 08*
