@@ -23,5 +23,5 @@ export const SAMPLE = powerPosing as Example;
 /** The saved answer at this address, as the page shows every answer. */
 export function savedAt(address: string): Shown | undefined {
   const found = EXAMPLES.find((one) => `#${one.answer.request_id}` === address);
-  return found && { ...found, since: 0 };
+  return found && { ...found, asked: 0, since: 0 };
 }

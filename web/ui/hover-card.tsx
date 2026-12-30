@@ -7,8 +7,30 @@ import type { ComponentProps } from "react";
 /** What stands behind a link, before anybody has pressed it. For the eyes only: whoever uses a finger or
  *  listens to the page never meets it. So nothing in it can be pressed, and all of it also stands where
  *  the link leads. */
-export const HoverCard = PreviewCard.Root;
-export const HoverCardTrigger = PreviewCard.Trigger;
+export function HoverCard(props: ComponentProps<typeof PreviewCard.Root>) {
+  return (
+    <PreviewCard.Root
+      onOpenChange={(open, change) => {
+        if (open && change.reason === "trigger-hover" && change.trigger !== pointedAt) change.cancel();
+      }}
+      {...props}
+    />
+  );
+}
+
+/** The link on which the mouse has moved. A page can also change under a mouse that rests: an answer arrives, and
+ *  a number lies there now. The browser calls that a hover, too, but nobody has pointed at anything. */
+let pointedAt: Element | undefined;
+
+export function HoverCardTrigger(props: ComponentProps<typeof PreviewCard.Trigger>) {
+  return (
+    <PreviewCard.Trigger
+      onMouseMove={(event) => void (pointedAt = event.currentTarget)}
+      onMouseLeave={() => void (pointedAt = undefined)}
+      {...props}
+    />
+  );
+}
 
 export function HoverCardContent({ className, ...props }: ComponentProps<typeof PreviewCard.Popup>) {
   return (

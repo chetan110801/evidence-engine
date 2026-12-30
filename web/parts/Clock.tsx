@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
 
-import type { Shown } from "../lib/api.ts";
-
-/** Counts while a step is running. `plus`: what the steps before it have taken. */
-export function Clock({ shown, plus = 0 }: { shown: Shown; plus?: number }) {
-  const [now, setNow] = useState(shown.since);
+/** Counts the seconds since this moment, on the clock of the browser. */
+export function Clock({ from }: { from: number }) {
+  const [now, setNow] = useState(from);
   useEffect(() => {
     const timer = setInterval(() => setNow(performance.now()), 100);
     return () => clearInterval(timer);
   }, []);
-  return <>{(plus + Math.max(0, now - shown.since) / 1000).toFixed(1)}</>;
+  return <>{(Math.max(0, now - from) / 1000).toFixed(1)}</>;
 }

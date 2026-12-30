@@ -95,7 +95,7 @@ function step(name: string, out: Out = {}, more: Partial<Step> = {}): Step {
   return { ...nothing, name, out, ...more };
 }
 
-const shownWith = (steps: Step[], more: Partial<Shown> = {}): Shown => ({ text: "x", since: 0, steps, ...more });
+const shownWith = (steps: Step[], more: Partial<Shown> = {}): Shown => ({ text: "x", asked: 0, since: 0, steps, ...more });
 
 /** A question that has come as far as this. */
 const after = (...names: string[]) => shownWith(names.map((name) => step(name)));

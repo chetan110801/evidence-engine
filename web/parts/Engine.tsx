@@ -71,7 +71,8 @@ export function Engine({ below, intro, note, beside, children, before, after, ca
   async function follow(question: Question, events: (stop: AbortSignal) => AsyncGenerator<Event>) {
     if (work.current) return;
     const stop = new AbortController();
-    let now: Shown = { ...question, steps: [], since: performance.now() };
+    const asked = performance.now();
+    let now: Shown = { ...question, steps: [], asked, since: asked };
     work.current = stop;
     if (location.hash !== ANSWER) history.pushState(null, "", ANSWER); // so that Back leads here
     setText(question.text);

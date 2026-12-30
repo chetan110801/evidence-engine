@@ -81,8 +81,7 @@ export function Result({ shown, busy, awake, first, judged }: Props) {
             {busy && (
               // On a phone, the steps stand far below. So the time stands here as well.
               <p className="text-sm text-muted-foreground tabular-nums lg:hidden">
-                Step {Math.min(7, shown.steps.length + 1)} of 7, <Clock shown={shown} plus={spent(shown, "seconds")} />{" "}
-                seconds so far
+                Step {Math.min(7, shown.steps.length + 1)} of 7, <Clock from={shown.asked} /> seconds so far
               </p>
             )}
             {shown.by && <p className="text-sm text-muted-foreground">{savedText(shown.by)}</p>}
