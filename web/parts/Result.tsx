@@ -176,10 +176,10 @@ function Funnel({ shown, goToSteps }: { shown: Shown; goToSteps: () => void }) {
           ))}
         </dl>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 border-t pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 border-t pt-2">
         {seconds > 0 && (
           <span className="text-sm text-muted-foreground tabular-nums">
-            {seconds.toFixed(1)} seconds, {dollars(spent(shown, "cost"))}
+            {seconds.toFixed(1)} s of work, {dollars(spent(shown, "cost"))}
           </span>
         )}
         <Button variant="link" onClick={goToSteps}>
