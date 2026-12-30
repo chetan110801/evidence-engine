@@ -56,6 +56,16 @@ def test_langsmith_counts_what_we_have_counted(folder):
     body = experiment(folder)
     fits(body)
     ours = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+    if "set" not in ours:  # our cases, from the question to the label (since 30 December)
+        times = len(body["results"]) // ours["cases"]
+        assert len(body["results"]) == ours["requests"] == times * ours["cases"]
+        passed = total(body, "passed")
+        assert ours["passed every time"] * times <= passed
+        assert passed <= (ours["passed every time"] + len(ours["passed sometimes"])) * times
+        assert bool(total(body, "a rule broken")) == bool(ours["rules broken (must be 0)"])
+        assert body["dataset_name"] == "evidence-engine, whole answers"
+        assert body["experiment_metadata"] == ours
+        return
     assert len(body["results"]) == ours["pairs"]
     assert total(body, "read correctly") == round(ours["R4 read correctly"] * ours["pairs"])
     assert total(body, "a false side") == ours["after the check, a false side"]

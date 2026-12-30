@@ -1,0 +1,300 @@
+{
+  "case": "two-languages",
+  "expected": {
+    "label": "Papers disagree",
+    "key_paper_read": true
+  },
+  "request_id": "a98b167ff6ef",
+  "time": "2026-12-30T09:22:09.072192Z",
+  "text": "Speaking two languages delays dementia",
+  "release": "dev",
+  "model": "anthropic/claude-haiku-5.5",
+  "kind": "claim",
+  "query": "bilingualism AND (dementia OR \"cognitive decline\" OR \"Alzheimer\")",
+  "query_by": "model",
+  "found": 1021,
+  "incomplete": false,
+  "given": [
+    {
+      "id": "https://openalex.org/W2141845616",
+      "doi": "https://doi.org/10.1037/neu0000014",
+      "title": "Bilingualism does not alter cognitive decline or dementia risk among Spanish-speaking immigrants.",
+      "year": 2014,
+      "journal": "Neuropsychology",
+      "type": "article",
+      "cited_by": 260,
+      "retracted": false,
+      "link": "https://doi.org/10.1037/neu0000014"
+    },
+    {
+      "id": "https://openalex.org/W2604256670",
+      "doi": "https://doi.org/10.3233/jad-170131",
+      "title": "The Relationship of Bilingualism Compared to Monolingualism to the Risk of Cognitive Decline or Dementia: A Systematic Review and Meta-Analysis",
+      "year": 2017,
+      "journal": "Journal of Alzheimer's Disease",
+      "type": "review",
+      "cited_by": 173,
+      "retracted": false,
+      "link": "https://doi.org/10.3233/jad-170131"
+    },
+    {
+      "id": "https://openalex.org/W2963211242",
+      "doi": "https://doi.org/10.3390/bs9070081",
+      "title": "A Systematic Review on the Possible Relationship Between Bilingualism, Cognitive Decline, and the Onset of Dementia",
+      "year": 2019,
+      "journal": "Behavioral Sciences",
+      "type": "review",
+      "cited_by": 72,
+      "retracted": false,
+      "link": "https://doi.org/10.3390/bs9070081"
+    },
+    {
+      "id": "https://openalex.org/W2580247121",
+      "doi": "https://doi.org/10.1073/pnas.1610909114",
+      "title": "The impact of bilingualism on brain reserve and metabolic connectivity in Alzheimer's dementia",
+      "year": 2017,
+      "journal": "Proceedings of the National Academy of Sciences",
+      "type": "article",
+      "cited_by": 309,
+      "retracted": false,
+      "link": "https://doi.org/10.1073/pnas.1610909114"
+    },
+    {
+      "id": "https://openalex.org/W3211128704",
+      "doi": "https://doi.org/10.1002/hbm.25605",
+      "title": "Lifelong bilingualism and mechanisms of neuroprotection in Alzheimer dementia",
+      "year": 2021,
+      "journal": "Human Brain Mapping",
+      "type": "article",
+      "cited_by": 37,
+      "retracted": false,
+      "link": "https://doi.org/10.1002/hbm.25605"
+    },
+    {
+      "id": "https://openalex.org/W2755091569",
+      "doi": "https://doi.org/10.3233/jad-170759",
+      "title": "Bilingualism and Cognitive Decline: A Story of Pride and Prejudice",
+      "year": 2017,
+      "journal": "Journal of Alzheimer's Disease",
+      "type": "article",
+      "cited_by": 31,
+      "retracted": false,
+      "link": "https://doi.org/10.3233/jad-170759"
+    },
+    {
+      "id": "https://openalex.org/W2046770277",
+      "doi": "https://doi.org/10.1080/026870399402163",
+      "title": "Language mixing in bilingual speakers with Alzheimer's dementia: a conversation analysis approach",
+      "year": 1999,
+      "journal": "Aphasiology",
+      "type": "article",
+      "cited_by": 90,
+      "retracted": false,
+      "link": "https://doi.org/10.1080/026870399402163"
+    },
+    {
+      "id": "https://openalex.org/W7254388488",
+      "doi": null,
+      "title": "O Bilinguismo como possível fator protetivo contra o declinio cognitivo associado ao envelhecimento",
+      "year": 2026,
+      "journal": "UNIFESP Institutional Repository (Universidade Federal de São Paulo)",
+      "type": "dissertation",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://openalex.org/W7254388488"
+    },
+    {
+      "id": "https://openalex.org/W2139937563",
+      "doi": "https://doi.org/10.1017/s1366728914000194",
+      "title": "Impairment of both languages in late bilinguals with dementia of the Alzheimer type",
+      "year": 2014,
+      "journal": "Bilingualism: Language and Cognition",
+      "type": "article",
+      "cited_by": 31,
+      "retracted": false,
+      "link": "https://doi.org/10.1017/s1366728914000194"
+    },
+    {
+      "id": "https://openalex.org/W2148539460",
+      "doi": "https://doi.org/10.1097/wco.0000000000000267",
+      "title": "Bilingualism, dementia, cognitive and neural reserve",
+      "year": 2015,
+      "journal": "Current Opinion in Neurology",
+      "type": "review",
+      "cited_by": 200,
+      "retracted": false,
+      "link": "https://doi.org/10.1097/wco.0000000000000267"
+    },
+    {
+      "id": "https://openalex.org/W2024400384",
+      "doi": "https://doi.org/10.1177/1525740114524435",
+      "title": "Alzheimer’s Dementia From a Bilingual/Bicultural Perspective: A Case Study",
+      "year": 2014,
+      "journal": "Communication Disorders Quarterly",
+      "type": "article",
+      "cited_by": 12,
+      "retracted": false,
+      "link": "https://doi.org/10.1177/1525740114524435"
+    },
+    {
+      "id": "https://openalex.org/W2753409348",
+      "doi": "https://doi.org/10.1002/gps.4778",
+      "title": "The relationship of bilingualism to cognitive decline: The Australian Longitudinal Study of Ageing",
+      "year": 2017,
+      "journal": "International Journal of Geriatric Psychiatry",
+      "type": "article",
+      "cited_by": 28,
+      "retracted": false,
+      "link": "https://doi.org/10.1002/gps.4778"
+    }
+  ],
+  "retracted": [],
+  "left_out": {
+    "not a paper": 1,
+    "copy": 1,
+    "abstract too short or too long": 3,
+    "not among the first 12": 8
+  },
+  "form": {
+    "contradicts": 3,
+    "supports": 5,
+    "doesnt_say": 4,
+    "sentences": 2
+  },
+  "judgements": [
+    {
+      "paper": 1,
+      "stance": "contradicts",
+      "quote": "However, bilingualism was not independently associated with rates of cognitive decline or dementia conversion.",
+      "quote_found": true
+    },
+    {
+      "paper": 2,
+      "stance": "contradicts",
+      "quote": "CONCLUSION: We did not find that bilingualism protects from cognitive decline or dementia from prospective studies.",
+      "quote_found": true
+    },
+    {
+      "paper": 3,
+      "stance": "supports",
+      "quote": "Moreover, evidence for a delay of the onset of dementia of between 4 and 5.5 years in bilingual individuals compared to monolinguals was found in several studies, but not in all.",
+      "quote_found": true
+    },
+    {
+      "paper": 4,
+      "stance": "supports",
+      "quote": "These findings indicate that lifelong bilingualism acts as a powerful CR proxy in dementia and exerts neuroprotective effects against neurodegeneration.",
+      "quote_found": true
+    },
+    {
+      "paper": 5,
+      "stance": "supports",
+      "quote": "Lifelong bilingualism is associated with delayed dementia onset, suggesting a protective effect on the brain.",
+      "quote_found": true
+    },
+    {
+      "paper": 10,
+      "stance": "supports",
+      "quote": "SUMMARY: Lifelong bilingualism represents a powerful cognitive reserve delaying the onset of dementia by approximately 4 years.",
+      "quote_found": true
+    },
+    {
+      "paper": 12,
+      "stance": "contradicts",
+      "quote": "CONCLUSIONS: In this cohort, education rather than bilingualism was a predictor of MMSE score, and being bilingual did not protect from cognitive decline.",
+      "quote_found": true
+    }
+  ],
+  "sentences": [
+    {
+      "text": "Several reviews and studies find that bilingualism delays dementia by about 4 to 5 years, but the evidence is mixed. Papers 3, 4, 5, 6 and 10 report a delay or protective effect, mainly from retrospective or neuroimaging work.",
+      "papers": [
+        3,
+        4,
+        5,
+        10
+      ]
+    },
+    {
+      "text": "Large prospective studies and a meta-analysis found no protective effect of bilingualism on cognitive decline or dementia onset. Papers 1, 2 and 12 report this, and the meta-analysis pooled odds ratio was 0.96.",
+      "papers": [
+        1,
+        2,
+        12
+      ]
+    }
+  ],
+  "dropped": [
+    {
+      "what": "row",
+      "text": "we argue that the literature offers substantial evidence for a bilingual effect on the development of cognitive decline and dementia",
+      "why": "the quote isn't in this paper's abstract",
+      "paper": 6
+    }
+  ],
+  "label": "Papers disagree",
+  "problem": null,
+  "left": false,
+  "steps": [
+    {
+      "name": "query",
+      "seconds": 2.787,
+      "calls": 1,
+      "tokens_read": 595,
+      "tokens_written": 51,
+      "cost": 8.5e-05,
+      "problem": null
+    },
+    {
+      "name": "search",
+      "seconds": 2.168,
+      "calls": 1,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.001,
+      "problem": "search: HTTP 429"
+    },
+    {
+      "name": "prepare",
+      "seconds": 0.001,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0,
+      "problem": null
+    },
+    {
+      "name": "judge",
+      "seconds": 3.964,
+      "calls": 1,
+      "tokens_read": 7547,
+      "tokens_written": 763,
+      "cost": 0.0011362,
+      "problem": null
+    },
+    {
+      "name": "check",
+      "seconds": 0.004,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0,
+      "problem": null
+    }
+  ],
+  "supports": 4,
+  "contradicts": 3,
+  "cost": 0.002221,
+  "seconds": 8.924,
+  "key_papers": [
+    "https://doi.org/10.1212/01.wnl.0000436620.33155.a4"
+  ],
+  "key_paper_read": false,
+  "fails_today": {
+    "key_paper_read": "A letter to the editor is read in place of the study that it comments on."
+  },
+  "passed": false,
+  "known": true,
+  "rules_broken": [],
+  "crash": null
+}

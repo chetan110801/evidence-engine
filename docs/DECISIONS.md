@@ -355,6 +355,8 @@ Below each answer, four buttons ask "Is something wrong here?". A click writes t
 
 **As it grows:** at 10,000 visitors a day the judge costs $23 a day instead of $35 (estimate).
 
+**Measured since:** on 30 December, Haiku 5.5 read the same 100 pairs eight times. It put 14 to 17 papers on a false side, never fewer. GPT-6 Luna's 7 comes from one run, so its own spread is unknown, but it would need twice Haiku's spread to reach 14.
+
 **What would change our mind:** the 40 cases show something else. SciFact is about biology and medicine, and each of its pairs has one paper, not twelve.
 
 *Background: 08, 26*
@@ -362,7 +364,7 @@ Below each answer, four buttons ask "Is something wrong here?". A click writes t
 ---
 
 ## D19 · Ready-made tools carry the steps, our own code keeps the promise
-**Status:** decided by the owner on 29 December 2026: every part uses the best tool there is today. Which tool takes which part was settled by a trial the same day. **Built** (30 December): all of it. **Open:** the measurement before and after with a real model, and the first trace at the real LangSmith.
+**Status:** decided by the owner on 29 December 2026: every part uses the best tool there is today. Which tool takes which part was settled by a trial the same day. **Built** (30 December): all of it. **Measured** (30 December): the same 100 pairs four times with each version, and all seven cases live. No damage that this measurement could see; what it could not see stands below. **Open:** the first trace at the real LangSmith.
 
 **Choice:**
 
@@ -401,6 +403,10 @@ Our own code stays where the app keeps its promise: the time limits, the two for
 - one more company learns when somebody asks, how long the text is, and how long each step takes. No word of the visitor leaves, nor anything made from it. A test holds a list of every text that may, so whoever adds one thinks about it once
 - the steps are almost a straight line. So LangGraph brings less here than in a program that waits or goes back
 - a first visit to the page loads 58 kB more: 289 instead of 231. 37 of them are the two parts with difficult behaviour, the tabs and the card that shows a quote as soon as the pointer stands on its number
+
+**What the measurement of 30 December says** (the numbers: DESIGN.md, appendix). The same 100 pairs ran four times with the old code and four times with the new one, in turns, for $0.195. Old: 74, 74, 74, 76 right. New: 71, 72, 73, 74. The gap of 2 points is no proof of damage, because two runs of the *same* version already differ in about 5 of 100 answers, and a gap this size comes up by luck in 11% of cases. The three things that LangChain changes in a request are named in the appendix; none of them changes a word that the model reads. All seven cases ran live for $0.0134, with no wrong label and no broken rule.
+
+**What this measurement could not see:** a loss of one or two points, a change that only shows on other kinds of question, and anything that goes wrong under load or after days of running. For the first, 100 pairs are too few; for the second, SciFact is biology and medicine only; for the third, nothing but the real service will tell us. So this is not "LangGraph costs nothing", it is "on our exam, with eight runs, nothing was lost that we could measure".
 
 **As it grows:** LangSmith's free plan holds 5,000 traces a month, each for 14 days. Thirty questions a day are 900. At 30,000 a day we'd send a sample, one in 200. If a flood of questions uses the month up earlier, LangSmith refuses the rest. That costs us traces, and no visitor an answer.
 

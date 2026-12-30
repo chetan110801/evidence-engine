@@ -1,0 +1,317 @@
+{
+  "case": "vitamin-c-colds",
+  "expected": {
+    "label": "Papers disagree"
+  },
+  "request_id": "e4a7f9ab848a",
+  "time": "2026-12-30T09:22:09.552547Z",
+  "text": "Vitamin C prevents colds",
+  "release": "dev",
+  "model": "anthropic/claude-haiku-5.5",
+  "kind": "claim",
+  "query": "\"vitamin C\" AND (cold OR \"common cold\") AND (prevention OR prophylaxis OR incidence)",
+  "query_by": "model",
+  "found": 287,
+  "incomplete": false,
+  "given": [
+    {
+      "id": "https://openalex.org/W2130604466",
+      "doi": "https://doi.org/10.1079/bjn19920004",
+      "title": "Vitamin C and the common cold",
+      "year": 1992,
+      "journal": "British Journal Of Nutrition",
+      "type": "review",
+      "cited_by": 153,
+      "retracted": false,
+      "link": "https://doi.org/10.1079/bjn19920004"
+    },
+    {
+      "id": "https://openalex.org/W2108345886",
+      "doi": "https://doi.org/10.1002/14651858.cd000980.pub4",
+      "title": "Vitamin C for preventing and treating the common cold",
+      "year": 2013,
+      "journal": "Cochrane Database of Systematic Reviews",
+      "type": "review",
+      "cited_by": 817,
+      "retracted": false,
+      "link": "https://doi.org/10.1002/14651858.cd000980.pub4"
+    },
+    {
+      "id": "https://openalex.org/W4406332720",
+      "doi": "https://doi.org/10.20452/pamw.16926",
+      "title": "Vitamin C for the common cold and pneumonia",
+      "year": 2025,
+      "journal": "Polskie Archiwum Medycyny Wewnętrznej",
+      "type": "review",
+      "cited_by": 194,
+      "retracted": false,
+      "link": "https://doi.org/10.20452/pamw.16926"
+    },
+    {
+      "id": "https://openalex.org/W2259092699",
+      "doi": "https://doi.org/10.1177/1559827616629092",
+      "title": "Vitamin C in the Prevention and Treatment of the Common Cold",
+      "year": 2016,
+      "journal": "American Journal of Lifestyle Medicine",
+      "type": "article",
+      "cited_by": 36,
+      "retracted": false,
+      "link": "https://doi.org/10.1177/1559827616629092"
+    },
+    {
+      "id": "https://openalex.org/W2138597393",
+      "doi": "https://doi.org/10.1017/s0007114500002889",
+      "title": "Vitamin C intake and susceptibility to the common cold",
+      "year": 1997,
+      "journal": "British Journal Of Nutrition",
+      "type": "review",
+      "cited_by": 110,
+      "retracted": false,
+      "link": "https://doi.org/10.1017/s0007114500002889"
+    },
+    {
+      "id": "https://openalex.org/W2148300658",
+      "doi": "https://doi.org/10.1111/j.1745-7599.2009.00409.x",
+      "title": "Examining the evidence for the use of vitamin C in the prophylaxis and treatment of the common cold",
+      "year": 2009,
+      "journal": "Journal of the American Academy of Nurse Practitioners",
+      "type": "article",
+      "cited_by": 45,
+      "retracted": false,
+      "link": "https://doi.org/10.1111/j.1745-7599.2009.00409.x"
+    },
+    {
+      "id": "https://openalex.org/W2162656190",
+      "doi": "https://doi.org/10.1136/jech.30.3.193",
+      "title": "A randomized controlled trial of vitamin C in the prevention and amelioration of the common cold.",
+      "year": 1976,
+      "journal": "Journal of Epidemiology & Community Health",
+      "type": "article",
+      "cited_by": 53,
+      "retracted": false,
+      "link": "https://doi.org/10.1136/jech.30.3.193"
+    },
+    {
+      "id": "https://openalex.org/W1964570411",
+      "doi": "https://doi.org/10.1097/00001648-200201000-00002",
+      "title": "On the Prevention of the Common Cold: No Help from Vitamin C",
+      "year": 2002,
+      "journal": "Epidemiology",
+      "type": "article",
+      "cited_by": 7,
+      "retracted": false,
+      "link": "https://doi.org/10.1097/00001648-200201000-00002"
+    },
+    {
+      "id": "https://openalex.org/W3097879441",
+      "doi": "https://doi.org/10.3389/fimmu.2020.574029",
+      "title": "The Long History of Vitamin C: From Prevention of the Common Cold to Potential Aid in the Treatment of COVID-19",
+      "year": 2020,
+      "journal": "Frontiers in Immunology",
+      "type": "review",
+      "cited_by": 206,
+      "retracted": false,
+      "link": "https://doi.org/10.3389/fimmu.2020.574029"
+    },
+    {
+      "id": "https://openalex.org/W2135778055",
+      "doi": "https://doi.org/10.1055/s-2007-972864",
+      "title": "Vitamin C and Common Cold Incidence: A Review of Studies with Subjects Under Heavy Physical Stress",
+      "year": 1996,
+      "journal": "International Journal of Sports Medicine",
+      "type": "article",
+      "cited_by": 110,
+      "retracted": false,
+      "link": "https://doi.org/10.1055/s-2007-972864"
+    },
+    {
+      "id": "https://openalex.org/W2017735177",
+      "doi": "https://doi.org/10.1097/00001648-200201000-00006",
+      "title": "Vitamin C, Vitamin E, and Beta-Carotene in Relation to Common Cold Incidence in Male Smokers",
+      "year": 2002,
+      "journal": "Epidemiology",
+      "type": "article",
+      "cited_by": 59,
+      "retracted": false,
+      "link": "https://doi.org/10.1097/00001648-200201000-00006"
+    },
+    {
+      "id": "https://openalex.org/W2895592870",
+      "doi": "https://doi.org/10.5867/medwave.2018.04.7236",
+      "title": "Does vitamin C prevent the common cold?",
+      "year": 2018,
+      "journal": "Medwave",
+      "type": "review",
+      "cited_by": 20,
+      "retracted": false,
+      "link": "https://doi.org/10.5867/medwave.2018.04.7236"
+    }
+  ],
+  "retracted": [],
+  "left_out": {
+    "not a paper": 4,
+    "copy": 2,
+    "not among the first 12": 7
+  },
+  "form": {
+    "contradicts": 10,
+    "doesnt_say": 1,
+    "supports": 1,
+    "sentences": 2
+  },
+  "judgements": [
+    {
+      "paper": 1,
+      "stance": "contradicts",
+      "quote": "These studies do not support a considerable decrease in the incidence of the common cold with supplemental vitamin C. However, vitamin C has consistently decreased the duration of cold episodes and the severity of symptoms.",
+      "quote_found": true
+    },
+    {
+      "paper": 2,
+      "stance": "contradicts",
+      "quote": "AUTHORS' CONCLUSIONS: The failure of vitamin C supplementation to reduce the incidence of colds in the general population indicates that routine vitamin C supplementation is not justified, yet vitamin C may be useful for people exposed to brief periods of severe physical exercise.",
+      "quote_found": true
+    },
+    {
+      "paper": 3,
+      "stance": "contradicts",
+      "quote": "In controlled trials in the general human population, vitamin C at a dose greater than 1 g/day did not prevent common colds.",
+      "quote_found": true
+    },
+    {
+      "paper": 5,
+      "stance": "contradicts",
+      "quote": "In the present study the six largest vitamin C supplementation (> or = 1 g/d) studies, including over 5000 episodes in all, have been analysed, and it is shown that common cold incidence is not reduced in the vitamin C-supplemented groups compared with the placebo groups (pooled rate ratio (RR) 0.99; 95% CI 0.93, 1.04).",
+      "quote_found": true
+    },
+    {
+      "paper": 6,
+      "stance": "contradicts",
+      "quote": "Our literature review revealed that vitamin C is not effective at preventing the common cold in the general adult population; however, it is effective at preventing colds when consumed regularly by athletes training in subarctic conditions.",
+      "quote_found": true
+    },
+    {
+      "paper": 7,
+      "stance": "contradicts",
+      "quote": "There is evidence of a small reduction by vitamin C in the mean number of chest colds, but no evidence of any effect on simple colds.",
+      "quote_found": true
+    },
+    {
+      "paper": 8,
+      "stance": "contradicts",
+      "quote": "1 Subsequent clinical trials have indicated that vitamin C supplementation in large doses has little, if any, effect on an individual’s likelihood of developing a common cold.",
+      "quote_found": true
+    },
+    {
+      "paper": 9,
+      "stance": "contradicts",
+      "quote": "Although it is well known that a balanced diet which satisfies the daily intake of vitamin C positively affects the immune system and reduces susceptibility to infections, available data do not support the theory that oral vitamin C supplements boost immunity.",
+      "quote_found": true
+    },
+    {
+      "paper": 10,
+      "stance": "supports",
+      "quote": "In each of the three studies a considerable reduction in common cold incidence in the group supplemented with vitamin C(0.6-1.0 g/day) was found.",
+      "quote_found": true
+    },
+    {
+      "paper": 11,
+      "stance": "contradicts",
+      "quote": "Dietary vitamins C and E and beta-carotene had no meaningful association with common cold incidence.",
+      "quote_found": true
+    },
+    {
+      "paper": 12,
+      "stance": "contradicts",
+      "quote": "We concluded the consumption of vitamin C does not prevent the incidence of common cold.",
+      "quote_found": true
+    }
+  ],
+  "sentences": [
+    {
+      "text": "Most of the papers found that vitamin C does not prevent colds in the general population. Routine high-dose supplements showed no clear drop in how often people catch colds, and a large review of placebo-controlled trials reached the same conclusion (papers 1, 2, 3, 5, 6, 8, 9, 11, 12).",
+      "papers": [
+        1,
+        2,
+        3,
+        5,
+        6,
+        8,
+        9,
+        11,
+        12
+      ]
+    },
+    {
+      "text": "The exception was a set of studies on people under heavy physical stress, such as skiers, soldiers and marathon runners. In those groups, vitamin C cut the rate of colds considerably, though this came from small trials (paper 10, and paper 2 noting the same subgroup).",
+      "papers": [
+        2,
+        10
+      ]
+    }
+  ],
+  "dropped": [],
+  "label": "Papers disagree",
+  "problem": null,
+  "left": false,
+  "steps": [
+    {
+      "name": "query",
+      "seconds": 2.634,
+      "calls": 1,
+      "tokens_read": 594,
+      "tokens_written": 71,
+      "cost": 9.49e-05,
+      "problem": null
+    },
+    {
+      "name": "search",
+      "seconds": 1.76,
+      "calls": 1,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.001,
+      "problem": null
+    },
+    {
+      "name": "prepare",
+      "seconds": 0.001,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0,
+      "problem": null
+    },
+    {
+      "name": "judge",
+      "seconds": 4.227,
+      "calls": 1,
+      "tokens_read": 8578,
+      "tokens_written": 923,
+      "cost": 0.0013193,
+      "problem": null
+    },
+    {
+      "name": "check",
+      "seconds": 0.006,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0,
+      "problem": null
+    }
+  ],
+  "supports": 1,
+  "contradicts": 10,
+  "cost": 0.002414,
+  "seconds": 8.628,
+  "key_papers": [
+    "https://doi.org/10.1002/14651858.cd000980.pub4"
+  ],
+  "key_paper_read": true,
+  "fails_today": {},
+  "passed": true,
+  "known": false,
+  "rules_broken": [],
+  "crash": null
+}

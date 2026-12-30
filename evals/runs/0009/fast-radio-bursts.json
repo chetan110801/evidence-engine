@@ -1,0 +1,296 @@
+{
+  "case": "fast-radio-bursts",
+  "expected": {
+    "kind": "question",
+    "label": null,
+    "problem": null
+  },
+  "request_id": "281c5fd4dee5",
+  "time": "2026-12-30T09:22:06.695384Z",
+  "text": "What causes fast radio bursts?",
+  "release": "dev",
+  "model": "anthropic/claude-haiku-5.5",
+  "kind": "question",
+  "query": "\"fast radio burst\" AND (origin OR progenitor OR mechanism OR source)",
+  "query_by": "model",
+  "found": 1975,
+  "incomplete": false,
+  "given": [
+    {
+      "id": "https://openalex.org/W2598963749",
+      "doi": "https://doi.org/10.3847/1538-4357/aa713e",
+      "title": "On the Origin of Fast Radio Bursts (FRBs)",
+      "year": 2017,
+      "journal": "The Astrophysical Journal",
+      "type": "article",
+      "cited_by": 146,
+      "retracted": false,
+      "link": "https://doi.org/10.3847/1538-4357/aa713e"
+    },
+    {
+      "id": "https://openalex.org/W2765830426",
+      "doi": "https://doi.org/10.1093/mnras/sty716",
+      "title": "On the radiation mechanism of repeating fast radio bursts",
+      "year": 2018,
+      "journal": "Monthly Notices of the Royal Astronomical Society",
+      "type": "article",
+      "cited_by": 171,
+      "retracted": false,
+      "link": "https://doi.org/10.1093/mnras/sty716"
+    },
+    {
+      "id": "https://openalex.org/W3023829956",
+      "doi": "https://doi.org/10.3847/1538-4357/aba268",
+      "title": "On the Magnetospheric Origin of Repeating Fast Radio Bursts",
+      "year": 2020,
+      "journal": "The Astrophysical Journal",
+      "type": "article",
+      "cited_by": 49,
+      "retracted": false,
+      "link": "https://doi.org/10.3847/1538-4357/aba268"
+    },
+    {
+      "id": "https://openalex.org/W2191144979",
+      "doi": "https://doi.org/10.1103/physrevd.93.023001",
+      "title": "Mechanism for fast radio bursts",
+      "year": 2016,
+      "journal": "Physical Review D",
+      "type": "article",
+      "cited_by": 51,
+      "retracted": false,
+      "link": "https://doi.org/10.1103/physrevd.93.023001"
+    },
+    {
+      "id": "https://openalex.org/W3133952549",
+      "doi": "https://doi.org/10.3390/universe7030056",
+      "title": "Emission Mechanisms of Fast Radio Bursts",
+      "year": 2021,
+      "journal": "Universe",
+      "type": "review",
+      "cited_by": 122,
+      "retracted": false,
+      "link": "https://doi.org/10.3390/universe7030056"
+    },
+    {
+      "id": "https://openalex.org/W3217692223",
+      "doi": "https://doi.org/10.3847/1538-4357/ac4097",
+      "title": "Magnetospheric Curvature Radiation by Bunches as Emission Mechanism for Repeating Fast Radio Bursts",
+      "year": 2022,
+      "journal": "The Astrophysical Journal",
+      "type": "article",
+      "cited_by": 91,
+      "retracted": false,
+      "link": "https://doi.org/10.3847/1538-4357/ac4097"
+    },
+    {
+      "id": "https://openalex.org/W2998778801",
+      "doi": "https://doi.org/10.3847/1538-4357/ab97b5",
+      "title": "Fast Radio Bursts from Reconnection in a Magnetar Magnetosphere",
+      "year": 2020,
+      "journal": "The Astrophysical Journal",
+      "type": "article",
+      "cited_by": 176,
+      "retracted": false,
+      "link": "https://doi.org/10.3847/1538-4357/ab97b5"
+    },
+    {
+      "id": "https://openalex.org/W3088348281",
+      "doi": "https://doi.org/10.3847/2041-8213/abd634",
+      "title": "Localized Fast Radio Bursts Are Consistent with Magnetar Progenitors Formed in Core-collapse Supernovae",
+      "year": 2021,
+      "journal": "The Astrophysical Journal Letters",
+      "type": "article",
+      "cited_by": 66,
+      "retracted": false,
+      "link": "https://doi.org/10.3847/2041-8213/abd634"
+    },
+    {
+      "id": "https://openalex.org/W3145356626",
+      "doi": "https://doi.org/10.15781/t20k26w57",
+      "title": "The radiation mechanism of fast radio bursts",
+      "year": 2018,
+      "journal": "Texas ScholarWorks (Texas Digital Library)",
+      "type": "dissertation",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.15781/t20k26w57"
+    },
+    {
+      "id": "https://openalex.org/W4392282376",
+      "doi": "https://doi.org/10.1051/0004-6361/202348670",
+      "title": "Narrow spectra of repeating fast radio bursts: A magnetospheric origin",
+      "year": 2024,
+      "journal": "Astronomy and Astrophysics",
+      "type": "article",
+      "cited_by": 16,
+      "retracted": false,
+      "link": "https://doi.org/10.1051/0004-6361/202348670"
+    },
+    {
+      "id": "https://openalex.org/W4412761596",
+      "doi": "https://doi.org/10.3847/1538-4357/ade70c",
+      "title": "Persistent Radio Sources Associated with Fast Radio Bursts: Implications from Magnetar Progenitors",
+      "year": 2025,
+      "journal": "The Astrophysical Journal",
+      "type": "article",
+      "cited_by": 25,
+      "retracted": false,
+      "link": "https://doi.org/10.3847/1538-4357/ade70c"
+    },
+    {
+      "id": "https://openalex.org/W3029501268",
+      "doi": "https://doi.org/10.3847/2041-8213/ab672e",
+      "title": "The Host Galaxies and Progenitors of Fast Radio Bursts Localized with the Australian Square Kilometre Array Pathfinder",
+      "year": 2020,
+      "journal": "The Astrophysical Journal Letters",
+      "type": "article",
+      "cited_by": 222,
+      "retracted": false,
+      "link": "https://doi.org/10.3847/2041-8213/ab672e"
+    }
+  ],
+  "retracted": [],
+  "left_out": {
+    "copy": 1,
+    "not among the first 12": 12
+  },
+  "form": {
+    "doesnt_say": 4,
+    "answers": 8,
+    "sentences": 2
+  },
+  "judgements": [
+    {
+      "paper": 2,
+      "stance": "answers",
+      "quote": "The most favourable mechanism is antenna curvature emission by coherent charge bunches where the burst is powered by magnetic reconnection near the surface of a magnetar (B ≳ 1014 G).",
+      "quote_found": true
+    },
+    {
+      "paper": 3,
+      "stance": "answers",
+      "quote": "We propose an explanation of the temporal and frequency properties of sub-pulses of repeating FRBs based on the generic geometry within the framework of charged-bunching coherent curvature radiation in the magnetosphere.",
+      "quote_found": true
+    },
+    {
+      "paper": 4,
+      "stance": "answers",
+      "quote": "We propose a radiation mechanism for fast radio bursts where the emission arises from collisionless bremsstrahlung in strong plasma turbulence excited by relativistic electron beams.",
+      "quote_found": true
+    },
+    {
+      "paper": 5,
+      "stance": "answers",
+      "quote": "Special attention is paid to magnetar flares as the most promising sources of FRBs.",
+      "quote_found": true
+    },
+    {
+      "paper": 6,
+      "stance": "answers",
+      "quote": "We study the spectral and polarization properties of repeating FRBs within the framework of coherent curvature radiation by charged bunches in the magnetosphere of a highly magnetized neutron star.",
+      "quote_found": true
+    },
+    {
+      "paper": 7,
+      "stance": "answers",
+      "quote": "I argue that the completely polarized radiation could be generated in the course of relativistic magnetic reconnection in the outer magnetosphere of the magnetar.",
+      "quote_found": true
+    },
+    {
+      "paper": 8,
+      "stance": "answers",
+      "quote": "With the current sample of FRB host galaxies, our analysis shows that FRBs are consistent with a population of magnetars born through the collapse of giant, highly magnetic stars.",
+      "quote_found": true
+    },
+    {
+      "paper": 9,
+      "stance": "answers",
+      "quote": "The most favorable mechanism is antenna curvature emission by coherent charge bunches where the burst is powered by magnetic reconnection near the surface of a magnetar (B ≳ 10¹⁴ G).",
+      "quote_found": true
+    }
+  ],
+  "sentences": [
+    {
+      "text": "Several papers propose that fast radio bursts come from magnetars, highly magnetized neutron stars, with the burst produced by coherent curvature radiation from charged bunches in the magnetosphere, often powered by magnetic reconnection. Paper 2 favors antenna curvature emission from magnetic reconnection near a magnetar's surface, paper 3 models sub-pulses from bunches on curved field lines, paper 6 studies the spectra of this mechanism, paper 7 argues for relativistic reconnection in the magnetar magnetosphere, and paper 8 finds host-galaxy evidence consistent with magnetars born from core-collapse supernovae.",
+      "papers": [
+        2,
+        3,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "text": "Paper 4 instead proposes collisionless bremsstrahlung from plasma turbulence driven by relativistic electron beams, and paper 5 reviews these coherent emission mechanisms with a focus on magnetar flares as the most promising source.",
+      "papers": [
+        4,
+        5
+      ]
+    }
+  ],
+  "dropped": [],
+  "label": null,
+  "problem": null,
+  "left": false,
+  "steps": [
+    {
+      "name": "query",
+      "seconds": 2.344,
+      "calls": 1,
+      "tokens_read": 594,
+      "tokens_written": 46,
+      "cost": 8.24e-05,
+      "problem": null
+    },
+    {
+      "name": "search",
+      "seconds": 2.21,
+      "calls": 1,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.002,
+      "problem": "search: HTTP 429"
+    },
+    {
+      "name": "prepare",
+      "seconds": 0.003,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0,
+      "problem": null
+    },
+    {
+      "name": "judge",
+      "seconds": 4.847,
+      "calls": 1,
+      "tokens_read": 7250,
+      "tokens_written": 1028,
+      "cost": 0.001239,
+      "problem": null
+    },
+    {
+      "name": "check",
+      "seconds": 0.004,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0,
+      "problem": null
+    }
+  ],
+  "supports": 0,
+  "contradicts": 0,
+  "cost": 0.003321,
+  "seconds": 9.408,
+  "key_papers": [
+    "https://doi.org/10.1038/s41586-020-2863-y",
+    "https://doi.org/10.1038/s41586-020-2872-x"
+  ],
+  "key_paper_read": false,
+  "fails_today": {},
+  "passed": true,
+  "known": false,
+  "rules_broken": [],
+  "crash": null
+}

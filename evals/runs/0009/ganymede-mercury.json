@@ -1,0 +1,224 @@
+{
+  "case": "ganymede-mercury",
+  "expected": {
+    "label": "Not enough evidence",
+    "sentences": []
+  },
+  "request_id": "ed0f63073fc8",
+  "time": "2026-12-30T09:22:06.701031Z",
+  "text": "Ganymede has lakes of liquid mercury",
+  "release": "dev",
+  "model": "anthropic/claude-haiku-5.5",
+  "kind": "claim",
+  "query": "Ganymede AND (\"liquid mercury\" OR lakes OR \"subsurface ocean\" OR \"surface liquid\")",
+  "query_by": "model",
+  "found": 231,
+  "incomplete": false,
+  "given": [
+    {
+      "id": "https://openalex.org/W2133900884",
+      "doi": "https://doi.org/10.1002/2014ja020778",
+      "title": "The search for a subsurface ocean in Ganymede with Hubble Space Telescope observations of its auroral ovals",
+      "year": 2015,
+      "journal": "Journal of Geophysical Research: Space Physics",
+      "type": "article",
+      "cited_by": 232,
+      "retracted": false,
+      "link": "https://doi.org/10.1002/2014ja020778"
+    },
+    {
+      "id": "https://openalex.org/W7235000469",
+      "doi": "https://doi.org/10.5281/zenodo.24308511",
+      "title": "Ganymede's Subsurface Ocean: Depth and Conductivity from the Galileo Induction Response",
+      "year": 2026,
+      "journal": "Zenodo (CERN European Organization for Nuclear Research)",
+      "type": "article",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.5281/zenodo.24308511"
+    },
+    {
+      "id": "https://openalex.org/W4297021428",
+      "doi": "https://doi.org/10.1002/essoar.10512331.1",
+      "title": "Can Ganymede's magnetopause help us probe its subsurface ocean?",
+      "year": 2022,
+      "journal": "ESS Open Archive",
+      "type": "preprint",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.1002/essoar.10512331.1"
+    },
+    {
+      "id": "https://openalex.org/W7235480399",
+      "doi": "https://doi.org/10.5281/zenodo.24307972",
+      "title": "Two Oceans Compared: Ganymede and Callisto Subsurface Ocean Budgets from Induction and Interior Models",
+      "year": 2026,
+      "journal": "Zenodo (CERN European Organization for Nuclear Research)",
+      "type": "article",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.5281/zenodo.24307972"
+    },
+    {
+      "id": "https://openalex.org/W4414855491",
+      "doi": "https://doi.org/10.1029/2025je009456",
+      "title": "Magnetic Field Induced by Convective Flow in Ganymede's Subsurface Ocean",
+      "year": 2026,
+      "journal": "Journal of Geophysical Research: Planets",
+      "type": "article",
+      "cited_by": 2,
+      "retracted": false,
+      "link": "https://doi.org/10.1029/2025je009456"
+    },
+    {
+      "id": "https://openalex.org/W7135238178",
+      "doi": "https://doi.org/10.1029/2025gl118647",
+      "title": "Motional Induction in Ganymede's Ocean",
+      "year": 2026,
+      "journal": "Geophysical Research Letters",
+      "type": "article",
+      "cited_by": 3,
+      "retracted": false,
+      "link": "https://doi.org/10.1029/2025gl118647"
+    },
+    {
+      "id": "https://openalex.org/W4403839305",
+      "doi": "https://doi.org/10.1016/j.icarus.2024.116356",
+      "title": "Three-dimensional modeling of Ganymede’s Chapman–Ferraro magnetic field and its role in subsurface ocean induction",
+      "year": 2024,
+      "journal": "Icarus",
+      "type": "article",
+      "cited_by": 4,
+      "retracted": false,
+      "link": "https://doi.org/10.1016/j.icarus.2024.116356"
+    },
+    {
+      "id": "https://openalex.org/W7241625069",
+      "doi": "https://doi.org/10.1029/2026je009995",
+      "title": "Tidal Response of Ganymede With a Dynamic Compressible Ocean",
+      "year": 2026,
+      "journal": "Journal of Geophysical Research: Planets",
+      "type": "article",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.1029/2026je009995"
+    },
+    {
+      "id": "https://openalex.org/W7106274529",
+      "doi": "https://doi.org/10.5281/zenodo.17678997",
+      "title": "Ganymede: Geology, Interior Structure, Magnetism, and Habitability of Jupiter's Largest Moon",
+      "year": 2025,
+      "journal": "Zenodo (CERN European Organization for Nuclear Research)",
+      "type": "preprint",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.5281/zenodo.17678997"
+    },
+    {
+      "id": "https://openalex.org/W7222349192",
+      "doi": "https://doi.org/10.22541/essoar.15010543/v1",
+      "title": "Can we use the ocean-induced magnetic field to constrain the flow geometry in the subsurface oceans of icy moons?",
+      "year": 2026,
+      "journal": "ESS Open Archive",
+      "type": "preprint",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.22541/essoar.15010543/v1"
+    },
+    {
+      "id": "https://openalex.org/W4224287634",
+      "doi": "https://doi.org/10.1029/2021je007064",
+      "title": "The High‐Frequency Tidal Response of Ocean Worlds: Application to Europa and Ganymede",
+      "year": 2022,
+      "journal": "Journal of Geophysical Research: Planets",
+      "type": "article",
+      "cited_by": 21,
+      "retracted": false,
+      "link": "https://doi.org/10.1029/2021je007064"
+    },
+    {
+      "id": "https://openalex.org/W3046235897",
+      "doi": "https://doi.org/10.1029/2020gl090192",
+      "title": "Electrical Conductivity of Aqueous Magnesium Sulfate at High Pressure and Low Temperature With Application to Ganymede's Subsurface Ocean",
+      "year": 2020,
+      "journal": "Geophysical Research Letters",
+      "type": "article",
+      "cited_by": 17,
+      "retracted": false,
+      "link": "https://doi.org/10.1029/2020gl090192"
+    }
+  ],
+  "retracted": [],
+  "left_out": {
+    "not a paper": 11,
+    "not among the first 12": 2
+  },
+  "form": {
+    "doesnt_say": 12,
+    "sentences": 0
+  },
+  "judgements": [],
+  "sentences": [],
+  "dropped": [],
+  "label": "Not enough evidence",
+  "problem": null,
+  "left": false,
+  "steps": [
+    {
+      "name": "query",
+      "seconds": 2.436,
+      "calls": 1,
+      "tokens_read": 599,
+      "tokens_written": 63,
+      "cost": 9.14e-05,
+      "problem": null
+    },
+    {
+      "name": "search",
+      "seconds": 1.87,
+      "calls": 1,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.002,
+      "problem": null
+    },
+    {
+      "name": "prepare",
+      "seconds": 0.003,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0,
+      "problem": null
+    },
+    {
+      "name": "judge",
+      "seconds": 1.909,
+      "calls": 1,
+      "tokens_read": 6775,
+      "tokens_written": 291,
+      "cost": 0.000823,
+      "problem": null
+    },
+    {
+      "name": "check",
+      "seconds": 0.0,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0,
+      "problem": null
+    }
+  ],
+  "supports": 0,
+  "contradicts": 0,
+  "cost": 0.002914,
+  "seconds": 6.218,
+  "key_papers": [],
+  "key_paper_read": null,
+  "fails_today": {},
+  "passed": true,
+  "known": false,
+  "rules_broken": [],
+  "crash": null
+}
