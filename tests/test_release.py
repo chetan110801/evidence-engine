@@ -16,10 +16,11 @@ STAND_IN = """() {
     "git status"*) printf '%s' "$CHANGES" ;;
     "git rev-parse"*) echo abc1234 ;;
     *"services describe"*) cat "$TRAFFIC" ;;
-    *"versions describe"*) [ "$KEYS" = there ] && echo projects/1/secrets/key/versions/7 ;;
+    *"versions describe"*) [[ " $KEYS " == *" $6 "* ]] && echo projects/1/secrets/key/versions/7 ;;
     "uv run"*) return "$SMOKE" ;;
   esac
 }"""
+NEEDED = "openrouter-api-key openalex-api-key"
 RUNNING = [
     {"revisionName": "app-7", "percent": 100},
     {"revisionName": "app-8", "tag": "candidate", "url": "https://candidate.example"},
@@ -32,7 +33,7 @@ def release(tmp_path):
     log.touch()
     traffic.write_text(json.dumps({"status": {"traffic": RUNNING}}))
 
-    def run(*args, smoke=0, changes="", keys="there"):
+    def run(*args, smoke=0, changes="", keys=NEEDED):
         env = {
             **{f"BASH_FUNC_{x}%%": STAND_IN.replace("NAME", x) for x in ("gcloud", "git", "uv")},
             "PATH": os.environ["PATH"],
@@ -76,9 +77,23 @@ def test_a_release_keeps_its_keys(release):
 
 
 def test_nothing_is_released_without_its_keys(release):
-    done, calls = release(keys="missing")
-    assert done.returncode != 0
-    assert calls == []
+    for key in NEEDED.split():
+        done, calls = release(keys=key)  # one of them is there, and the other isn't
+        assert done.returncode != 0
+        assert calls == []
+
+
+def test_traces_are_an_extra(release):
+    """Without a key for LangSmith the app is released all the same, and sends none."""
+    done, [deploy, *_] = release()
+    assert done.returncode == 0
+    assert "langsmith" not in deploy
+
+
+def test_the_traces_of_visitors_stand_apart_from_those_of_the_laptop(release):
+    _, [deploy, *_] = release(keys=f"{NEEDED} langsmith-api-key")
+    assert ",LANGSMITH_API_KEY=langsmith-api-key:7" in deploy
+    assert "LANGSMITH_PROJECT=evidence-engine " in deploy  # the laptop adds "-dev"
 
 
 def test_a_release_is_one_commit(release):

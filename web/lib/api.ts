@@ -105,9 +105,9 @@ export async function report(answer: string, reason: Doubt): Promise<boolean> {
 }
 
 /** Ask, and get the events as they arrive. Ends with an answer or a problem, or without a word when
- *  the visitor stops it. Then the connection closes, and that tells the API to stop its work, too. */
+ *  the visitor stops it. Then the connection closes, and that tells the API to stop its work, too.
+ *  After an answer the API keeps it open for a moment longer, to send its trace. Nobody waits. */
 export async function* ask(text: string, stop: AbortSignal): AsyncGenerator<Event> {
-  let finished = false;
   try {
     // Not EventSource: that can only GET, and a question doesn't belong in an address.
     const response = await fetch(`${API}/v1/ask`, {
@@ -119,11 +119,11 @@ export async function* ask(text: string, stop: AbortSignal): AsyncGenerator<Even
     if (response.ok && response.body) {
       for await (const event of read(response.body)) {
         if (stop.aborted) return; // several events can arrive at once
-        finished ||= event.name === "answer" || event.name === "problem";
         yield event;
+        if (event.name === "answer" || event.name === "problem") return;
       }
     }
-    if (!finished) yield { name: "problem", data: { reason: "broken", until: null } };
+    yield { name: "problem", data: { reason: "broken", until: null } }; // it ended without a word
   } catch {
     if (!stop.aborted) yield { name: "problem", data: { reason: "offline", until: null } };
   }

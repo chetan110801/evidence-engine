@@ -31,6 +31,7 @@ from typing import Any, NamedTuple
 
 import httpx2
 
+from evals import experiments
 from evals.cases import folder_for
 from evidence_engine.monitor import share
 from evidence_engine.pipeline import FOR_JUDGE
@@ -92,18 +93,13 @@ def _paper(doc: dict[str, Any]) -> ReadPaper:
 
 
 class Version:
-    """The app's own request, with a few fields changed: another model, or thinking. And a clock."""
+    """The app's own request, with a few fields changed: another model, or thinking."""
 
     def __init__(self, live: Services, changes: Json) -> None:
-        self.seconds: list[float] = []
         self._live, self._changes = live, changes
 
     async def model(self, step: str, body: Json) -> Json:
-        start = time.perf_counter()
-        try:
-            return await self._live.model(step, body | self._changes)
-        finally:
-            self.seconds.append(time.perf_counter() - start)
+        return await self._live.model(step, body | self._changes)
 
     async def search(self, params: dict[str, str]) -> Json:
         return await self._live.search(params)
@@ -116,6 +112,7 @@ async def read(pairs: list[Pair], services: Services, step: Step) -> list[dict[s
     async def one(pair: Pair) -> dict[str, Any]:
         said, shown, quote = "no answer", "doesnt_say", None
         async with side_by_side:
+            asked, start = datetime.now(UTC), time.perf_counter()
             try:
                 async with asyncio.timeout(FOR_JUDGE):
                     form = await judge(
@@ -126,6 +123,7 @@ async def read(pairs: list[Pair], services: Services, step: Step) -> list[dict[s
                     shown, quote = passed.stance, passed.quote
             except ServiceError, TimeoutError:
                 pass
+            seconds = time.perf_counter() - start
         return {
             "case": f"{pair.claim} | {pair.paper.id}",
             "right": pair.right,
@@ -136,6 +134,8 @@ async def read(pairs: list[Pair], services: Services, step: Step) -> list[dict[s
             if quote
             else None,
             "passed": said == pair.right,
+            "time": asked.isoformat(timespec="milliseconds"),
+            "seconds": round(seconds, 2),
         }
 
     return await asyncio.gather(*(one(pair) for pair in pairs))
@@ -174,6 +174,7 @@ async def main(options: argparse.Namespace) -> None:
     async with httpx2.AsyncClient(timeout=FOR_JUDGE) as client:
         version = Version(LiveServices(client, settings), changes)
         rows = await read(pairs, version, step)
+    seconds = [row["seconds"] for row in rows]
     numbers = {
         "day": datetime.now(UTC).date().isoformat(),
         "set": "choosing" if options.choose else "exam",
@@ -181,8 +182,8 @@ async def main(options: argparse.Namespace) -> None:
         "thinking": options.thinking,
         **score(rows),
         "seconds": {
-            "median": round(median(version.seconds), 1),
-            "slowest": round(max(version.seconds), 1),
+            "median": round(median(seconds), 1),
+            "slowest": round(max(seconds), 1),
         },
         "tokens written for a pair": round(step.tokens_written / len(pairs)),
         "cost": round(step.cost, 4),
@@ -192,6 +193,8 @@ async def main(options: argparse.Namespace) -> None:
         text = json.dumps(content, indent=2, ensure_ascii=False)
         (folder / f"{name}.json").write_text(text + "\n", encoding="utf-8")
     print(json.dumps(numbers, indent=2))
+    if settings.langsmith_api_key:
+        experiments.send(folder)
 
 
 if __name__ == "__main__":

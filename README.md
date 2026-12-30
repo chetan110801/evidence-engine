@@ -24,11 +24,12 @@ The label describes the papers that were found. It doesn't say what is true, and
 | the two calls of a small language model | LangChain, OpenRouter, Claude Haiku 5.5 |
 | the quote check, the label, the time limits, the records | our own Python |
 | the forms between all parts | Pydantic |
+| a trace of each question, and measurements side by side | LangSmith |
 | the API | FastAPI |
 | the page | Next.js, React, shadcn/ui, Tailwind CSS |
 | the tests | pytest, Playwright, axe |
 
-[Decision D19](docs/DECISIONS.md) says why, and what it costs. LangSmith, for traces and comparisons, is planned.
+[Decision D19](docs/DECISIONS.md) says why, and what it costs.
 
 ## Try it
 You need [uv](https://docs.astral.sh/uv/). Nothing here costs money without a key.
@@ -53,6 +54,8 @@ uv run python -m evals.lab
 # then open http://localhost:8000/lab/
 ```
 The questions listed on that page have saved answers and cost nothing.
+
+**Traces:** with a free [LangSmith](https://smith.langchain.com) key in `.env`, every question leaves one there. It shows how long each step took and what it cost, and no word of the question.
 
 The API alone: `uv run uvicorn --factory evidence_engine.api:create_app`. The visitors' page alone: `npm run dev` in `web/`.
 

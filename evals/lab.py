@@ -2,10 +2,10 @@
 
     uv run python -m evals.lab          then open http://localhost:8000/lab/
 
-The same API and the same page as for visitors, and four things more. A switch breaks one part.
-Every answer is judged by the rules of the evals. The check can be tried alone. All cases can be
-run with one button. None of this is in the container: it stands in evals/, which the app doesn't
-know.
+The same API and the same page as for visitors, and five things more. A switch breaks one part.
+Every answer is judged by the rules of the evals. Below it stands what LangSmith gets of it. The
+check can be tried alone. All cases can be run with one button. None of this is in the container:
+it stands in evals/, which the app doesn't know.
 
 The question of a saved case gets its saved answers, as slowly as the real ones came. That never
 costs anything. Every other question goes to the real services.
@@ -36,6 +36,7 @@ from evidence_engine.records import ReadPaper, Run, Stance
 from evidence_engine.services.interface import Json, ServiceError, Services
 from evidence_engine.services.live import LiveServices
 from evidence_engine.services.saved import ChangedRequestError, SavedServices
+from evidence_engine.services.traces import trace, wanted
 from evidence_engine.settings import get_settings
 from evidence_engine.steps.check import check
 from evidence_engine.steps.limit import VisitorLimit
@@ -214,6 +215,13 @@ def judged(run: Json, works: list[Json], case_id: str | None) -> Json:
     return broken | {"expected": expected, "fails_today": case.fails_today}
 
 
+def traced(given: Json) -> Json:
+    """What leaves for LangSmith about this request, if there is a key."""
+    run, settings = Run.model_validate(given), get_settings()
+    lines = trace(run, settings.langsmith_project) if wanted(run) else []
+    return {"trace": lines, "leaves": settings.langsmith_api_key is not None}
+
+
 def create_lab(live: Services | None = None, pace: float = 1.0) -> FastAPI:
     """`pace`: 1 answers as slowly as the real services did, 0 at once."""
     services = LabServices(live, pace)
@@ -239,11 +247,16 @@ def create_lab(live: Services | None = None, pace: float = 1.0) -> FastAPI:
 
     @app.get("/v1/lab/records/{request_id}")
     async def one_record(request_id: str) -> Json:
-        """Everything we keep about the last question, and what the evals say about it."""
+        """Everything we keep about the last question, and what the evals say about it. The page
+        asks as soon as it has the answer, and that's a moment before the record is written."""
+        for _ in range(50):
+            if request_id in records.runs:
+                break
+            await asyncio.sleep(0.02)
         if request_id not in records.runs:
             raise HTTPException(404, "there is no such record")
         run = records.runs[request_id]
-        return run | judged(run, services.works, services.case_id)
+        return run | judged(run, services.works, services.case_id) | traced(run)
 
     @app.post("/v1/lab/cases")
     async def all_cases() -> Json:

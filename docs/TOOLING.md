@@ -108,6 +108,7 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **Base UI only where the behaviour is difficult**: the tabs (arrow keys, and what a screen reader says) and the card on a number (a short delay, Escape, the edges of the screen). Buttons, fields, one of several, a list that folds out: the browser does these well by itself. The two weigh 37 of the 289 kB of a first visit (measured by building the page without them).
 - **The card on a number is for the eyes only** (`aria-hidden`): whoever uses a finger or listens to the page never meets it. So nothing in it can be pressed, and all of it also stands where the number leads.
 - **No soft change of colour on the button that says *Ask* or *Stop***: in the tenth of a second in between, its letters were hard to read. axe found it in the browser tests.
+- **The browser tests look at colours only when nothing moves any more** (30 December). The headline fades in, and half-way its contrast is 1. On a busy laptop, axe looked at that moment once. With all movements slowed down to 3 s, it did so every time, until the tests waited.
 - **A light runs over the step that is at work**, and over the headline. Whoever has asked the device for less motion sees plain letters.
 - **The arrow behind a link stands in a room of its own**, not in the line: otherwise it sometimes stood alone on the next one.
 - **What we looked at before:** Consensus, Elicit and Perplexity for the box and the sources, Linear and Langfuse for the menu and the steps, and shadcn/ui's *Prompt Input*, *Inline Citation*, *Trace* and *Suggestion*.
@@ -124,6 +125,19 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **`finish_reason: "error"` counts as no answer.** The provider reports a failure in the middle of writing with status 200 and half a text, and the library hands that on like any other answer.
 - **An error doesn't name its cause.** The message of a broken form repeats what the model wrote, and that can be a sentence from an abstract or the visitor's words. Errors get into logs.
 - **LangGraph's own log lines are off below WARNING,** because it writes one with the whole error at every repeat. Our record says the same in one word.
-- **LangSmith is switched off in the code** until it's built in. Otherwise a variable in someone's shell would be enough to send every question there.
+- **LangChain's own traces are switched off in the code** (`services/form.py`). Otherwise a variable in someone's shell would be enough to send every question to LangSmith. Ours are built from the record.
 - **Our calls don't say that they come from LangChain** (`app_url`, `app_title`), which its client does by itself.
 - **The pretend provider in the tests sends whole answers.** The library refuses one that lacks a number or a header, which our own code didn't need.
+
+## 30 December 2026 · traces and experiments at LangSmith
+- **One plain request for a trace** (`POST /runs/batch`), not LangSmith's client. Its documentation recommends the client. But that one works in a second thread, and on Cloud Run nothing works any more once the request has ended.
+- **A trace leaves before the request ends,** after the answer. The page is finished as soon as the answer is there: it doesn't wait for the end of the connection.
+- **Two seconds at most, then a minute without another try.** Otherwise a LangSmith that hangs would keep every request open, and one container has room for 40. A hundred failures at once are one line in our log.
+- **A visitor who leaves has a trace, too.** The framework stops our code then, so this one piece is protected against it (`shield`, from anyio, which now stands among our packages by name).
+- **A question that step 1 turns away has none.** A flood of those would use up the month.
+- **An error is the one that counted.** A call that failed once and then worked says so in its numbers, not as an error. Otherwise LangSmith's list of failed requests would be full of good ones.
+- **The cost is the one that the provider names.** Without it LangSmith computes its own from a list of prices, and knows nothing of OpenAlex.
+- **Traces from a laptop stand apart from those of visitors:** the project is called `evidence-engine-dev`, and a release sets its own name. The load test sends none.
+- **The key for LangSmith is the only one a release can do without.**
+- **A pair has the same number in every experiment,** computed from its claim, its paper and the right answer. That's how two versions can stand side by side. How LangSmith uses that number isn't written down, so the first real upload has to show it.
+- **The measurements of 29 December have only their day,** not the time of each pair. New ones have both.

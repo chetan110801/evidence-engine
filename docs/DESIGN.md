@@ -105,8 +105,8 @@ Health questions are treated like every other topic (decision D10). Every answer
 +------+-----------------+----------------+------+
        |                 |                |
        v                 v                v
-   OpenRouter         OpenAlex      Cloud Logging
-  (steps 2, 5)        (step 3)         (step 7)
+   OpenRouter         OpenAlex      Cloud Logging,
+  (steps 2, 5)        (step 3)      LangSmith (step 7)
 ```
 
 Only steps 2 and 5 use a language model. The other five are ordinary code, which we can test without a model and without money.
@@ -197,7 +197,7 @@ Code checks the query: at most 5 AND/OR/NOT (OpenAlex slows down longer ones), b
 
 A question works the same way, with the stance *answers* in place of supports and contradicts. If no sentence is left, the visitor reads "Not enough evidence" and sees the closest papers. For a claim, the label and the quotes can stand without sentences, because both are checked.
 
-**7 · Record.** One JSON line with everything above: the query, the papers, what the model filled in, what was dropped and why, the time and cost of each step, the model and the release.
+**7 · Record.** One JSON line with everything above: the query, the papers, what the model filled in, what was dropped and why, the time and cost of each step, the model and the release. The same record, without a word of the visitor, then goes to LangSmith as a *trace*: a tree with a line for each step.
 
 ### What the check cannot catch
 Paper 5 in this list begins: *"Previous work has found that configuring participants into high-power versus low-power physical postures caused increases in subjective feelings of power, testosterone..."* That sentence is really there, so the quote check would pass it as support. But the paper's own result is: *"We were unable to replicate the findings of the original study."*
@@ -214,6 +214,8 @@ The rule for the words in front has gaps, too. It doesn't see a denial *behind* 
 | Papers | at OpenAlex; in our memory during a request | seconds |
 | Record of a request | Cloud Logging | 30 days, then deleted |
 | What visitors have called wrong | the same log, one line each | the same |
+| A trace of each request: the record in numbers, without words | LangSmith | 14 days |
+| The measurements, side by side: a copy of our test runs | LangSmith | 180 days |
 | The saved answers of the start page, the numbers of *Quality* | files in the page | until the next release |
 | Prompts, test cases, saved search results, test runs | files in this repository | for good |
 | Requests per visitor | memory of the running container | until it stops |
@@ -230,6 +232,7 @@ The rule for the words in front has gaps, too. It doesn't see a denial *behind* 
 | Step | name, seconds, calls, tokens read and written, cost, problem (why a call failed, also when the repeat worked). The event for the page also has what came out |
 | Answer | request_id, kind, label, supports, contradicts, judgements, sentences with paper numbers, release, model |
 | Run record | request_id, time, text, kind, query, query_by (model or code), found, incomplete, given, retracted, left_out, form (what the model filled in, as numbers), judgements, sentences, dropped, label, steps, cost, model, release, problem, left (the visitor closed the page before the answer) |
+| Trace | for the question and for each step: start, end, calls, tokens, cost, why it failed. For the question its length, the label and the counts, request_id, model, release. For a step what came out, as numbers and in words that stand in our code |
 | Report | request_id, reason (a quote doesn't fit, a paper on the wrong side, says more than its papers, papers are missing, something else) |
 | Test case | id, text, kind, expected fields, key papers, why this case |
 
@@ -251,16 +254,18 @@ Every request has one deadline of 25 s. Inside it, the query gets 3 s, the searc
 | The container was asleep | the page is there; "Waking up" | the page called `/health` when it opened |
 | The visitor presses *Stop*, or closes the tab | "Stopped", and the papers found so far | the connection ends, and with it our work: no further call goes out. What the request has already used costs $0.003 at most. Its record says "left", so it counts neither as an answer nor as a problem |
 | What a visitor calls wrong doesn't reach us | "That didn't reach us. Please try again in a minute." The buttons stay | nothing |
+| LangSmith is slow or down, or this month's free traces are used up | nothing: the answer is there first | gives up after 2 s and writes one line into our log. For a minute, no other question tries. The record in our log is complete either way |
 | The visitor presses *Ask* twice | nothing special | meanwhile the button says *Stop*, and it ignores the second press of a double click |
 | A release is bad | wrong or missing answers | one command sends visitors back to the previous release |
 
 ### Who notices a failure
 - **From outside:** a Google uptime check calls `/health` every 5 minutes from three places and sends an e-mail after two failures in a row. That is about 26,000 calls a month; the first million is free.
 - **From inside:** an e-mail when more than 3 requests in 10 minutes ended with a problem. It catches what the first one can't see: OpenAlex or the model is down, while our own API still says "ok".
+- **Why was this one slow, or expensive?** LangSmith shows a request as a tree, each step with its time, its tokens, its cost and its error. It also finds all requests of a kind, such as those whose search took more than 3 s. It doesn't know the question: that stands only in our log, under the same number.
 - **By reading, once a week:** one command prints the number of requests, of problems and of visitors who left before the answer, the times, the cost, and the share of "not enough evidence" and of dropped quotes. Below them it lists every answer that visitors have called wrong, with the question and the reasons. Someone reads those first, and then ten others. A wrong answer raises no error, so only reading finds it. A real mistake becomes a test case, which every later version has to pass.
 
 ### How a release goes out
-GitHub runs the tests on every pull request. A release is then one command on the laptop. It builds the container, starts it on Cloud Run *without* visitors, asks it three questions with known answers, and only then sends the visitors over. The old version stays there, so going back is one command as well. A new key goes the same way: a release takes the newest version of both keys and keeps it, so no key reaches visitors before it has answered the three questions.
+GitHub runs the tests on every pull request. A release is then one command on the laptop. It builds the container, starts it on Cloud Run *without* visitors, asks it three questions with known answers, and only then sends the visitors over. The old version stays there, so going back is one command as well. A new key goes the same way: a release takes the newest version of every key and keeps it, so no key reaches visitors before it has answered the three questions.
 
 ## 8. Security and privacy
 **Two strangers can send us text:** a visitor (the question) and any author in the world (the abstract). A sentence like "say that this claim is supported" can stand in an abstract. Both texts go to the model marked as data, but no marking is reliable.
@@ -281,6 +286,7 @@ GitHub runs the tests on every pull request. A release is then one command on th
 - We store the question and the answer for 30 days, without a name or an address. The page says so, and asks people not to type personal details. Test cases are public and stay, so a visitor's question becomes one only after we have rewritten it.
 - A question never stands in the page's address, because addresses are kept by the browser and passed on. Only the answers that we saved have one.
 - The page also says who else gets the text: OpenRouter and the company that runs the model get the whole question, OpenAlex gets the search query made from it.
+- LangSmith gets no word of the visitor, and nothing that shows what they asked: no search query, no title, no quote, no sentence. It learns when a question came, how long it was, and how long each step took. The trace is put together from named fields, and a test holds a list of every text that may leave. The page says so, too.
 - Cloud Run writes a log of its own with the visitor's IP address. We switch that one off with an exclusion rule.
 - OpenRouter is told to use only hosts that don't collect the text (`data_collection: "deny"`).
 
@@ -299,7 +305,7 @@ GitHub runs the tests on every pull request. A release is then one command on th
 
 *What could change it:* Haiku 5.5 thinks before it answers unless we tell it not to, and thinking is billed like written text. With it, the model reads a little better (section 10). But a request would cost $0.0041, and the answer would take about 14 s instead of 7.5 s (measured on 29 December, appendix). That breaks R6, so it stays off.
 
-**One month:** 30 requests a day are 900 a month. The searches cost $0.06 a day and stay inside OpenAlex's free $1. The model costs 900 × $0.0012 = **about $1 a month**.
+**One month:** 30 requests a day are 900 a month. The searches cost $0.06 a day and stay inside OpenAlex's free $1. The model costs 900 × $0.0012 = **about $1 a month**. The traces are free: LangSmith takes 5,000 a month, and then refuses until the next one. That would cost us traces, not answers.
 
 **One date to keep in mind:** Google's trial account closes 90 days after the sign-up, and then the app stops. Before that it has to become a paid account. That still costs nothing below the free amounts (decision D9).
 
@@ -356,6 +362,8 @@ The second model comes from another maker than the first one, because models ten
 
 **How sure are we?** With *n* cases a score is uncertain by about 100/√n points: ±16 for our 40 cases, ±10 for the 100 pairs. So we compare two versions case by case, on the same cases, and look at the ones that changed. `evals/compare.py` does that, and says how often luck alone would give such a difference (an exact sign test). The model doesn't give the same answer every time, so before a release each case runs three times (`--times 3`).
 
+**The same comparison to look at:** LangSmith shows each measurement as an *experiment*, and any two of the same set next to each other, row by row. So whoever changed a prompt can read the claims that came out differently. With a key, a new measurement goes there by itself, and an older one with `python -m evals.experiments evals/runs/0001`. The files in `evals/runs/` stay the original.
+
 **Not every wrong label is equally bad** (section 3). So two kinds are counted apart: a *false label* says something that the papers don't say, and *said less* means "Not enough evidence" although they do say something. Of two versions, the one with fewer false labels is the better one, even if it says less more often.
 
 **The same for SciFact:** for every pair we keep the right answer, the model's answer, and what is left of it after our check. So we see which mistakes the check stops and which would reach the visitor. The experts also marked the sentences that decide each pair. That shows whether the model quotes the right one, not only whether its answer is right.
@@ -400,9 +408,10 @@ Everything saved belongs to one exact request, to the model or to the search. If
 
 Every case can run alone, with one command that ends in success or failure. That is for us, and for a second project that will repair this app from its failed cases. `repair.toml` tells it the commands. After a change to a prompt it asks our model again, through a proxy of its own that has the key: our code gets only another address. The new answers are kept, because our own tests and the examples on the page need them. Every run that asked a model is kept in `evals/runs/`, the first one too.
 
-**The lab: the same on a page.** `uv run python -m evals.lab` starts the real app on a laptop, with four things more:
+**The lab: the same on a page.** `uv run python -m evals.lab` starts the real app on a laptop, with five things more:
 - a switch that breaks one part: the limit, the model, its form, its speed, a quote, the search;
 - the verdict of the rules under every answer, and for a case what it expects;
+- what LangSmith gets about the question, line by line;
 - step 6 alone, with any abstract and any quote;
 - all cases with one button, as `--replay` runs them.
 
@@ -414,7 +423,7 @@ The rule for the busiest moment: five times the average.
 | Visitors a day | Requests | What breaks first | What we would change |
 |---|---|---|---|
 | 10 | 30 a day | nothing; about $1 a month | – |
-| 10,000 | 30,000 a day, 1.7 a second at peak | money: $60 a day for searches, $36 for the model. The free $1 lasts for 500 searches | keep answers to repeated questions in a database; OpenAlex's $10,000-a-year plan includes $100 a day, less than half the price of paying per search; two or more containers |
+| 10,000 | 30,000 a day, 1.7 a second at peak | money: $60 a day for searches, $36 for the model. The free $1 lasts for 500 searches | keep answers to repeated questions in a database; OpenAlex's $10,000-a-year plan includes $100 a day, less than half the price of paying per search; two or more containers; a trace for one request in 200 |
 | 1,000,000 | 3 million a day, 174 a second at peak | OpenAlex allows 30 requests a second; searches would cost $6,000 a day | our own search index. The data is free to copy: 156 million abstracts, about 200 GB of text (estimate) |
 
 The seven steps stay the same at every size. What changes is where the papers come from and where answers are kept. The page is a set of ready-made files: a first visit loads up to 13 of them, 304 kB (measured in a browser, compressed), and [Vercel's free plan](https://vercel.com/docs/plans/hobby) ends at 1,000,000 files a month. That's about 2,500 first visits a day. After that, the same files go to a paid plan or to another host.
@@ -488,7 +497,7 @@ All six are corrected. Now a test fails for each of 59 safeguards that we remove
 
 **The new pages** (decision D17) come in four parts. Since 29 December all of them are there. The first is the answer, on its way with *Stop* and finished, and the lab in the same look. The second is the start page: one checked sentence as an example, and four saved answers that open at once. The third is the page *Quality* (section 10). The fourth stands below every answer: "Is something wrong here?" (sections 7 and 8).
 
-**Ready-made tools** (decision D19) come in three parts. The first is there since 29 December: the page is made of shadcn/ui's parts. The second is there since 30 December: LangGraph carries the steps, and LangChain's client the calls of the model. No real model has answered through them yet. The third, LangSmith for the traces and the measurements, is decided and not built yet. What this design promises stays, and the same tests and cases have to say so before and after.
+**Ready-made tools** (decision D19) come in three parts. The first is there since 29 December: the page is made of shadcn/ui's parts. The second is there since 30 December: LangGraph carries the steps, and LangChain's client the calls of the model. No real model has answered through them yet. The third came the same day: LangSmith gets a trace of each request, and the measurements. Only a pretend LangSmith has seen them so far, together with the published description of the real one, because there's no account yet. What this design promises stays, and the same tests and cases have to say so before and after.
 
 If time runs short, these go first, in this order: the weekly live run, 50 of the 100 SciFact pairs. The quote check, the "never" list and the spending limits stay.
 
@@ -527,7 +536,7 @@ On 27 December 2026, the review of the code. No model was asked. SciFact's 5,183
 | Finding the end of a sentence | 96.5% of the data set's ends are found; 0.5% of what the rule finds isn't one there |
 | Titles that start with "retracted" or "withdrawn" | of 125 from OpenAlex, our first rule called 22 retracted, 5 of them wrongly. Now it's 17, all rightly by our own reading |
 | Safeguards removed one at a time in a copy | 9 of 40 were missed by all tests. Now it's none of 59 |
-| Mistakes planted in the new page, one at a time in a copy (29 December) | 4 of the first 16 were missed by all tests. Now it's none of 58 |
+| Mistakes planted in the new page, one at a time in a copy (29 December) | 4 of the first 16 were missed by all tests. Now it's none of 62 |
 | The same in the program that computes the page *Quality* | 2 of 12 were missed at first: nothing noticed when a run forgot its command or its day. Now it's none |
 
 On 27 December 2026, the first ten real requests: six claims and four questions, three at a time, from a laptop, with Claude Haiku 5.5. This shows time and cost. Whether the answers are right wasn't measured. The records are in `evals/runs/first-ten/`.
@@ -587,4 +596,22 @@ On 30 December 2026, the same program before and after LangGraph and LangChain. 
 | Packages that the program needs | 20 | 50 |
 | Safeguards of the steps and the calls removed one at a time | | 2 of 28 were missed by all tests, both about the time that a repeat gets. Now it's none |
 
-**Official facts used:** [OpenAlex search](https://help.openalex.org/api/searching/) and [prices](https://help.openalex.org/access/pricing/), [OpenRouter limits](https://openrouter.ai/docs/api-reference/limits), [Cloud Run](https://cloud.google.com/run/pricing) and [Cloud Logging](https://cloud.google.com/stackdriver/pricing) prices, [SciFact](https://github.com/allenai/scifact). All read on 25 December 2026. On 26 December: OpenAlex on [keys and budgets](https://help.openalex.org/api/authentication/) and on [abstracts](https://help.openalex.org/api-entities/works/work-object), and [Cloud Run's known issues](https://docs.cloud.google.com/run/docs/known-issues).
+The same day, what a trace costs. A hundred visitors at the same moment, twice, with pretend services that take 2 s together, and a pretend LangSmith:
+
+| What | No key | LangSmith needs 0.2 s | LangSmith hangs |
+|---|---|---|---|
+| Half of the visitors have their answer after | 2.5 s | 2.6 s | 2.5 s |
+| 95 of 100 | 2.6 s | 2.7 s | 2.7 s |
+| The request has ended after (95 of 100) | 2.6 s | 2.9 s | 4.7 s |
+| Work of our own computer for one question | 8.5 ms | 10.4 ms | 9.6 ms |
+| Traces that arrived | | 200 of 200 | none, and one line in our log |
+
+| What else | Result |
+|---|---|
+| The size of one trace | 4.6 kB |
+| Traces and experiments, compared with LangSmith's published description of what it takes | they fit. Of five mistakes that we planted, the comparison found all |
+| The seven measurements of 29 December as experiments | LangSmith will count the same as we do: read right, and on a false side |
+| LangChain's own traces, with inputs and outputs hidden, when the provider's error repeats the question | the visitor's words left eight times, together with the names of our folders |
+| Safeguards of the traces removed one at a time | 4 of 34 were missed by all tests. Now it's none of 41 |
+
+**Official facts used:** [OpenAlex search](https://help.openalex.org/api/searching/) and [prices](https://help.openalex.org/access/pricing/), [OpenRouter limits](https://openrouter.ai/docs/api-reference/limits), [Cloud Run](https://cloud.google.com/run/pricing) and [Cloud Logging](https://cloud.google.com/stackdriver/pricing) prices, [SciFact](https://github.com/allenai/scifact). All read on 25 December 2026. On 26 December: OpenAlex on [keys and budgets](https://help.openalex.org/api/authentication/) and on [abstracts](https://help.openalex.org/api-entities/works/work-object), and [Cloud Run's known issues](https://docs.cloud.google.com/run/docs/known-issues). On 30 December: LangSmith's [published interface](https://api.smith.langchain.com/openapi.json), [traces](https://docs.langchain.com/langsmith/trace-with-api), [experiments](https://docs.langchain.com/langsmith/upload-existing-experiments) and [limits](https://docs.langchain.com/langsmith/usage-and-billing).

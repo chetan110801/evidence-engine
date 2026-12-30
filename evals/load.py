@@ -53,7 +53,7 @@ async def visit(client: httpx2.AsyncClient, visitor: int) -> tuple[bool, float, 
 
 
 async def main(visitors: int, seconds: dict[str, float] = SECONDS) -> Json:
-    app = create_app(SlowServices("power-posing", seconds), VisitorLimit())
+    app = create_app(SlowServices("power-posing", seconds), VisitorLimit(), traces=False)
     server = uvicorn.Server(uvicorn.Config(app, port=0, log_config=None))  # 0: any free one
     running = asyncio.create_task(server.serve())
     while not server.started:  # noqa: ASYNC110 - uvicorn has no event for it

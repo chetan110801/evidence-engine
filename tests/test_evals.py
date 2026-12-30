@@ -459,6 +459,14 @@ def test_the_rules_find_what_must_never_happen(spoil, finding):
     assert any(finding in broken for broken in rules.broken(run, works))
 
 
+@pytest.mark.parametrize("name", ["OPENROUTER", "OPENALEX", "LANGSMITH"])
+def test_none_of_our_keys_may_stand_in_a_record(monkeypatch, name):
+    monkeypatch.setenv(f"{name}_API_KEY", "a-secret")
+    run, works = good_run()
+    run.query = "tea a-secret"
+    assert rules.broken(run, works) == ["a key in the record"]
+
+
 def test_the_rules_dont_cry_wolf_at_a_paper_about_retractions():
     run, works = good_run()
     works[0]["title"] = "Retracted Publications in the Drug Literature"
@@ -556,7 +564,6 @@ def test_another_version_is_the_same_request_with_another_model():
     changed = {name for name in ours if ours[name] != theirs[name]}
     assert changed == {"model", "reasoning"}
     assert ours.keys() == theirs.keys()
-    assert len(version.seconds) == 1
 
 
 def test_scifact_counts_what_the_model_says_and_what_a_visitor_sees():

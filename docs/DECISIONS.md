@@ -289,7 +289,7 @@ The choices that shape the evidence engine, and what would make us change them. 
 
 **Alternatives**
 - only a waiting sign: less to build, but nobody sees why the answer can be trusted
-- a tracing service such as Langfuse or LangSmith: made for developers, and strong at searching thousands of requests. One more account, one more company that gets the questions, and a visitor sees nothing of it
+- a tracing service such as Langfuse or LangSmith: made for developers, and strong at searching thousands of requests. One more account, one more company that gets the questions, and a visitor sees nothing of it. (Since D19 there is one besides, for ourselves, and it doesn't get the questions)
 - a second address for the details, apart from the answer: two sources can tell two stories
 - broken parts only in the tests: exact and repeatable, and those stay. But nobody can watch them
 - switches in the live service: one mistake, and a visitor finds them
@@ -362,7 +362,7 @@ Below each answer, four buttons ask "Is something wrong here?". A click writes t
 ---
 
 ## D19 · Ready-made tools carry the steps, our own code keeps the promise
-**Status:** decided by the owner on 29 December 2026: every part uses the best tool there is today. Which tool takes which part was settled by a trial the same day. **Built so far** (30 December): the page, and LangGraph and LangChain inside. **Open:** LangSmith, and the measurement before and after with a real model.
+**Status:** decided by the owner on 29 December 2026: every part uses the best tool there is today. Which tool takes which part was settled by a trial the same day. **Built** (30 December): all of it. **Open:** the measurement before and after with a real model, and the first trace at the real LangSmith.
 
 **Choice:**
 
@@ -386,21 +386,23 @@ Our own code stays where the app keeps its promise: the time limits, the two for
 
 **Reason:** LangGraph has ready-made most of what our pipeline did by hand. In a trial with pretend services it did the same in all six cases: all well, the query's model hangs, the search fails once, its budget is used up, the judge is down, the judge hangs. And LangSmith puts an old prompt next to a new one, question by question. With single records we'd have to do that by hand.
 
-**What building it changed.** Two things that the tools can do stayed with us:
+**What building it changed.** Four things that the tools can do stayed with us:
 - **The time limits.** LangGraph can stop a step that takes too long, but it counts each attempt anew: a judge with a limit of 15 s could take 30. It knows no deadline for the whole request either. So our code sets both, as before, and a repeat starts only if there's time for it.
 - **The forms.** LangChain can put a form into the request and check the reply. But it words the request in its own way. Then no saved answer would fit any more, and a comparison before and after would mix two changes. So our code builds the request, LangChain sends it as it is, and our code checks the reply. Fourteen real requests from the cases arrived word for word, with one field more: `"stream": false`.
+- **The traces.** LangChain sends them without a line of ours. But even with inputs and outputs hidden, they hold the text of every error, and a provider's error can repeat the question: in a trial the visitor's words left eight times. And they leave from the background, when Cloud Run has already taken the processor away. So our code makes the trace from our own record, out of named fields only, and sends it before the request ends, with one plain request. The visitor has the answer by then. What we give up is what LangChain's traces show by themselves, such as every request word for word. That stands in no trace, on purpose.
+- **The experiments.** LangSmith's own program would run our cases itself, and send the name and the e-mail address along that git knows. So our program runs them, as before, and a finished measurement goes up as a whole.
 
 **Cost** (measured on a laptop):
-- the graph adds 3 ms to a question, LangChain's client 3 ms to each of the two calls. The tracing will add about 7 more (trial). If LangSmith can't be reached, a question takes no longer
+- the graph adds 3 ms to a question, LangChain's client 3 ms to each of the two calls, a trace 2 ms. If LangSmith hangs, the answer comes as quickly as before, and the request ends up to 2 s later
 - the program starts in 1.2 s instead of 0.4 s, and holds 113 MB of memory instead of 59. Whoever comes first after a pause waits for that, and a small server in the cloud needs longer than a laptop
 - it runs with 50 packages instead of 20, and all of them want updates
-- it saved no code of ours. The files concerned have 525 lines and had 438 (without comments)
+- it saved no code of ours. The files concerned have 525 lines and had 438 (without comments). The traces are 116 lines more, the experiments 92
 - more code between us and the model, with surprises. Four that we found: with its repeats switched off in the obvious way, the library repeats a failed call for up to an hour. Without a limit of ours, it gives up after 5 s, and the judge often needs longer. It loads 187 modules in the middle of the first visitor's question. And a variable in the shell is enough to send every question to LangSmith. Each one has a test now
-- one more company learns when somebody asks, and how long each step takes. The visitor's words are taken out before anything leaves: in the trial, none of them stood in the 3 MB that were sent. A test has to keep it that way
+- one more company learns when somebody asks, how long the text is, and how long each step takes. No word of the visitor leaves, nor anything made from it. A test holds a list of every text that may, so whoever adds one thinks about it once
 - the steps are almost a straight line. So LangGraph brings less here than in a program that waits or goes back
 - a first visit to the page loads 58 kB more: 289 instead of 231. 37 of them are the two parts with difficult behaviour, the tabs and the card that shows a quote as soon as the pointer stands on its number
 
-**As it grows:** LangSmith's free plan holds 5,000 traces a month, each for 14 days. Thirty questions a day are 900. At 30,000 a day we'd send a sample, one in 200.
+**As it grows:** LangSmith's free plan holds 5,000 traces a month, each for 14 days. Thirty questions a day are 900. At 30,000 a day we'd send a sample, one in 200. If a flood of questions uses the month up earlier, LangSmith refuses the rest. That costs us traces, and no visitor an answer.
 
 **What would change our mind:** the same cases, before and after: worse answers, or clearly slower ones. Or an update breaks the steps twice in a month. Then our own pipeline comes back: it was one file behind one function, and it still is.
 
