@@ -2,6 +2,7 @@
 database, the login, the files and the queue behind the page are those of the lab (conftest.py)."""
 
 import threading
+from urllib.parse import unquote
 
 import pytest
 from playwright.sync_api import expect
@@ -50,6 +51,11 @@ class Held(list):
         while len(self) < number:
             self.page.wait_for_timeout(5)
         return self
+
+    def let(self, name):
+        """Two travel at the same time, and either may be the first to get here."""
+        sent = {unquote(route.request.headers["x-file-name"]): route for route in self}
+        sent[name].continue_()
 
 
 class Visitor(Visit):
@@ -141,11 +147,11 @@ def test_what_somebody_sees_while_it_takes_time(ada, reader):
     press(page, "Cancel a third")
     ada.there("lease", "House rules")
 
-    held[0].continue_()
+    held.let("lease.pdf")
     ada.says("lease", "Reading").says("House rules", "Cancel")
     # They look at something else meanwhile. That stops nothing.
     ada.go("Your projects").title("Your projects")
-    held[1].continue_()
+    held.let("House rules.docx")
     expect(page.get_by_role("list", name="Your projects")).to_contain_text("My flat")
     ada.go("My flat").title("My flat").there("lease", "House rules")
     ada.says("lease", "Reading").says("House rules", "Reading")
@@ -276,7 +282,7 @@ def test_everybody_can_use_every_state(site, people, reader, width, scheme):
         reader.clear()
         held = Held(page)
         visit.add(LEASE, FILM, RULES).says("film", "We can read")
-        held.wait_for(2)[0].continue_()
+        held.wait_for(2).let("lease.pdf")
         visit.says("lease", "Reading").says("House rules", "Cancel")
         page.evaluate(DROP, "dragover")
         everybody_can_use(page)

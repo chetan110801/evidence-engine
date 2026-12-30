@@ -6,7 +6,8 @@ All that's known of a line is where it stands, in which font and how large. The 
    number would stand in the middle of a sentence.
 2. Lines become pieces: what stands closely below each other and looks the same.
 3. What is a piece? A look (a size and a font) that mostly stands in long pieces is one of the
-   text. A short piece in another look is a heading, if it stands right above a text.
+   text. A short piece in another look is a heading, if it stands right above a text. So are
+   words in another font with which a paragraph begins: "Materials. All chemicals were".
 4. Pieces become blocks. A paragraph goes on in the next column, on the next page and behind a
    figure. A table stays together, with the line that names it.
 
@@ -34,7 +35,9 @@ ITEM = re.compile(  # "•", "2.", "2.1", "(b)", "iv)"
 _NUMBER = re.compile(r"(\d{1,2}(?:\.\d{1,2}){0,4})\.?\s")
 _DEEP = re.compile(r"\d{1,2}(?:\.\d{1,2})+\.?\s+\w")  # "2.4.1. Patients"
 _OVER = re.compile(r"[.!?:;…。？！।](?:[\"'”’»)\]\s]|\[?\d[\d,–-]*\]?)*$")  # a sentence has ended
+_BREAKS_OFF = re.compile(r"[^\W\d_],?\)*$")  # with a word, and no sign behind it
 _HYPHEN = re.compile(r"\w[-‐]$")
+_SOURCE = re.compile(r"\b(?:19|20)\d\d[a-z]?\W*$")  # "Baker RJ. 1978.", in a list of sources
 
 type Look = tuple[float, str]  # size and font
 
@@ -132,6 +135,8 @@ def _goes_on(piece: Piece, line: Line, normal: float, main: Look, width: float) 
     first, last = piece[0], piece[-1]
     if (last.page, last.turned) != (line.page, line.turned):
         return False
+    if _begins(piece, line, main):
+        return False
     if abs(last.size - line.size) > 0.05 * last.size:
         return False
     step = (last.base - line.base) / last.size
@@ -152,7 +157,27 @@ def _goes_on(piece: Piece, line: Line, normal: float, main: Look, width: float) 
         return False  # one heading below another
     if early and (over or _DEEP.match(first.text)):
         return False
-    return not (ITEM.match(line.text) and (over or ITEM.match(first.text)))
+    begun = ITEM.match(first.text) or _NUMBER.match(first.text)
+    return not (ITEM.match(line.text) and (over or begun))
+
+
+def _begins(piece: Piece, line: Line, main: Look) -> bool:
+    """ "Statistical analysis. The groups were ...": is the piece a heading, and does a paragraph
+    begin behind it, in the same line?"""
+    last, words = piece[-1], " ".join(one.text for one in piece)
+    return (
+        last.font != main[1] == line.font
+        and last.page == line.page
+        and abs(last.base - line.base) <= 0.3 * line.size
+        and line.text[0].isalpha()  # not "Science. 2016, 354": a magazine among the sources
+        and len(piece) <= 4
+        and len(words) <= 200
+        and words[0].isalnum()
+        and words.endswith((".", "?", "!"))
+        and sum(sign.isalpha() for sign in words) >= 3
+        and all(one.font == last.font for one in piece)
+        and not (_TABLE.match(words) or _FIGURE.match(words) or _SOURCE.search(words))
+    )
 
 
 # ---------------------------------------------------------------- 3. what is a piece?
@@ -172,21 +197,27 @@ def _looks_of_text(pieces: list[Piece]) -> dict[Look, float]:
 
 def _kinds(pieces: list[Piece], text: dict[Look, float]) -> list[str]:
     """A heading stands right above a text, or above a smaller heading that does. A look that
-    mostly doesn't is one of labels, such as those in a figure."""
+    mostly doesn't is one of labels, such as those in a figure or in the head of a table. Then
+    only those that do are headings, if there are a few."""
     kinds = [_kind(piece, text) for piece in pieces]
-    leads: dict[Look, list[bool]] = {}
+    main = next(iter(text))
+    for at, (piece, other) in enumerate(pairwise(pieces)):
+        if kinds[at + 1] == "text" and _begins(piece, other[0], main):
+            kinds[at] = "title"
+    leads: dict[Look, dict[int, bool]] = {}
     good = False  # does the piece below lead to a text?
     for at in reversed(range(len(pieces))):
         if kinds[at] == "heading":
             if at + 1 == len(pieces) or not _above(pieces[at], pieces[at + 1]):
                 good = False
             elif kinds[at + 1] != "heading":
-                good = _main(pieces[at + 1]) in text
-            leads.setdefault(pieces[at][0].look, []).append(good)
-    for at, piece in enumerate(pieces):
-        seen = leads.get(piece[0].look, [])
-        if kinds[at] == "heading" and sum(seen) * 2 <= len(seen):
-            kinds[at] = "aside"
+                good = kinds[at + 1] == "title" or _main(pieces[at + 1]) in text
+            leads.setdefault(pieces[at][0].look, {})[at] = good
+    for seen in leads.values():
+        many = sum(seen.values())
+        for at, good in seen.items():
+            if many * 2 <= len(seen) and not (good and many >= 3):
+                kinds[at] = "aside"
     return kinds
 
 
@@ -213,7 +244,7 @@ def _above(piece: Piece, other: Piece) -> bool:
     return (
         last.page == first.page
         and 0 < last.base - first.base < 4 * max(last.size, first.size)
-        and last.size >= 0.85 * first.size
+        and last.size >= 0.7 * first.size
         and left < last.right
         and last.left < right
         and (
@@ -236,6 +267,7 @@ class _Open:
 
     at: int  # its place among the blocks
     full: bool  # its last line reaches the edge
+    long: bool  # it's a whole paragraph, and breaks off in the middle of a sentence
     split: bool  # in the middle of a word
 
 
@@ -253,9 +285,10 @@ class _Writer:
         for kind, group in _groups(pieces, kinds, _main(self.lines)):
             first = group[0]
             page, words = first[0].page, ROW.join(self._words(piece) for piece in group)
-            if kind == "heading":
+            if kind in ("heading", "title"):
                 number = _NUMBER.match(words)
-                level = number[1].count(".") + 1 if number else levels[_rank(first)]
+                level = len(levels) + 1 if kind == "title" else levels[_rank(first)]
+                level = number[1].count(".") + 1 if number else level
                 self.done.append(Block("heading", " ".join(words.split()), page, level))
                 still_open.clear()
             elif kind == "text":
@@ -270,13 +303,17 @@ class _Writer:
                 last = first[-1]
                 if last.split or not _OVER.search(last.text):
                     full = last.split or last.width > 0.8 * self.text.get(look, 0)
-                    still_open[look[0]] = _Open(at, full, last.split)
+                    long = len(words) > LONG and _BREAKS_OFF.search(words) is not None
+                    still_open[look[0]] = _Open(at, full, long, last.split)
             else:
                 self.done.append(Block("table" if kind == "table" else "text", words, page))
         return self.done
 
     def _continues(self, before: _Open, page: int, words: str) -> bool:
-        return page <= _last_page(self.done[before.at]) + 2 and (before.full or words[:1].islower())
+        # A page may end anywhere, so even a short last line can be in the middle of a sentence.
+        cut = before.long and not ITEM.match(words)
+        near = page <= _last_page(self.done[before.at]) + 2
+        return near and (before.full or words[:1].islower() or cut)
 
     def _joined(self, before: _Open, page: int, words: str) -> Block:
         block = self.done[before.at]
@@ -325,7 +362,7 @@ def _groups(pieces: list[Piece], kinds: list[str], main: Look) -> Iterator[tuple
             if kind == "text":  # some cells are as long as a paragraph
                 fits = _main(piece) != main and piece[0].size <= 1.05 * group[-1][0].size
             else:
-                fits = kind != "heading"
+                fits = kind not in ("heading", "title")
             if (now == "table" and fits) or now == kind == "aside":
                 group.append(piece)
                 continue

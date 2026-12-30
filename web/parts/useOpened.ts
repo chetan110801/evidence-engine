@@ -50,7 +50,7 @@ export function useOpened(id: string) {
     let clock = setTimeout(next, arrived ? 0 : pause);
     async function next() {
       await look();
-      pause = Math.min(pause * 1.4, 5000);
+      pause = Math.min(pause * 1.2, 3000);
       if (!over) clock = setTimeout(next, pause);
     }
     return () => {

@@ -37,7 +37,7 @@ class Google:
 
 @pytest.fixture(autouse=True)
 def _no_pauses(monkeypatch):
-    monkeypatch.setattr(google, "PAUSES", (0, 0))
+    monkeypatch.setattr(google, "PAUSES", [0 for _ in google.PAUSES])
 
 
 def with_google(there, work):

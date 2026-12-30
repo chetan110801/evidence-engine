@@ -198,7 +198,7 @@ def test_what_the_page_hears_when_something_breaks(login, store, status, word, c
 
 def test_the_page_may_send_a_token_and_a_stranger_may_not(app):
     asking = {"Access-Control-Request-Method": "DELETE"} | {
-        "Access-Control-Request-Headers": "authorization"
+        "Access-Control-Request-Headers": "authorization, content-type, x-file-name"
     }
     ours, theirs = talk(
         app,

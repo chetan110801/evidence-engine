@@ -110,15 +110,28 @@ def _runs(text: object) -> Iterator[tuple[list[Letter], Look, bool]]:
 
 
 def _alike(text: object, signs: list[Sign]) -> Iterator[tuple[list[Sign], Look]]:
-    """The title of a page stands upright, even above a table that lies on its side. The library
-    makes one line of both."""
+    """The library makes one line of the title of a page, which stands upright, and a table below
+    it that lies on its side. And one of a heading and the text that begins behind it."""
     look = _most(text, signs)
-    if not look[2]:
-        yield signs, look
-        return
-    for _, group in groupby(signs, lambda sign: _look(text, sign[0])[2]):
-        run = list(group)
-        yield run, _most(text, run)
+    if look[2]:
+        runs = [list(run) for _, run in groupby(signs, lambda sign: _look(text, sign[0])[2])]
+    else:
+        end = _heading_ends(text, signs)
+        runs = [signs[:end], signs[end:]] if end else [signs]
+    for run in runs:
+        yield run, look if len(runs) == 1 else _most(text, run)
+
+
+def _heading_ends(text: object, signs: list[Sign]) -> int:
+    """ "Materials. All chemicals were": where another look begins, behind the end of a sentence."""
+    if not signs:
+        return 0
+    first, last = _look(text, signs[0][0]), _look(text, signs[-1][0])
+    if first == last:
+        return 0
+    at = next(at for at, sign in enumerate(signs) if _look(text, sign[0]) == last)
+    at += signs[at][1] in ".?!"  # that sign may look like the one or the other
+    return at if at < len(signs) and signs[at][2] and signs[at - 1][1] in ".?!" else 0
 
 
 def _most(text: object, signs: list[Sign]) -> Look:
@@ -164,7 +177,9 @@ def _spaced(letters: list[Letter], size: float) -> str:
     words, before = "", letters[0]
     for letter in letters:
         gap = letter.left - before.right
-        if gap > 1.2 * size and not (len(words) < 10 and ITEM.fullmatch(words + " ")):
+        number = words.isdigit() and len(words) < 3 and letter.sign.isalpha()  # "2    Payment"
+        number = number or (len(words) < 10 and ITEM.fullmatch(words + " "))
+        if gap > 1.2 * size and not number:
             words += CELL  # a wide gap, and not the one behind "2.1" or the dot of a list
         elif letter.apart or gap > size:
             words += " "

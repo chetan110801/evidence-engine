@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -35,6 +36,13 @@ def test_a_pdf_a_word_file_and_a_text_say_the_same():
         assert got.passages[0]["heading"] == "Payment"
         assert got.pages == 1
     assert [got.passages[0]["page"] for got in (pdf, word, plain)] == [1, None, None]
+
+
+def test_a_pdf_that_somebody_wrote_by_hand():
+    """It has no list of its parts, like some that got damaged on their way. CI also gives it to the
+    reader inside the container."""
+    file = (Path(__file__).parent / "keys.pdf").read_bytes()
+    assert text(read(file)) == "The keys belong to the landlord."
 
 
 def test_pages_that_are_pictures_are_counted():

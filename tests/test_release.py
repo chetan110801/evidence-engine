@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from evidence_engine.documents import work
+from evidence_engine.documents.reading.__main__ import MEMORY
 from evidence_engine.settings import Settings
 
 DEPLOY = Path(__file__).parents[1] / "deploy"
@@ -147,6 +148,8 @@ def test_your_own_documents_get_everything_that_the_app_asks_for(release, monkey
     assert "--service-account evidence-engine@our-project.iam.gserviceaccount.com" in deploy
     assert "--timeout 300 " in deploy  # as long as Google's queue waits for a reply (work.py)
     assert work.PATIENCE == "300s"
+    [room] = re.findall(r"--memory (\d+)Gi ", deploy)
+    assert int(room) * 2**30 > 2 * MEMORY  # the reader's process, and as much for everything else
 
 
 def test_the_bucket_and_the_queue(release):

@@ -244,6 +244,22 @@ def test_what_doesnt_get_in(run, folder, monkeypatch, who, file, headers, status
     assert documents == stored(folder) == []
 
 
+def test_a_file_that_says_itself_that_its_too_large_isnt_even_received(run):
+    taken = []
+
+    async def parts():
+        taken.append("a part of it")
+        yield b"%PDF-1.7"
+
+    async def story(ada, _):
+        address = f"/projects/{await ada.project()}/documents"
+        headers = {"X-File-Name": "x.pdf", "Content-Length": "20000001"}
+        return await ada("POST", address, content=parts(), headers=headers)
+
+    assert run(story).status_code == 413
+    assert taken == []
+
+
 def test_a_very_long_name_is_cut(run):
     async def story(ada, _):
         return (await ada.upload(await ada.project(), name="x" * 300 + ".pdf")).json()["name"]
@@ -292,6 +308,27 @@ def test_ten_uploads_at_the_same_moment_keep_to_the_limit(run, monkeypatch):
         return sorted(r.status_code for r in ten), sorted(r.status_code for r in same)
 
     assert run(story, queue=Later()) == ([201] * 3 + [409] * 7, [201] + [409] * 3)
+
+
+def test_two_uploads_into_two_projects_count_each_other(run, monkeypatch):
+    """All files of an account have one limit together. Here, the second one comes when the first
+    has counted and hasn't stored anything yet."""
+    monkeypatch.setattr(store, "MOST_BYTES", 500)
+    real = store._all
+
+    async def slowly(db, kind, query, values=()):
+        if query.startswith("insert into document"):
+            await asyncio.sleep(0.3)
+        return await real(db, kind, query, values)
+
+    monkeypatch.setattr(store, "_all", slowly)
+
+    async def story(ada, _):
+        one, two = await ada.project(), await ada.project()
+        both = await asyncio.gather(ada.upload(one, b"a" * 300), ada.upload(two, b"b" * 300))
+        return sorted(reply.status_code for reply in both)
+
+    assert run(story, queue=Later()) == [201, 409]
 
 
 def test_a_file_that_failed_can_be_added_again(run, folder, monkeypatch):
@@ -425,7 +462,9 @@ def test_a_file_that_cant_go_now_goes_the_next_time(run, folder, rows):
     assert rows("select count(*) from trash") == [(0,)]
 
 
-def test_a_document_that_the_queue_has_lost_comes_back(run, rows):
+@pytest.mark.parametrize("state", ["waiting", "reading"])
+def test_a_document_that_the_queue_has_lost_comes_back(run, rows, state):
+    """Or one whose reader has died, and the queue has given up."""
     lost, line = Later(GoogleDownError("HTTP 503")), []
 
     async def story(ada, _):
@@ -434,6 +473,7 @@ def test_a_document_that_the_queue_has_lost_comes_back(run, rows):
         lost.error = None
         [soon] = await ada.documents(project)
         line.extend(lost.line)  # too early: the queue may only be slow
+        rows("update document set state = %s where id = %s", state, soon["id"])
         rows(LONG_AGO, soon["id"])
         await ada.documents(project)
         await ada.documents(project)
@@ -493,7 +533,7 @@ def test_two_calls_at_the_same_moment(reader, monkeypatch):
         first = asyncio.create_task(theirs.read(document))
         await begun.wait()
         with pytest.raises(BusyError):
-            await theirs.read(document)
+            await asyncio.wait_for(theirs.read(document), 5)
         go_on.set()
         await first
 
@@ -605,6 +645,26 @@ def test_two_documents_that_only_fit_one_by_one(reader, rows, monkeypatch):
     assert reader(story) == (("failed", "too_many_pages", 0, 1), 0)
 
 
+def test_two_documents_that_end_at_the_same_moment(run, monkeypatch):
+    """Each of them alone would still fit."""
+    monkeypatch.setattr(store, "MOST_PAGES", 3)
+    real = store._end
+
+    async def slowly(*given):
+        await asyncio.sleep(0.3)
+        return await real(*given)
+
+    monkeypatch.setattr(store, "_end", slowly)
+
+    async def story(ada, _):
+        project = await ada.project()
+        files = [a_pdf(page(f"No. {n}"), page(RENT)) for n in range(2)]
+        await asyncio.gather(*[ada.upload(project, file) for file in files])
+        return sorted(document["state"] for document in await ada.documents(project))
+
+    assert run(story) == ["failed", "ready"]
+
+
 # ---------------------------------------------------------------- the log, and the queue's address
 def test_the_log_says_what_it_took_and_nothing_of_what_it_was(run, monkeypatch):
     lines = []
@@ -627,18 +687,18 @@ def test_the_log_says_what_it_took_and_nothing_of_what_it_was(run, monkeypatch):
 
     async def story(ada, _):
         project = await ada.project("A secret project")
-        await ada.upload(project, name="a secret name.pdf")
+        made = await ada.upload(project, name="a secret name.pdf")
         await ada.upload(project, b"a secret text", name="another secret name.txt")
-        return ada.name
+        return ada.name, made.json()["id"]
 
-    ada = run(story)
+    ada, document = run(story)
     ours.removeHandler(there)
     said = json.dumps([vars(line) for line in lines], default=str)
     assert "secret" not in said
     assert ada not in said
     [first, bug, second] = [line for line in lines if line.name.endswith("work")]
     took = first.file.pop("seconds")
-    first.file.pop("document")
+    assert first.file.pop("document") == document  # and not whose it is
     assert 0 < took < 5
     assert first.file == {
         **{"kind": "pdf", "bytes": len(LEASE), "pages": 2, "pictures": 0, "passages": 1},

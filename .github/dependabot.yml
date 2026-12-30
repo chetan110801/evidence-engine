@@ -45,6 +45,9 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    ignore: # a laptop has the version that the database online has, and that one decides
+      - dependency-name: pgvector/pgvector
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   - package-ecosystem: docker # the base images in Dockerfile, Dockerfile.repair and Dockerfile.login
     directory: /
@@ -52,3 +55,8 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    ignore: # a new Python or Node is a change of its own: pyproject.toml, CI and the types change, too
+      - dependency-name: python
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]

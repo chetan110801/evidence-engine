@@ -29,17 +29,25 @@ def test_two_columns_come_one_after_the_other():
 
 
 def test_a_wide_gap_is_the_next_cell_of_a_table():
-    [row, clause, words] = lines(
+    [row, second, third, short, clause, words] = lines(
         [
             Put("May", 72, 700),
             Put("900", 200, 700),
+            Put("12", 72, 690),
+            Put("900", 200, 690),
+            Put("1", 72, 680),
+            Put("Mary", 110, 680),
+            Put("12.5", 200, 680),
+            Put("2", 72, 660),
+            Put("Payment", 110, 660),
             Put("5.2", 72, 650),
             Put("The rent", 110, 650),
             Put("the rent", 72, 600),
             Put("is due", 107, 600),
         ]
     )
-    assert row.text == "May\t900"
+    assert [row.text, second.text, third.text] == ["May\t900", "12\t900", "1 Mary\t12.5"]
+    assert short.text == "2 Payment"
     assert clause.text == "5.2 The rent"
     assert words.text == "the rent is due"
 
@@ -49,6 +57,21 @@ def test_the_look_of_a_line_is_that_of_most_of_its_letters():
     parts.append(("on the third day", 172, TEXT))
     [line] = lines([Put(words, left, 700, 10, font) for words, left, font in parts])
     assert (line.text, line.font) == ("Rent: it is due in cash on the third day", "Times-Roman")
+
+
+def test_a_heading_and_the_text_behind_it_are_two_lines():
+    def parts(words, font, goes_on, stop="", left=150):
+        found = lines([Put(words, 72, 700, 10, font), Put(stop + goes_on, left, 700)])
+        return [(line.text, line.font) for line in found]
+
+    text = "All of them were bought in the year before"
+    both = [("Materials.", "Times-Bold"), (text, "Times-Roman")]
+    assert parts("Materials.", BOLD, text, left=130) == both
+    assert parts("Materials", BOLD, f" {text}", stop=".", left=113) == both
+    # No sentence ends in front of the text, or the word goes on, or it's one look.
+    assert len(parts("Materials", BOLD, text, left=130)) == 1
+    assert len(parts("Materials.", BOLD, text, left=116)) == 1
+    assert len(parts("Materials.", TEXT, text, left=130)) == 1
 
 
 def test_a_page_that_lies_on_its_side():

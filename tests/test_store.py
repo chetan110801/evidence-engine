@@ -4,10 +4,13 @@ Two things keep people apart, and each has to be enough alone: the filter in eve
 rules of the database. So each is tested without the other.
 """
 
+import ast
 import asyncio
 import hashlib
+import re
 import traceback
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from uuid import uuid4
 
 import psycopg
@@ -15,6 +18,7 @@ import pytest
 from psycopg import errors
 
 from evals import laptop
+from evidence_engine.documents import store as module
 from evidence_engine.documents.store import RefusedError, Store, StoreBrokenError, StoreDownError
 
 
@@ -78,6 +82,18 @@ def test_a_second_account_sees_nothing_of_the_first(app, people):
 def test_the_filter_in_each_query_is_enough_alone(owner, people):
     """The owner of the tables looks past the database's rules. So here, only the filter holds."""
     asked(owner, lambda store: bob_tries_everything(store, *people))
+
+
+def test_each_query_names_the_owner_for_each_table_it_touches():
+    """Also one that comes next year. In some, it can't make a difference today, because another
+    query has looked before. Nobody should have to find out in which."""
+    code = ast.walk(ast.parse(Path(module.__file__).read_text(encoding="utf-8")))
+    texts = [n.value for n in code if isinstance(n, ast.Constant) and isinstance(n.value, str)]
+    queries = [text for text in texts if re.match("(select|insert|update|delete) ", text)]
+    tables = r"\b(?:from|into|update|join) (?:project|document|passage)\b"
+    touched = {query: len(re.findall(tables, query)) for query in queries}
+    assert sum(touched.values()) >= 20
+    assert [query for query, times in touched.items() if query.count("me()") < times] == []
 
 
 def test_the_rules_of_the_database_are_enough_alone(app, owner, people):
@@ -180,6 +196,26 @@ def test_the_app_cant_take_the_wall_down(app, people, attempt):
         db.execute(attempt)
 
 
+@pytest.mark.parametrize(
+    "attempt",
+    [
+        "update document set state = 'failed'",  # and nobody could say why
+        "update document set problem = 'damaged'",  # and yet it's ready
+        "update document set state = 'eaten'",
+        "update document set state = 'failed', problem = 'Words of the file'",
+    ],
+)
+def test_what_has_become_of_a_document_always_fits_together(app, people, attempt):
+    async def ready(store):
+        await add(store, people[0], (await store.new_project(people[0], "My flat")).id)
+
+    asked(app, ready)
+    with psycopg.connect(app) as db:
+        db.execute("select enter(%s)", [people[0]])
+        with pytest.raises(errors.CheckViolation):
+            db.execute(attempt)
+
+
 def test_every_table_has_a_rule(owner):
     """Also one that comes next year. The only ones without a rule are those that the app can't
     open at all."""
@@ -199,6 +235,7 @@ def test_every_table_has_a_rule(owner):
         ).fetchone()
     assert {name for name, *_, opens in tables if not opens} == {"account", "migration", "trash"}
     assert [name for name, on, rule, opens in tables if opens and not (on and rule)] == []
+    assert [name for name, on, *_ in tables if not on] == ["migration"]  # it knows nobody
     assert len(tables) >= 6
     assert role == (False, False, False, False)
     assert owned == (0,)

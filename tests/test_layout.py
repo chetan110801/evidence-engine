@@ -3,6 +3,8 @@ without it."""
 
 import textwrap
 
+import pytest
+
 from evidence_engine.documents.reading.blocks import Block
 from evidence_engine.documents.reading.layout import Line, blocks
 
@@ -132,6 +134,103 @@ def test_headings_are_what_looks_different_and_stands_above_a_text():
     ]
 
 
+def test_a_heading_with_which_a_paragraph_begins():
+    """The text goes on in the same line. In papers and contracts that's as common as a heading on
+    a line of its own."""
+    first, *more = column(f"Whoever pays. {LONG}.", 700)
+    first.left = 120
+    rest, *others = column(f"Nobody has. {LONG}.", 560)
+    rest.left = 180
+    found = read(
+        line("Payment", 745, right=100, size=14, font="Bold"),
+        line("The rent, and what may be asked for if it doesn't", 712, font="Bold"),
+        line("come in time.", 700, right=118, font="Bold"),
+        [first, *more],
+        line("2.1 Keys and doors.", 560, right=170, font="Bold", size=11),
+        [rest, *others],
+    )
+    assert [(block.kind, block.level) for block in found] == [
+        ("heading", 1),
+        ("heading", 2),  # below all others
+        ("text", 0),
+        ("heading", 2),  # as its number says
+        ("text", 0),
+    ]
+    assert texts(found)[1:3] == [
+        "The rent, and what may be asked for if it doesn't come in time.",
+        f"Whoever pays. {LONG}.",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("words", "font", "goes_on"),
+    [
+        ("Law of the House.", "Italic", "2016, 354, 12"),  # a magazine, among the sources
+        ("Figure 2.", "Bold", "Where the keys are"),
+        ("Table 2.", "Bold", "What the keys cost"),
+        ("Baker RJ, Smith A. 1978b.", "Bold", "The rent of a house"),  # who wrote it, and when
+        ("4.", "Bold", "The keys are ours"),
+        ("• Keys.", "Bold", "They are ours"),
+        ("The rent of the house", "Bold", "is due"),
+        ("Mary said so.", "Text", "And so did Ada"),  # nothing looks different
+    ],
+)
+def test_words_that_look_different_and_are_no_heading(words, font, goes_on):
+    first, *more = column(f"{goes_on}. {LONG}.", 700)
+    first.left = 150
+    found = read(line(words, 700, right=147, font=font), first, more)
+    assert texts(found, "heading") == []
+    assert found[0].text.startswith(f"{words} {goes_on}")
+
+
+def test_a_source_and_its_magazine_are_no_heading():
+    title = line("13. Jones wrote about the lease of a house.", 400, right=205)
+    magazine = line("Journal of Law, and so on.", 400, left=210, right=300, font="Italic")
+    found = read(column(f"{LONG}.", 700), title, magazine)
+    assert texts(found, "heading") == []
+
+
+def test_numbered_headings_below_each_other():
+    found = read(
+        line("2 Payment", 760, right=110, size=12, font="Bold"),
+        line("2.1 The rent of a month", 738, right=190, size=12, font="Bold"),
+        column(f"{LONG}.", 720),
+        line("3 Keys", 620, right=90, size=12, font="Bold"),
+        line("3.1 The keys of the house", 598, right=200, size=12, font="Bold"),
+        column(f"{LONG}.", 580),
+    )
+    headings = [(block.text, block.level) for block in found if block.kind == "heading"]
+    assert headings == [
+        ("2 Payment", 1),
+        ("2.1 The rent of a month", 2),
+        ("3 Keys", 1),
+        ("3.1 The keys of the house", 2),
+    ]
+
+
+@pytest.mark.parametrize("before", [LONG, "The first tests with them were all made"])
+def test_the_middle_of_a_paragraph_is_no_heading(before):
+    begun = column(before, 700, full=True)
+    first, *more = column(f"That's how it is. {LONG}.", begun[-1].base - 12)
+    first.left = 150
+    found = read(begun, line("in vitro.", first.base, right=147, font="Italic"), first, more)
+    assert only(found) == f"{before} in vitro. That's how it is. {LONG}."
+
+
+def test_headings_that_look_like_the_head_of_a_table():
+    """There are more labels than headings. But a label doesn't stand above a text."""
+    look = {"right": 110, "size": 8, "font": "Bold"}  # and smaller than the text
+    parts = [
+        [line(word, 780 - 130 * n, **look), *column(f"{LONG}.", 768 - 130 * n)]
+        for n, word in enumerate(("Rent", "Keys", "Doors"))
+    ]
+    labels = [line(f"Part {n}", 380 - 40 * n, **look) for n in range(6)]
+    found = read(*parts, labels)
+    assert texts(found, "heading") == ["Rent", "Keys", "Doors"]
+    # A single one may be a label that stands above a text by chance.
+    assert texts(read(parts[0], labels), "heading") == []
+
+
 def test_a_heading_of_two_lines_is_one():
     long = ["What the tenant and the landlord may do when the", "other one doesn't answer"]
     found = read(
@@ -169,6 +268,20 @@ def test_what_stands_beside_a_paragraph_is_no_part_of_it():
     assert texts(read(first, beside)) == [f"{LONG}.", f"Second. {LONG}."]
 
 
+def test_a_paragraph_that_breaks_off_goes_on_also_behind_a_short_line():
+    """Some programs end a page in the middle of a line, and the next word may have a capital."""
+    goes_on = column(f"Affiliates have them. {LONG}.", 780, page=2)
+    found = only(read(column(f"{LONG}, and such", 700), goes_on))
+    assert "early, and such Affiliates have them." in found
+    # Not into a new point, and not behind a number. And a short one may simply have ended there.
+    for before, behind in [
+        (f"{LONG}, and such", column(f"(b) {LONG}.", 780, page=2)),
+        (f"{LONG}: 10.1038/12", goes_on),
+        ("Packaging and delivery", goes_on),
+    ]:
+        assert len(read(column(before, 700), behind)) == 2
+
+
 def test_a_paragraph_doesnt_go_on_behind_a_heading():
     begun = column(LONG, 300, full=True)
     heading = line("Interest", 190, right=100, font="Bold")
@@ -201,7 +314,7 @@ def test_a_split_word_goes_on_on_the_next_page():
 
 def test_a_paragraph_goes_on_only_where_it_can():
     """Behind a full line with anything, behind a short one only with a small letter."""
-    begun, full = column(f"{LONG}, says", 200), column(f"{LONG}, says", 200, full=True)
+    begun, full = column("Keys are lost, says", 200), column("Keys are lost, says", 200, full=True)
     next_page = {"top": 600, "page": 2}
     assert len(read(begun, column(f"Mary. {LONG}.", **next_page))) == 2
     assert "says mary." in only(read(begun, column(f"mary. {LONG}.", **next_page)))

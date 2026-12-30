@@ -124,3 +124,8 @@ jobs:
           docker build -t app .
           docker run -d --name app -p 8080:8080 --read-only app
           curl -sSf --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8080/health
+
+      - name: Read a PDF inside of it, in a process of its own with its limits
+        run: |
+          docker exec -i app python -I -m evidence_engine.documents.reading 10 < tests/keys.pdf |
+            grep "The keys belong to the landlord"
