@@ -32,7 +32,7 @@ export function Progress({ shown, busy }: { shown: Shown; busy: boolean }) {
                 <span className="sr-only">, {state}</span>
               </span>
               <span className="text-sm text-muted-foreground tabular-nums">
-                {state === "running" ? <Clock shown={shown} /> : step?.seconds.toFixed(1)}
+                {state === "running" ? <Clock from={shown.since} /> : step?.seconds.toFixed(1)}
                 {(state === "running" || step) && " s"}
               </span>
               {state === "running" && <p className="col-start-2 text-sm text-soft">{does}</p>}
@@ -41,7 +41,8 @@ export function Progress({ shown, busy }: { shown: Shown; busy: boolean }) {
         })}
       </ol>
       <p className="border-t pt-3.5 text-sm text-soft tabular-nums">
-        {busy ? <Clock shown={shown} plus={seconds} /> : seconds.toFixed(1)} seconds
+        {/* What the visitor has waited, with the way there and an app that had to wake up. Then: the work alone */}
+        {busy ? <Clock from={shown.asked} /> : seconds.toFixed(1)} seconds
         {busy ? " so far" : `, ${dollars(spent(shown, "cost"))}`}
       </p>
     </aside>

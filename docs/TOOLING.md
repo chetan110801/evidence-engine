@@ -142,3 +142,8 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **A pair has the same number in every experiment,** computed from its claim, its paper and the right answer. That's how two versions can stand side by side. How LangSmith uses that number isn't written down, so the first real upload has to show it.
 - **The measurements of 29 December have only their day,** not the time of each pair. New ones have both.
 - **No test reaches the internet** (`tests/conftest.py`): one that looks up any address but this machine's has failed. None of ours did. But a test that forgets its stand-in would pass without this rule: our code takes a trace that was refused for a bad connection, and goes on.
+
+## 30 December 2026 · the page, seen as a visitor
+- **A quote opens only on a number where the mouse has moved** (`web/ui/hover-card.tsx`). The page also changes under a mouse that rests: an answer arrives, and a number lies there now. A browser calls that a hover, too, so a card opened by itself and covered the headline.
+- **"Seconds so far" counts from the press.** Until then it added up the finished steps, so the time until the first one arrived was lost: with an app that has to wake up, the clock would have jumped back to 0.
+- **The claim above the example on the start page is a link** to its whole answer. It looked like something to press, and nothing happened.

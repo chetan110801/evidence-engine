@@ -50,7 +50,7 @@ type Read = Pick<Shown, "text" | "steps" | "papers" | "answer">;
 
 /** The papers of an answer that count. If none does: all that were read. */
 export function sides(read: Read): Group[] {
-  const all = groups({ ...read, since: 0 }, false);
+  const all = groups({ ...read, asked: 0, since: 0 }, false);
   const counting = all.filter(({ side }) => side !== "rest");
   return counting.length ? counting : all;
 }

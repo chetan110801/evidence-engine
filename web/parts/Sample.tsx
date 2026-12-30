@@ -13,7 +13,10 @@ export function Sample() {
   return (
     <figure className={cn(card(), "gap-3.5 shadow-lifted")}>
       <p className="text-sm text-muted-foreground">
-        One paper about the claim <strong className="text-foreground">{text}</strong>
+        One paper about the claim{" "}
+        <a href={`#${answer.request_id}`} className="font-semibold">
+          {text}
+        </a>
       </p>
       <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <Badge className="bg-contradicts-soft text-contradicts-text">Contradicts it</Badge>

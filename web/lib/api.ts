@@ -72,7 +72,8 @@ export type Event =
 export type Shown = {
   text: string;
   steps: Step[];
-  since: number; // when the step began that is running now, on the clock of the browser
+  asked: number; // when the visitor pressed, on the clock of the browser
+  since: number; // when the step began that is running now, on the same clock
   papers?: Papers;
   answer?: Answer;
   problem?: Problem;

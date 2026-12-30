@@ -244,6 +244,8 @@ def test_the_first_look_shows_what_an_answer_is_made_of(phone):
             expect(patches).to_have_count(sides.count(side))
     expect(saved(phone, "Ganymede")).to_contain_text("2 papers read, none says it")
     expect(phone.get_by_text("Free, no sign-up")).to_have_count(1)
+    sample.get_by_role("link", name=CLAIM).click()  # from the one paper to the whole answer
+    expect(headline(phone)).to_have_text("Papers disagree")
 
 
 def read_saved(name):
@@ -357,6 +359,16 @@ def test_a_visitor_types_a_claim_and_watches_the_steps(phone, services):
     )
 
 
+def test_the_clock_counts_from_the_press(phone):
+    """An app that has slept answers late, and the visitor has waited for that as well."""
+    phone.route("**/v1/ask", lambda route: (time.sleep(1.5), route.continue_()))
+    ask(phone, CLAIM)
+    expect(headline(phone)).to_have_text("Reading 12 papers")
+    said = phone.get_by_text("seconds so far")
+    for line in (said.first, said.last):  # under the headline, and under the steps
+        assert float(re.search(r"([\d.]+) seconds", line.inner_text())[1]) >= 1.5
+
+
 def test_every_number_leads_to_its_paper(phone, services):
     services.go.set()
     ask(phone, LANGUAGES)
@@ -391,6 +403,26 @@ def test_the_pointer_sees_what_stands_behind_a_number(services, scheme):
         expect(card).to_contain_text("No checked sentence from this one")
         page.mouse.move(5, 5)
         expect(card).to_have_count(0)
+
+
+def test_nothing_opens_while_the_mouse_rests(services):
+    """After a press, another page lies under the mouse. Nobody has pointed at what stands there."""
+    with browser_at("http://localhost:3000/#power-posing", 390) as page:
+        number = page.get_by_role("link", name="Paper 3, which contradicts it").first.bounding_box()
+        here = number["x"] + number["width"] / 2, number["y"] + number["height"] / 2
+        page.goto("http://localhost:3000")
+        higher = "(card, y) => scrollBy(0, card.getBoundingClientRect().top + 20 - y)"
+        saved(page, CLAIM).evaluate(higher, here[1])
+        page.mouse.click(*here)
+        expect(headline(page)).to_have_text("Papers disagree")
+        under = "([x, y]) => document.elementFromPoint(x, y).closest('a')?.textContent === '3'"
+        page.wait_for_function(under, arg=here)
+        page.wait_for_timeout(600)  # twice as long as a preview needs
+        preview = page.locator("[data-slot=hover-card]")
+        expect(preview).to_have_count(0)
+        page.mouse.move(5, 5)
+        page.mouse.move(*here)  # now somebody does
+        expect(preview).to_be_visible()
 
 
 def test_stop_ends_the_work_and_not_only_the_waiting(phone, services, records):
