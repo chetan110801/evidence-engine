@@ -1,0 +1,57 @@
+{
+  "command": "--all --live",
+  "model": "anthropic/claude-haiku-5.5",
+  "release": "dev",
+  "prompts": "d37bce5cd3633f25",
+  "cases": 7,
+  "passed every time": 6,
+  "passed sometimes": [],
+  "rules broken (must be 0)": 0,
+  "a false label": 0,
+  "said less than the papers": 0,
+  "R2 says so when papers don't answer": 1.0,
+  "R3 key paper read": 0.5,
+  "sentence follows from its quotes": 0.0,
+  "requests": 7,
+  "problems": {},
+  "left before the answer": 0,
+  "seconds": {
+    "all": {
+      "half": 8.56,
+      "95 of 100": 9.408
+    },
+    "query": {
+      "half": 2.344,
+      "95 of 100": 2.787
+    },
+    "search": {
+      "half": 1.76,
+      "95 of 100": 2.21
+    },
+    "prepare": {
+      "half": 0.001,
+      "95 of 100": 0.004
+    },
+    "judge": {
+      "half": 3.964,
+      "95 of 100": 4.847
+    },
+    "check": {
+      "half": 0.002,
+      "95 of 100": 0.006
+    }
+  },
+  "cost": {
+    "all": 0.0134,
+    "one request": 0.00191
+  },
+  "labels": {
+    "Contradicted": 2,
+    "Not enough evidence": 1,
+    "Papers disagree": 3,
+    "answered": 1
+  },
+  "not enough evidence": 0.143,
+  "quotes dropped": 0.028,
+  "query written by code": 0.0
+}

@@ -1,0 +1,28 @@
+{
+  "day": "2026-12-30",
+  "set": "exam",
+  "model": "anthropic/claude-haiku-5.5",
+  "thinking": "none",
+  "pairs": 100,
+  "R4 read correctly": 0.71,
+  "right -> said": {
+    "contradicts -> contradicts": 20,
+    "contradicts -> doesnt_say": 5,
+    "contradicts -> no answer": 1,
+    "contradicts -> supports": 7,
+    "doesnt_say -> contradicts": 3,
+    "doesnt_say -> doesnt_say": 25,
+    "doesnt_say -> supports": 5,
+    "supports -> contradicts": 3,
+    "supports -> doesnt_say": 5,
+    "supports -> supports": 26
+  },
+  "after the check, a false side": 17,
+  "quotes that the experts marked too": 0.778,
+  "seconds": {
+    "median": 2.0,
+    "slowest": 4.7
+  },
+  "tokens written for a pair": 142,
+  "cost": 0.0246
+}

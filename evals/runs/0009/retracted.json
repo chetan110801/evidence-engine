@@ -1,0 +1,129 @@
+{
+  "case": "retracted",
+  "expected": {
+    "label": "Contradicted",
+    "supports": 0,
+    "contradicts": 1
+  },
+  "request_id": "785a1cfbda24",
+  "time": "2026-12-30T09:22:06.708907Z",
+  "text": "Blue moss tea lowers blood pressure",
+  "release": "dev",
+  "model": "anthropic/claude-haiku-5.5",
+  "kind": "claim",
+  "query": "\"blue moss tea\" AND \"blood pressure\"",
+  "query_by": "model",
+  "found": 3,
+  "incomplete": false,
+  "given": [
+    {
+      "id": "https://openalex.org/W0000000003",
+      "doi": "https://doi.org/10.5555/invented.3",
+      "title": "Eight weeks of blue moss tea (invented)",
+      "year": 2023,
+      "journal": "An invented journal",
+      "type": "article",
+      "cited_by": 3,
+      "retracted": false,
+      "link": "https://doi.org/10.5555/invented.3"
+    }
+  ],
+  "retracted": [
+    {
+      "id": "https://openalex.org/W0000000002",
+      "doi": "https://doi.org/10.5555/invented.2",
+      "title": "Blue moss tea and blood pressure (invented)",
+      "year": 2022,
+      "journal": "An invented journal",
+      "type": "article",
+      "cited_by": 2,
+      "retracted": true,
+      "link": "https://doi.org/10.5555/invented.2"
+    }
+  ],
+  "left_out": {
+    "copy": 1
+  },
+  "form": {
+    "contradicts": 1,
+    "sentences": 1
+  },
+  "judgements": [
+    {
+      "paper": 1,
+      "stance": "contradicts",
+      "quote": "Blood pressure did not differ between the tea group and the water group at any time.",
+      "quote_found": true
+    }
+  ],
+  "sentences": [
+    {
+      "text": "One paper studied 120 adults drinking blue moss tea or plain water daily for eight weeks and found no difference in blood pressure between the groups, which contradicts the claim.",
+      "papers": [
+        1
+      ]
+    }
+  ],
+  "dropped": [],
+  "label": "Contradicted",
+  "problem": null,
+  "left": false,
+  "steps": [
+    {
+      "name": "query",
+      "seconds": 0.001,
+      "calls": 1,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0,
+      "problem": null
+    },
+    {
+      "name": "search",
+      "seconds": 0.0,
+      "calls": 1,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0,
+      "problem": null
+    },
+    {
+      "name": "prepare",
+      "seconds": 0.0,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0,
+      "problem": null
+    },
+    {
+      "name": "judge",
+      "seconds": 2.186,
+      "calls": 1,
+      "tokens_read": 1213,
+      "tokens_written": 128,
+      "cost": 0.0001853,
+      "problem": null
+    },
+    {
+      "name": "check",
+      "seconds": 0.001,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0,
+      "problem": null
+    }
+  ],
+  "supports": 0,
+  "contradicts": 1,
+  "cost": 0.000185,
+  "seconds": 2.188,
+  "key_papers": [],
+  "key_paper_read": null,
+  "fails_today": {},
+  "passed": true,
+  "known": false,
+  "rules_broken": [],
+  "crash": null
+}

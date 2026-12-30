@@ -538,17 +538,23 @@ def test_how_good_it_is(services, width, scheme):
         places.get_by_role("link", name="Quality").click()
         expect(page.get_by_role("heading", name="How good is it?")).to_be_visible()
         expect(places.get_by_role("link", name="Quality")).to_have_attribute("aria-current", "page")
-        assert shown["answers"] is None
+        answers = shown["answers"]  # since 30 December there is a live run of all cases
         most = page.get_by_role("region", name="The number that counts most")
-        expect(most).to_contain_text("How often is an answer wrong?Not measured yet")
+        wrong = f"{answers['wrong']} of {answers['of']}"
+        expect(most).to_contain_text(f"How often is an answer wrong?{wrong}")
+        low, high = answers["between"]
+        expect(most).to_contain_text(f"the true share is between {low}% and {high}%")
 
-        [exam] = [run for run in shown["pairs"] if run["set"] == "exam" and run["todays"]]
+        same_version = [run for run in shown["pairs"] if run["set"] == "exam" and run["todays"]]
+        exam = same_version[-1]  # the newest run of the version that answers today
+        got = " and ".join(str(run["right"]) for run in same_version)
+        expect(
+            page.get_by_text(f"read them {len(same_version)} times, and got {got} of 100 right")
+        ).to_be_visible()
         marked = f"{exam['marked']:.0%}"
         counted = [f"{exam[kind]} of 100" for kind in ("right", "wrong_side", "says_less")]
         requests = ["0 of 68", "7.5 s", "$0.0032", "10 of 10"]
-        expect(page.locator("[data-slot=value]")).to_have_text(
-            ["Not measured yet", *counted, marked, *requests]
-        )
+        expect(page.locator("[data-slot=value]")).to_have_text([wrong, *counted, marked, *requests])
         low, high = exam["between"]
         expect(page.get_by_text(f"between {low}% and {high}%, with 95% certainty")).to_be_visible()
 

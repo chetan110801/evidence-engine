@@ -31,7 +31,8 @@ const LIMITS = [
 /** Everything here comes from the cases and the runs: `python -m evals.quality` writes it. */
 export default function Page() {
   const { answers, pairs, requests, cases } = QUALITY;
-  const exam = pairs.findLast((run) => run.set === "exam" && run.todays);
+  const sameVersion = pairs.filter((run) => run.set === "exam" && run.todays);
+  const exam = sameVersion.at(-1);
   return (
     <>
       <Top here="Quality" />
@@ -87,6 +88,14 @@ export default function Page() {
             <p className="max-w-[84ch] text-sm text-muted-foreground">
               {date(exam.day)}, with {exam.model}, after our check of the quotes. The pairs come from{" "}
               <a href="https://github.com/allenai/scifact">SciFact</a>, a data set about biology and medicine.
+              {sameVersion.length > 1 && (
+                <>
+                  {" "}
+                  This version has read them {sameVersion.length} times, and got{" "}
+                  {sameVersion.map((run) => run.right).join(" and ")} of {exam.pairs} right: a model doesn&apos;t
+                  answer the same way twice.
+                </>
+              )}
             </p>
             <Compared runs={pairs} />
           </section>

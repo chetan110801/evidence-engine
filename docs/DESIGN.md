@@ -1,6 +1,6 @@
 # Evidence Engine: design
 
-**Status:** approved by the owner on 26 December 2026, after a second review. The code was reviewed against it on 27 December (both reviews: section 13). The base code exists: every part has its file and its tests. A language model answered ten real questions on 27 December, so time and cost are measured. How well it reads a single paper is measured since 29 December (section 10). Whether whole answers are right isn't yet. Section 14 says what is done.
+**Status:** approved by the owner on 26 December 2026, after a second review. The code was reviewed against it on 27 December (both reviews: section 13). The base code exists: every part has its file and its tests. A language model answered ten real questions on 27 December, so time and cost are measured. How well it reads a single paper is measured since 29 December (section 10). **Since 30 December, whole answers are measured too, with a real model: of six cases with an expected label, none was wrong** — six cases prove little, and the page says how little. Section 14 says what is done.
 
 Three kinds of numbers appear here, and each one says which it is:
 - **measured:** we ran it. The appendix says how.
@@ -72,7 +72,7 @@ Someone types a research question ("What causes fast radio bursts?") or a claim 
 | R10 | It keeps little | no account, no name, no IP address; questions are deleted after 30 days | log settings, checked once by hand |
 | R11 | A bad release can be undone | in 5 minutes (target) | practised once before launch |
 
-R2, R3, R4 and R6 were set without any measurement. After the first test run we replace them with what we learned, and we keep the first score. For R4 it is 76 of 100 (section 10).
+R2, R3, R4 and R6 were set without any measurement. After the first test run we replace them with what we learned, and we keep the first score. For R4 it is 76 of 100 (section 10). Eight runs of the same pairs on 30 December gave 71 to 76.
 
 ## 3. What a wrong answer costs
 - **A false label or sentence:** the visitor believes something wrong. With a health question that can hurt someone.
@@ -370,7 +370,11 @@ The second model comes from another maker than the first one, because models ten
 
 **The first score,** on 29 December with Claude Haiku 5.5: it read 76 of 100 pairs correctly. That misses R4 by less than the ±10 points, so it neither proves nor breaks it. Another number matters more: **for 15 of 100 pairs, a visitor would have seen the paper on a wrong side.** We read all 24 mistakes. In at least five the quote is right and only the side is wrong. In about five, the label of the experts can be doubted.
 
-**Every visitor can read these numbers** on the page *Quality*, also the bad ones, and that the most important one is missing: how often a whole answer is wrong. A program (`evals/quality.py`) computes them from the cases and the runs, and a test compares the page with both. So nobody types a number in, and none grows old unnoticed. The page counts what a visitor would have seen after our check: 75 papers on the right side, 15 on a wrong one, and 10 that say more than the app says. R4 counts what the model said, which is 76.
+**The same version, read eight times.** On 30 December the same 100 pairs ran four more times with each of two versions of our code (section 14, appendix). The scores were 71, 72, 73, 74, 74, 74, 74 and 76 of 100 correct. So the first score was the luckiest of the eight. Their standard deviation is 1.5 points, so **a single run can be about 3 points off for this reason alone**, before the ±10 of the sample size. Of the 100 pairs, 88 got the same answer in all eight runs, and 69 were right in all eight. A version is therefore compared on the same pairs, with several runs, and never on one run against one run.
+
+**Every visitor can read these numbers** on the page *Quality*, also the bad ones. A program (`evals/quality.py`) computes them from the cases and the runs, and a test compares the page with both. So nobody types a number in, and none grows old unnoticed. The page counts what a visitor would have seen after our check: of the newest run, 71 papers on the right side, 17 on a wrong one, and 12 that say more than the app says. R4 counts what the model said, which is 71 in that run and 76 in the first one. The page names both runs of this version, with 75 and 71 papers on the right side after our check, and says that a model doesn't answer the same way twice.
+
+**The number that counts most** stands on top of that page: how often a whole answer is wrong. Until 30 December it was missing. Now it is 0 of 6, from the live run of all seven cases (one case has no expected label). **Six cases prove almost nothing**, and the page says it in the same line: the true share can still be anything up to 46%. It grows into a real number with the other 33 cases.
 
 **Two sets, so that we don't fool ourselves.** Whoever tries seven versions and takes the best one has also taken the luckiest one. So versions are compared on 150 other pairs (`python -m evals.scifact --choose`), and only the winner sees the 100 pairs:
 
@@ -449,8 +453,8 @@ We reviewed this design against its own promises. What we found, worst first:
 
 | Weak point | What we do about it |
 |---|---|
-| **Whole answers haven't been measured yet.** We know how the model reads one paper (section 10), not how often the label of an answer is right. Of the seven cases, three have a real reply of the model. The other four replies are written by hand: they test our code, not the model | **blocks the rest:** the first live run of the cases |
-| **A paper can stand on a wrong side:** 15 of 100 pairs (measured). An answer counts up to twelve papers, so many answers will hold such a mistake (estimate) | decision D18 proposes a model that does it half as often. The page shows the sentence itself, so a visitor can judge |
+| **Six cases are no proof.** All seven ran with a real model on 30 December, and no label was wrong. But six labels can hide a share of up to 46% (section 10), and we wrote the cases ourselves | **blocks the rest:** the other 33 cases, which the owner writes |
+| **A paper can stand on a wrong side:** 14 to 17 of 100 pairs, in eight runs (measured). An answer counts up to twelve papers, so many answers will hold such a mistake (estimate) | decision D18 proposes a model that does it half as often. The page shows the sentence itself, so a visitor can judge |
 | **We can't see every paper.** Only 156 of 302 million works have an abstract. For Elsevier's articles from 2022-2025 it's 32% (measured). Of 72 well-known papers that we looked up for our cases, 14 have none. "Not enough evidence" can mean "we can't read it" | before real users: the page says so next to that label |
 | **An entry at OpenAlex can be wrong.** Later versions of a review are joined into one entry with an old year: a text from 2023 says 2012. For one study, the introduction stands where the abstract should be | accepted for now: every paper has its link, so a visitor can compare |
 | **A real quote can mislead** (section 5) | code refuses a quote whose denial was left out in front, and the page shows the whole sentence. The rest, before real users: test cases, and the hand check |
@@ -493,11 +497,11 @@ All six are corrected. Now a test fails for each of 59 safeguards that we remove
 | **3 Online** | someone else uses it on their phone; limits, records and undoing a release work |
 | **4 Real users** | three people have used it, their failures are new cases, and the README lists only what exists |
 
-**On 27 December 2026** the base code of all four steps stands: the whole path with its tests, the command in the terminal, the API and its container, the page with its live steps, the lab, the three judges, the load test and the release script. Of the 40 cases, seven are written, three of them with real replies. One of these three fails because of a mistake that we know (section 13). The 100 SciFact pairs (34 support, 33 contradict, 33 don't say) are measured since 29 December. Still missing, because they need money, a cloud account or people: the numbers for whole answers (R2, R3), the other 33 cases, and the first release.
+**On 27 December 2026** the base code of all four steps stands: the whole path with its tests, the command in the terminal, the API and its container, the page with its live steps, the lab, the three judges, the load test and the release script. Of the 40 cases, seven are written. One of them fails because of a mistake that we know (section 13). The 100 SciFact pairs (34 support, 33 contradict, 33 don't say) are measured since 29 December, and all seven cases ran with the real model on 30 December: no wrong label, R2 met in its one case, and a known key paper read in 2 of the 4 cases that name one, where R3 asks for 8 of 10 (`evals/runs/0009`). Still missing, because they need money, a cloud account or people: the other 33 cases, a person who reads 20 answers, and the first release.
 
 **The new pages** (decision D17) come in four parts. Since 29 December all of them are there. The first is the answer, on its way with *Stop* and finished, and the lab in the same look. The second is the start page: one checked sentence as an example, and four saved answers that open at once. The third is the page *Quality* (section 10). The fourth stands below every answer: "Is something wrong here?" (sections 7 and 8).
 
-**Ready-made tools** (decision D19) come in three parts. The first is there since 29 December: the page is made of shadcn/ui's parts. The second is there since 30 December: LangGraph carries the steps, and LangChain's client the calls of the model. No real model has answered through them yet. The third came the same day: LangSmith gets a trace of each request, and the measurements. Only a pretend LangSmith has seen them so far, together with the published description of the real one, because there's no account yet. What this design promises stays, and the same tests and cases have to say so before and after.
+**Ready-made tools** (decision D19) come in three parts. The first is there since 29 December: the page is made of shadcn/ui's parts. The second is there since 30 December: LangGraph carries the steps, and LangChain's client the calls of the model. **A real model has answered through them since that day, and the same cases give the same quality** (appendix). The third came the same day: LangSmith gets a trace of each request, and the measurements. Only a pretend LangSmith has seen them so far, together with the published description of the real one, because there's no account yet. What this design promises stays, and the same tests and cases have to say so before and after.
 
 If time runs short, these go first, in this order: the weekly live run, 50 of the 100 SciFact pairs. The quote check, the "never" list and the spending limits stay.
 
@@ -613,5 +617,33 @@ The same day, what a trace costs. A hundred visitors at the same moment, twice, 
 | The seven measurements of 29 December as experiments | LangSmith will count the same as we do: read right, and on a false side |
 | LangChain's own traces, with inputs and outputs hidden, when the provider's error repeats the question | the visitor's words left eight times, together with the names of our folders |
 | Safeguards of the traces removed one at a time | 4 of 34 were missed by all tests. Now it's none of 41 |
+
+**With the real model, before and after,** on 30 December: the same 100 pairs, four times with each version, in turns on one laptop. A run asks for many pairs at a time, so it takes about 20 seconds and costs about $0.024. All eight cost $0.195 together. The runs are in `evals/runs/0001`, `0008` and `before-after-2026-12-30/`.
+
+| What | Before (4 runs) | After (4 runs) |
+|---|---|---|
+| Read right, of 100 | 74, 74, 74, 76 | 71, 72, 73, 74 |
+| On a false side after our check | 14, 14, 15, 16 | 15, 16, 16, 17 |
+| Cost of a run | $0.0242 to $0.0246 | $0.0243 to $0.0246 |
+| Time for one pair (median) | not written down by the old code | 1.8 to 2.0 s |
+
+*The difference of 2 points is smaller than what the model's own changes of mind do: two runs of the **same** version differ in 4.9 of 100 answers, two runs of **different** versions in 4.9 as well. If the eight runs are labelled "before" and "after" at random, a gap this large or larger comes up in 11% of all cases. So this measurement shows no damage, and it could not see a loss of one or two points.*
+
+*The model gets the same text, word for word: a pretend provider wrote down all 100 requests of each version, and they were compared pair by pair. Three things differ, all of them LangChain's doing: the fields of a request stand in another order (the form inside keeps its order), `"stream": false` is added, and two headers change. `User-Agent` names OpenRouter's Python library instead of the HTTP library that we used, and `Accept` asks for JSON. None of them changes a word that the model reads. What the provider makes of them, we can't see.*
+
+**The seven cases with the real model,** the same day, for $0.0134 (`evals/runs/0009`):
+
+| What | Result |
+|---|---|
+| Labels | 6 of 6 cases with an expected label got it. The seventh is a question, which has no label |
+| Cases that passed every rule | 6 of 7. The known mistake still fails: a letter to the editor takes the place of its study |
+| Rules of the "never" list broken | none |
+| A checked answer after | 2.2 to 9.4 s, median 8.6 s. Two cases have invented papers and ask no search |
+| Cost | $0.0019 for a request: $0.0009 for the model, $0.0010 for the search |
+| Quotes refused by our check | 1 of 36. The model quoted a sentence that isn't in the paper's abstract |
+| Queries that our code had to write | none |
+| A known key paper among those read | 2 of the 4 cases that name one |
+
+*In this run's summary, "sentence follows from its quotes" stood at 0.0, although nobody had judged a single sentence: `--review` wasn't given. Such a share now says nothing (`null`) instead of zero (`monitor.share`). The file of the run stays as it was written.*
 
 **Official facts used:** [OpenAlex search](https://help.openalex.org/api/searching/) and [prices](https://help.openalex.org/access/pricing/), [OpenRouter limits](https://openrouter.ai/docs/api-reference/limits), [Cloud Run](https://cloud.google.com/run/pricing) and [Cloud Logging](https://cloud.google.com/stackdriver/pricing) prices, [SciFact](https://github.com/allenai/scifact). All read on 25 December 2026. On 26 December: OpenAlex on [keys and budgets](https://help.openalex.org/api/authentication/) and on [abstracts](https://help.openalex.org/api-entities/works/work-object), and [Cloud Run's known issues](https://docs.cloud.google.com/run/docs/known-issues). On 30 December: LangSmith's [published interface](https://api.smith.langchain.com/openapi.json), [traces](https://docs.langchain.com/langsmith/trace-with-api), [experiments](https://docs.langchain.com/langsmith/upload-existing-experiments) and [limits](https://docs.langchain.com/langsmith/usage-and-billing).

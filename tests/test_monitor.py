@@ -3,7 +3,15 @@
 import json
 import sys
 
-from evidence_engine.monitor import called_wrong, main, percentile, read, read_reports, summary
+from evidence_engine.monitor import (
+    called_wrong,
+    main,
+    percentile,
+    read,
+    read_reports,
+    share,
+    summary,
+)
 from evidence_engine.records import Dropped, Judgement, Run, Step
 
 
@@ -36,6 +44,16 @@ def test_summary():
     assert numbers["cost"]["all"] == 0.03  # failures cost money too
     assert numbers["quotes dropped"] == 0.5
     assert numbers["query written by code"] == 0.5
+
+
+def test_a_share_of_nothing_says_nothing_instead_of_zero():
+    """A 0.0 reads like the worst possible score. The live run of 30 December printed
+    "sentence follows from its quotes: 0.0", and nobody had judged a single sentence."""
+    assert share(1, 2) == 0.5
+    assert share(0, 2) == 0.0
+    assert share(0, 0) is None
+    numbers = summary([run(label="Not enough evidence")])
+    assert numbers["quotes dropped"] is None  # no quote passed and none was refused
 
 
 def test_a_visitor_who_left_is_neither_an_answer_nor_a_problem():

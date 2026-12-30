@@ -1,0 +1,277 @@
+{
+  "case": "power-posing",
+  "expected": {
+    "label": "Papers disagree"
+  },
+  "request_id": "2f4fe341b99e",
+  "time": "2026-12-30T09:22:06.707811Z",
+  "text": "Power posing increases testosterone",
+  "release": "dev",
+  "model": "anthropic/claude-haiku-5.5",
+  "kind": "claim",
+  "query": "\"power posing\" AND (testosterone OR cortisol OR hormone)",
+  "query_by": "model",
+  "found": 22,
+  "incomplete": false,
+  "given": [
+    {
+      "id": "https://openalex.org/W2414612696",
+      "doi": "https://doi.org/10.1177/0956797616658563",
+      "title": "Power Posing: P- Curving the Evidence",
+      "year": 2017,
+      "journal": "Psychological Science",
+      "type": "article",
+      "cited_by": 202,
+      "retracted": false,
+      "link": "https://doi.org/10.1177/0956797616658563"
+    },
+    {
+      "id": "https://openalex.org/W2152928398",
+      "doi": "https://doi.org/10.1177/0956797610383437",
+      "title": "Power Posing: Brief Nonverbal Displays Affect Neuroendocrine Levels and Risk Tolerance",
+      "year": 2010,
+      "journal": "Psychological Science",
+      "type": "article",
+      "cited_by": 1270,
+      "retracted": false,
+      "link": "https://doi.org/10.1177/0956797610383437"
+    },
+    {
+      "id": "https://openalex.org/W4231472166",
+      "doi": "https://doi.org/10.31979/etd.rme7-e587",
+      "title": "The Influence of Priming on Power Posing",
+      "year": 2018,
+      "journal": "San José State University ScholarWorks (San Jose State University)",
+      "type": "dissertation",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.31979/etd.rme7-e587"
+    },
+    {
+      "id": "https://openalex.org/W4405006624",
+      "doi": "https://doi.org/10.1186/s40359-024-02194-7",
+      "title": "The effects of power posing on neuroendocrine levels and risk-taking",
+      "year": 2024,
+      "journal": "BMC Psychology",
+      "type": "article",
+      "cited_by": 2,
+      "retracted": false,
+      "link": "https://doi.org/10.1186/s40359-024-02194-7"
+    },
+    {
+      "id": "https://openalex.org/W4251812157",
+      "doi": "https://doi.org/10.13007/278",
+      "title": "Body Language: Power Poses That Get Lost in Translation",
+      "year": 2013,
+      "journal": null,
+      "type": "report",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.13007/278"
+    },
+    {
+      "id": "https://openalex.org/W2729207627",
+      "doi": "https://doi.org/10.1080/23743603.2017.1326760",
+      "title": "A Bayesian model-averaged meta-analysis of the power pose effect with informed and default priors: the case of felt power",
+      "year": 2017,
+      "journal": "Comprehensive Results in Social Psychology",
+      "type": "review",
+      "cited_by": 178,
+      "retracted": false,
+      "link": "https://doi.org/10.1080/23743603.2017.1326760"
+    },
+    {
+      "id": "https://openalex.org/W4293101095",
+      "doi": "https://doi.org/10.31979/etd.6s48-nvnc",
+      "title": "Examining the Effects of Power Posing on Stress Reactivity and Performance",
+      "year": 2021,
+      "journal": "San José State University ScholarWorks (San Jose State University)",
+      "type": "dissertation",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.31979/etd.6s48-nvnc"
+    },
+    {
+      "id": "https://openalex.org/W2648509847",
+      "doi": "https://doi.org/10.1177/1948550617714584",
+      "title": "Revisiting the Power Pose Effect: How Robust Are the Results Reported by Carney, Cuddy, and Yap (2010) to Data Analytic Decisions?",
+      "year": 2017,
+      "journal": "Social Psychological and Personality Science",
+      "type": "article",
+      "cited_by": 48,
+      "retracted": false,
+      "link": "https://doi.org/10.1177/1948550617714584"
+    },
+    {
+      "id": "https://openalex.org/W3083938912",
+      "doi": "https://doi.org/10.18410/jebmh/2019/296",
+      "title": "EFFECT OF POWER POSING ON PSYCHOMOTOR PERFORMANCE IN HEALTHY VOLUNTEERS- A SHORT TERM PILOT STUDY",
+      "year": 2019,
+      "journal": "Journal of Evidence Based Medicine and Healthcare",
+      "type": "article",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://doi.org/10.18410/jebmh/2019/296"
+    },
+    {
+      "id": "https://openalex.org/W2560393422",
+      "doi": "https://doi.org/10.1080/23743603.2016.1248081",
+      "title": "Embodied power, testosterone, and overconfidence as a causal pathway to risk-taking",
+      "year": 2016,
+      "journal": "Comprehensive Results in Social Psychology",
+      "type": "article",
+      "cited_by": 50,
+      "retracted": false,
+      "link": "https://doi.org/10.1080/23743603.2016.1248081"
+    },
+    {
+      "id": "https://openalex.org/W2603890733",
+      "doi": null,
+      "title": "Can Power-Posing Mitigate the Decreased Performance Effects Associated With Stereotype Threat?",
+      "year": 2015,
+      "journal": "California State University ScholarWorks (system-wide DSpace)",
+      "type": "article",
+      "cited_by": 0,
+      "retracted": false,
+      "link": "https://openalex.org/W2603890733"
+    },
+    {
+      "id": "https://openalex.org/W2907052960",
+      "doi": "https://doi.org/10.7717/peerj.6726",
+      "title": "Repeatedly adopting power postures does not affect hormonal correlates of dominance and affiliative behavior",
+      "year": 2019,
+      "journal": "PeerJ",
+      "type": "article",
+      "cited_by": 10,
+      "retracted": false,
+      "link": "https://doi.org/10.7717/peerj.6726"
+    }
+  ],
+  "retracted": [],
+  "left_out": {
+    "not a paper": 5,
+    "not among the first 12": 5
+  },
+  "form": {
+    "contradicts": 5,
+    "supports": 1,
+    "doesnt_say": 6,
+    "sentences": 1
+  },
+  "judgements": [
+    {
+      "paper": 1,
+      "stance": "contradicts",
+      "quote": "The distribution of p-values from those 33 studies is indistinguishable from what is expected if (1) the average effect size were zero, and (2) selective reporting (of studies and/or analyses) were solely responsible for the significant effects that are published.",
+      "quote_found": true
+    },
+    {
+      "paper": 2,
+      "stance": "supports",
+      "quote": "The results of this study confirmed our prediction that posing in high-power nonverbal displays (as opposed to low-power nonverbal displays) would cause neuroendocrine and behavioral changes for both male and female participants: High-power posers experienced elevations in testosterone, decreases in cortisol, and increased feelings of power and tolerance for risk; low-power posers exhibited the opposite pattern.",
+      "quote_found": true
+    },
+    {
+      "paper": 4,
+      "stance": "contradicts",
+      "quote": "RESULTS: Power posing was not found to replicate the original results regarding effects on testosterone levels or feelings of power; however, our findings partially supported the original results regarding effects on cortisol levels and risk-taking.",
+      "quote_found": true
+    },
+    {
+      "paper": 8,
+      "stance": "contradicts",
+      "quote": "Our findings indicate that the inferences regarding the presence and size of an effect on testosterone and cortisol are highly sensitive to data analytic specifications.",
+      "quote_found": true
+    },
+    {
+      "paper": 10,
+      "stance": "contradicts",
+      "quote": "We were unable to replicate the findings of the original study and subsequently found no evidence for our extended hypotheses.",
+      "quote_found": true
+    },
+    {
+      "paper": 12,
+      "stance": "contradicts",
+      "quote": "RESULTS: Neither testosterone and cortisol levels linked to dominance behaviors, nor progesterone levels related to affiliative tendencies, responded differently to adopting expansive as opposed to constrictive postures.",
+      "quote_found": true
+    }
+  ],
+  "sentences": [
+    {
+      "text": "Several studies tested whether power posing raises testosterone. The original 2010 study reported higher testosterone after high-power posing (paper 2). Later replications and reanalyses found no such effect (papers 1, 4, 8, 10, 12).",
+      "papers": [
+        1,
+        2,
+        4,
+        8,
+        10,
+        12
+      ]
+    }
+  ],
+  "dropped": [],
+  "label": "Papers disagree",
+  "problem": null,
+  "left": false,
+  "steps": [
+    {
+      "name": "query",
+      "seconds": 2.34,
+      "calls": 1,
+      "tokens_read": 593,
+      "tokens_written": 42,
+      "cost": 8.03e-05,
+      "problem": null
+    },
+    {
+      "name": "search",
+      "seconds": 1.673,
+      "calls": 1,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.001,
+      "problem": null
+    },
+    {
+      "name": "prepare",
+      "seconds": 0.004,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0,
+      "problem": null
+    },
+    {
+      "name": "judge",
+      "seconds": 4.541,
+      "calls": 1,
+      "tokens_read": 6872,
+      "tokens_written": 646,
+      "cost": 0.0010102,
+      "problem": null
+    },
+    {
+      "name": "check",
+      "seconds": 0.002,
+      "calls": 0,
+      "tokens_read": 0,
+      "tokens_written": 0,
+      "cost": 0.0,
+      "problem": null
+    }
+  ],
+  "supports": 1,
+  "contradicts": 5,
+  "cost": 0.00209,
+  "seconds": 8.56,
+  "key_papers": [
+    "https://doi.org/10.1177/0956797610383437",
+    "https://doi.org/10.1177/0956797614553946"
+  ],
+  "key_paper_read": true,
+  "fails_today": {},
+  "passed": true,
+  "known": false,
+  "rules_broken": [],
+  "crash": null
+}

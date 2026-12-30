@@ -18,8 +18,11 @@ from typing import Any
 from evidence_engine.records import Report, Run
 
 
-def share(part: int, whole: int) -> float:
-    return round(part / whole, 3) if whole else 0.0
+def share(part: int, whole: int) -> float | None:
+    """None when nothing was counted. A 0.0 there would read like the worst possible score: the
+    live run of 30 December printed "sentence follows from its quotes: 0.0", and nobody had
+    judged a single sentence."""
+    return round(part / whole, 3) if whole else None
 
 
 def percentile(values: Iterable[float], percent: int) -> float:

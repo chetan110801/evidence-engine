@@ -1,0 +1,15 @@
+{
+  "why": "The same 100 pairs, before and after LangGraph and LangChain (D19), in turns on one day. The runs of 29 December (0001) and 30 December (0008) belong to the comparison as well: 0001 is a fourth run of 'old', 0008 a fourth run of 'new'.",
+  "old": "5ef14e9, the last commit before LangGraph and LangChain",
+  "new": "69f4049, the first version with both",
+  "model": "anthropic/claude-haiku-5.5, thinking off, as in the app",
+  "what each run read right, of 100": {
+    "old-1": 0.74,
+    "old-2": 0.74,
+    "old-3": 0.74,
+    "new-1": 0.72,
+    "new-2": 0.74,
+    "new-3": 0.73
+  },
+  "day": "2026-12-30"
+}
