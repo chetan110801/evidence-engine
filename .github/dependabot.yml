@@ -39,7 +39,14 @@ updates:
       page-minor-and-patch:
         update-types: [minor, patch]
 
-  - package-ecosystem: docker # the base images in Dockerfile and Dockerfile.repair
+  - package-ecosystem: docker-compose # the database in compose.yaml
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: docker # the base images in Dockerfile, Dockerfile.repair and Dockerfile.login
     directory: /
     schedule:
       interval: weekly

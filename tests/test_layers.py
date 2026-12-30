@@ -43,6 +43,15 @@ def test_only_the_two_model_steps_can_use_the_model():
     assert users == {"query", "judge"}
 
 
+def test_your_own_documents_stand_apart():
+    """Queries stand in one file. What answers from papers doesn't know that there are accounts."""
+    talks = {f.name for f in HOME.rglob("*.py") if "psycopg" in imports(f)}
+    assert talks == {"store.py", "migrate.py"}
+    for file in HOME.rglob("*.py"):
+        if file.parent.name != "documents" and file.name != "api.py":
+            assert not any("documents" in name for name in imports(file)), file.name
+
+
 def test_the_app_never_needs_the_evals():
     for file in HOME.rglob("*.py"):
         assert not any(name.split(".")[0] == "evals" for name in imports(file)), file.name

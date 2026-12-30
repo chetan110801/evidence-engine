@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 from evidence_engine.settings import Settings, get_settings
 
-_VARIABLES = ("LOG_LEVEL", "LOG_FORMAT")
+_VARIABLES = ("LOG_LEVEL", "LOG_FORMAT", "DATABASE_URL", "FIREBASE_PROJECT")
 
 
 @pytest.fixture(autouse=True)
@@ -26,6 +26,20 @@ def test_defaults() -> None:
     settings = _from_environment_only()
     assert settings.log_level == "INFO"
     assert settings.log_format == "json"
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [("DATABASE_URL", "postgresql://app:secret@host/x"), ("FIREBASE_PROJECT", "ours")],
+)
+def test_a_database_without_a_login_never_starts(
+    monkeypatch: pytest.MonkeyPatch, name: str, value: str
+) -> None:
+    """Nor the other way round. Only with both does anybody know whose documents these are."""
+    monkeypatch.setenv(name, value)
+    with pytest.raises(ValidationError, match="belong together") as error:
+        _from_environment_only()
+    assert "secret" not in str(error.value)
 
 
 def test_values_come_from_environment_variables(monkeypatch: pytest.MonkeyPatch) -> None:

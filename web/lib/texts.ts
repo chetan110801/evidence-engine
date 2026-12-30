@@ -95,3 +95,48 @@ export function problemText({ reason, until }: Problem): { head: string; more: s
       return { head: "Something went wrong on our side", more: "We can see it in our log." };
   }
 }
+
+/** What went wrong with an account or a project. The words come from Firebase (lib/login.ts) or from our
+ *  API (documents/api.py). An empty text: they know it already. */
+export function troubleText(reason: string): string {
+  switch (reason) {
+    case "invalid-credential":
+    case "wrong-password":
+    case "user-not-found": // the same sentence: nobody learns whether an address has an account here
+      return "This address and this password don't fit together.";
+    case "email-already-in-use":
+      return "There's an account with this address already. Log in instead.";
+    case "invalid-email":
+      return "This doesn't look like an e-mail address.";
+    case "weak-password":
+    case "password-does-not-meet-requirements":
+      return "Please choose a longer password.";
+    case "too-many-requests":
+      return "Too many tries. Please wait a few minutes.";
+    case "user-disabled":
+      return "This account is closed.";
+    case "popup-blocked":
+      return "Your browser has blocked Google's window. Allow it for this page, then try again.";
+    case "account-exists-with-different-credential":
+      return "You signed up with a password. Please log in with it.";
+    case "popup-closed-by-user":
+    case "cancelled-popup-request":
+      return "";
+    case "log_in":
+      return "Please log in again.";
+    case "projects_down":
+      return "Your projects can't be reached right now. Please try again in a minute.";
+    case "too_many_projects":
+      return "You have three projects, and there can't be more for now. Delete one first.";
+    case "not_there":
+      return "There's no such project. It may have been deleted, or it belongs to another account.";
+    case "unreadable":
+      return "This name can't be used. Please try another one.";
+    case "offline":
+    case "network-request-failed":
+      return "We can't be reached. Are you online?";
+    case "broken":
+    default:
+      return "Something went wrong on our side. Please try again.";
+  }
+}

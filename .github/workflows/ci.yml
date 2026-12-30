@@ -73,6 +73,9 @@ jobs:
       - name: Install the locked environment
         run: uv sync --locked
 
+      - name: A database for the tests of the projects (without one, they fail here)
+        run: docker compose up --detach --wait db
+
       - name: Tests
         run: uv run --locked pytest
 
@@ -86,10 +89,15 @@ jobs:
         with:
           persist-credentials: false
 
+      # The first build is the page without a project at Firebase: then nothing leads to an account.
+      # Meanwhile, the database and the stand-in for Google's login start. `wait` hands on a failure.
       - name: Tests, type check and build (the same image as on the laptop)
         run: |
-          docker run --rm -v "$PWD/web:/web" -w /web node:24-slim \
-            sh -c "npm ci --no-fund && npm test && npm run build"
+          docker compose up --detach --wait &
+          docker run --rm -v "$PWD/web:/web" -w /web node:24-slim sh -c "npm ci --no-fund && npm test \
+            && NEXT_PUBLIC_FIREBASE_PROJECT= npm run build && ! grep -q signup out/index.html \
+            && npm run build && grep -q signup out/index.html"
+          wait $!
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2

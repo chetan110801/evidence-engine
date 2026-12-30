@@ -12,15 +12,12 @@ import logging
 import re
 import threading
 import time
-from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-import uvicorn
-from axe_playwright_python.sync_playwright import Axe
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import expect
 from pydantic import SecretStr
 
 from evals import cases, quality
@@ -30,9 +27,9 @@ from evidence_engine.services.interface import Json
 from evidence_engine.services.saved import SavedServices
 from evidence_engine.services.traces import Traces
 from evidence_engine.settings import get_settings
+from tests.browser import BUILT, browser_at, everybody_can_use, press, running, slow_phone
 from tests.conftest import nobody_outside  # noqa: F401 - the rule for all tests
 
-BUILT = Path(__file__).parent / "out"
 SAVED = Path(__file__).parent / "lib" / "examples"
 CLAIM = "Power posing increases testosterone"
 LANGUAGES = "Speaking two languages delays dementia"
@@ -50,24 +47,6 @@ class Held(SavedServices):
         if step == "judge":
             await asyncio.to_thread(self.go.wait, 10)
         return await super().model(step, body)
-
-
-@contextmanager
-def running(app):
-    """The API at the address it has on a laptop."""
-    assert (BUILT / "index.html").exists(), "build the page first: npm run build"
-    api = uvicorn.Server(uvicorn.Config(app, port=8000, log_config=None))
-    thread = threading.Thread(target=api.run, daemon=True)
-    thread.start()
-    for _ in range(500):
-        if not api.started:
-            time.sleep(0.01)
-    assert api.started, "the API didn't start: is port 8000 taken?"
-    try:
-        yield
-    finally:  # also after a failed test. Otherwise the next ones fail as well, at the taken port
-        api.should_exit = True
-        thread.join(10)
 
 
 @pytest.fixture
@@ -127,69 +106,10 @@ def the_only(records):
     return run
 
 
-@contextmanager
-def browser_at(address, width, scheme="light"):
-    """A page in a browser. Afterwards: no error, and nothing wider than the screen."""
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
-        page = browser.new_page(viewport={"width": width, "height": 740}, color_scheme=scheme)
-        errors = []
-        page.on("pageerror", errors.append)
-        page.goto(address)
-        yield page
-        seen = page.evaluate("document.documentElement.scrollWidth")
-        browser.close()
-    assert errors == []
-    assert seen <= width
-
-
 @pytest.fixture
 def phone(services):
     with browser_at("http://localhost:3000", 360) as page:
         yield page
-
-
-BROKEN_WORDS = r"""() => {
-  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  const broken = [], part = document.createRange();
-  while (texts.nextNode())
-    for (const word of texts.currentNode.data.matchAll(/[\p{L}\p{N}%$.,']+/gu)) {
-      if (word[0].length > 20) continue; // an address may be broken: it's wider than a phone
-      part.setStart(texts.currentNode, word.index);
-      part.setEnd(texts.currentNode, word.index + word[0].length);
-      const lines = new Set([...part.getClientRects()].map((r) => Math.round(r.top)));
-      if (lines.size > 1) broken.push(word[0]);
-    }
-  return broken;
-}"""
-
-
-# What is just fading in can't be read yet, and that's no mistake. What turns for ever isn't
-# waited for.
-NOTHING_MOVES = """() => Promise.all(
-  document.getAnimations()
-    .filter((move) => move.effect.getComputedTiming().iterations !== Infinity)
-    .map((move) => move.finished.catch(() => null)),
-).then(() => true)"""
-
-
-def everybody_can_use(page):
-    """The checks of axe-core for WCAG 2.2, levels A and AA: text that can be read, a name for
-    everything that can be pressed, and enough room to press it."""
-    page.evaluate(NOTHING_MOVES)
-    levels = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
-    found = Axe().run(page, options={"runOnly": levels, "resultTypes": ["violations"]})
-    assert found.violations_count == 0, found.generate_report()
-    # WCAG lets links inside a sentence be smaller. A thumb doesn't.
-    small = page.locator("button, [data-slot=source], [data-slot=square]").evaluate_all(
-        "all => all.filter(a => a.offsetHeight < 24 || a.offsetWidth < 24).map(a => a.outerHTML)"
-    )
-    assert small == []
-    assert page.evaluate(BROKEN_WORDS) == []
-
-
-def press(page, name):
-    page.get_by_role("button", name=name, exact=True).click()
 
 
 def open_tab(page, name):
@@ -225,6 +145,17 @@ def step(page, name):
 def in_full(page, name):
     """The same step with everything about it."""
     return page.locator("#every-step > li").nth(STEPS.index(name))
+
+
+def test_on_a_slow_phone_people_type_before_our_code_runs(services):
+    with browser_at("about:blank", 360) as page:
+        with slow_phone(page):
+            page.goto("http://localhost:3000", wait_until="commit")
+            page.get_by_label("A question or a claim").fill(CLAIM)
+            expect(page.get_by_role("button", name="Ask")).to_be_disabled()
+        press(page, "Ask")
+        services.go.set()
+        expect(headline(page)).to_have_text("Papers disagree")
 
 
 def test_the_first_look_shows_what_an_answer_is_made_of(phone):
@@ -492,7 +423,7 @@ def test_a_keyboard_is_enough(services):
     services.go.set()
     with browser_at("http://localhost:3000", 1200) as page:
         keys = page.keyboard
-        for _ in range(4):  # the name of the app, two places of the menu, the box
+        for _ in range(6):  # the name of the app, two places, log in, sign up, the box
             keys.press("Tab")
         keys.press("Enter")  # nothing typed yet, so nothing is asked
         expect(page.get_by_role("region", name="Result")).to_have_count(0)

@@ -17,10 +17,13 @@ STAND_IN = """() {
     "git rev-parse"*) echo abc1234 ;;
     *"services describe"*) cat "$TRAFFIC" ;;
     *"versions describe"*) [[ " $KEYS " == *" $6 "* ]] && echo projects/1/secrets/key/versions/7 ;;
+    *"versions access"*) echo "address-of-$6" ;;
+    *"documents.migrate") echo "$DATABASE_OWNER_URL $DATABASE_URL" >> "$LOG"; return "$MIGRATED" ;;
     "uv run"*) return "$SMOKE" ;;
   esac
 }"""
 NEEDED = "openrouter-api-key openalex-api-key"
+ADDRESSES = "database-url database-owner-url"
 RUNNING = [
     {"revisionName": "app-7", "percent": 100},
     {"revisionName": "app-8", "tag": "candidate", "url": "https://candidate.example"},
@@ -33,7 +36,7 @@ def release(tmp_path):
     log.touch()
     traffic.write_text(json.dumps({"status": {"traffic": RUNNING}}))
 
-    def run(*args, smoke=0, changes="", keys=NEEDED):
+    def run(*args, smoke=0, changes="", keys=NEEDED, firebase="", migrated=0):
         env = {
             **{f"BASH_FUNC_{x}%%": STAND_IN.replace("NAME", x) for x in ("gcloud", "git", "uv")},
             "PATH": os.environ["PATH"],
@@ -43,6 +46,8 @@ def release(tmp_path):
             "SMOKE": str(smoke),
             "CHANGES": changes,
             "KEYS": keys,
+            "FIREBASE_PROJECT": firebase,
+            "MIGRATED": str(migrated),
         }
         done = subprocess.run(["bash", SCRIPT, *args], env=env, capture_output=True, text=True)
         lines = log.read_text().splitlines()
@@ -94,6 +99,43 @@ def test_the_traces_of_visitors_stand_apart_from_those_of_the_laptop(release):
     _, [deploy, *_] = release(keys=f"{NEEDED} langsmith-api-key")
     assert ",LANGSMITH_API_KEY=langsmith-api-key:7" in deploy
     assert "LANGSMITH_PROJECT=evidence-engine " in deploy  # the laptop adds "-dev"
+
+
+def test_the_tables_change_before_the_new_version_comes(release):
+    done, calls = release(keys=f"{NEEDED} {ADDRESSES}", firebase="real")
+    assert done.returncode == 0, done.stderr
+    [app, owner, migration, addresses, deploy, questions, *_] = calls
+    assert "access 7 --secret database-url" in app
+    assert "access 7 --secret database-owner-url" in owner
+    assert "documents.migrate" in migration
+    assert addresses == "address-of-database-owner-url address-of-database-url"
+    assert ",DATABASE_URL=database-url:7" in deploy
+    assert ",FIREBASE_PROJECT=real " in deploy
+    assert "owner" not in deploy  # the app never gets the address that may change the tables
+    assert "address-of" not in done.stdout + done.stderr + deploy
+    assert questions.endswith("https://candidate.example --projects")
+
+
+def test_without_its_tables_no_version_comes(release):
+    done, calls = release(keys=f"{NEEDED} {ADDRESSES}", firebase="real", migrated=1)
+    assert done.returncode == 1
+    assert not any("run deploy" in call for call in calls)
+
+
+@pytest.mark.parametrize("address", ADDRESSES.split())
+def test_half_a_database_is_a_mistake(release, address):
+    done, calls = release(keys=f"{NEEDED} {address}", firebase="real")
+    assert done.returncode != 0
+    assert calls == []
+
+
+def test_projects_are_an_extra(release):
+    """Without a project at Firebase the app answers from papers, and asks for no database."""
+    done, [deploy, questions, *_] = release(keys=f"{NEEDED} {ADDRESSES}")
+    assert done.returncode == 0
+    assert "DATABASE" not in deploy
+    assert "FIREBASE" not in deploy
+    assert questions.endswith("https://candidate.example")
 
 
 def test_a_release_is_one_commit(release):

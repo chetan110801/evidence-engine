@@ -5,13 +5,15 @@
 #   deploy/release.sh undo                       send the visitors back to the version before
 #
 # Needs gcloud, signed in, with the project set, and two secrets in Secret Manager. A third one,
-# langsmith-api-key, brings traces.
+# langsmith-api-key, brings traces. With FIREBASE_PROJECT=... people can log in and have projects.
+# That takes two more secrets, the addresses of the database: database-url is the one of the app,
+# and database-owner-url may change the tables.
 # Never run against Google Cloud yet: tests/test_release.py runs it with a stand-in for gcloud.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 SERVICE=${SERVICE:-evidence-engine}
-REGION=${REGION:-asia-south1} # Mumbai: close to the first visitors
+REGION=${REGION:-asia-southeast1} # Singapore: next to the database (docs/DESIGN.md, section 15)
 
 run() { gcloud run "$@" --region "$REGION" --quiet; }
 
@@ -50,6 +52,22 @@ if traces=$(newest langsmith-api-key 2>/dev/null) && [ -n "$traces" ]; then
   keys+=,LANGSMITH_API_KEY=langsmith-api-key:$traces
 fi
 
+settings=RELEASE=$release,PAGE_ORIGIN=$PAGE_ORIGIN,LANGSMITH_PROJECT=$SERVICE
+smoke=()
+if [ -n "${FIREBASE_PROJECT:-}" ]; then
+  app=$(newest database-url)
+  owner=$(newest database-owner-url)
+  keys+=,DATABASE_URL=database-url:$app
+  settings+=,FIREBASE_PROJECT=$FIREBASE_PROJECT
+  smoke=(--projects)
+  # The tables first. Until the end of this script, the version before works with them as well.
+  DATABASE_URL=$(gcloud secrets versions access "$app" --secret database-url)
+  DATABASE_OWNER_URL=$(gcloud secrets versions access "$owner" --secret database-owner-url)
+  export DATABASE_URL DATABASE_OWNER_URL
+  uv run --locked python -m evidence_engine.documents.migrate
+  unset DATABASE_URL DATABASE_OWNER_URL
+fi
+
 without_visitors=(--no-traffic)
 old=$(version percent 100 revisionName 2>/dev/null || true)
 if [ -z "$old" ]; then without_visitors=(); fi # the very first version: nobody to keep away
@@ -57,10 +75,10 @@ if [ -z "$old" ]; then without_visitors=(); fi # the very first version: nobody 
 # One container at most: the limits per visitor live in its memory, and it caps the bill.
 run deploy "$SERVICE" --source . --tag candidate ${without_visitors[@]+"${without_visitors[@]}"} \
   --allow-unauthenticated --max-instances 1 --concurrency 40 --cpu 1 --memory 512Mi --timeout 60 \
-  --set-env-vars "RELEASE=$release,PAGE_ORIGIN=$PAGE_ORIGIN,LANGSMITH_PROJECT=$SERVICE" \
+  --set-env-vars "$settings" \
   --set-secrets "$keys"
 
-if ! uv run --locked python -m evals.smoke "$(version tag candidate url)"; then
+if ! uv run --locked python -m evals.smoke "$(version tag candidate url)" ${smoke[@]+"${smoke[@]}"}; then
   echo "Not released: the visitors stay on ${old:-the page without an API}." >&2
   exit 1
 fi

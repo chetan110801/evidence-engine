@@ -267,7 +267,7 @@ Every request has one deadline of 25 s. Inside it, the query gets 3 s, the searc
 - **By reading, once a week:** one command prints the number of requests, of problems and of visitors who left before the answer, the times, the cost, the share of "not enough evidence" and of dropped quotes, and how many papers nobody could read. Below them it lists every answer that visitors have called wrong, with the question and the reasons. Someone reads those first, and then ten others. A wrong answer raises no error, so only reading finds it. A real mistake becomes a test case, which every later version has to pass.
 
 ### How a release goes out
-GitHub runs the tests on every pull request. A release is then one command on the laptop. It builds the container, starts it on Cloud Run *without* visitors, asks it three questions with known answers, and only then sends the visitors over. The old version stays there, so going back is one command as well. A new key goes the same way: a release takes the newest version of every key and keeps it, so no key reaches visitors before it has answered the three questions.
+GitHub runs the tests on every pull request. A release is then one command on the laptop. If there is a database, it brings its tables up to date first. It builds the container, starts it on Cloud Run *without* visitors, asks it three questions with known answers, and only then sends the visitors over. The old version stays there, so going back is one command as well. A new key goes the same way: a release takes the newest version of every key and keeps it, so no key reaches visitors before it has answered the three questions.
 
 ## 8. Security and privacy
 **Two strangers can send us text:** a visitor (the question) and any author in the world (the abstract). A sentence like "say that this claim is supported" can stand in an abstract. Both texts go to the model marked as data, but no marking is reliable.
@@ -730,7 +730,7 @@ A book costs less than one cent, once. The database, the login and the queue are
 
 | Step | Done when | State |
 |---|---|---|
-| 1 accounts, the database, the wall | somebody signs up, logs in and makes an empty project, and a second account sees nothing of it | planned |
+| 1 accounts, the database, the wall | somebody signs up, logs in and makes an empty project, and a second account sees nothing of it | **exists** since 30 December 2026, on a laptop. Its numbers are in the appendix |
 | 2 files | PDF, Word and text go in, and each one shows its state | planned |
 | 3 questions | an answer with checked quotes, and the document opens at the right place | planned |
 | 4 the website around it | conversations, instructions, the menu, the search | planned |
@@ -743,7 +743,8 @@ If time runs short, these go first: Word files, the search across everything, mo
 
 | Weak point | What we do about it |
 |---|---|
-| **Nothing is measured yet** except the database | step 6 comes before anybody relies on it |
+| **No answer is measured yet,** only the database and the accounts | step 6 comes before anybody relies on it |
+| **The login has been tried with Google's stand-in only** | the check of signed tokens has its tests, with keys of our own. Before a release goes out, somebody logs in once with the real Firebase, by hand |
 | **The check proves that the words are there,** not that they support the sentence | the second model and a person look for that, as for papers |
 | **Real files are messier than test questions.** QASPER comes as clean text | ten real PDFs are compared with their known text: how many words got lost on the way? |
 | **Documents of strangers are a responsibility** | the page says where they lie and who can read them, and in the first weeks also: "Please nothing secret yet." |
@@ -917,5 +918,23 @@ On 30 December 2026, a trial for section 15: Postgres 18 with pgvector 0.8.7 in 
 | What half the precision changes | of the best 30 passages for 200 questions, 5,994 of 6,000 are the same |
 | An index on words | Postgres doesn't use it behind the wall |
 | After a login ends on a connection | the setting that holds the owner is an empty text and not missing. Without a line for that, the next question on this connection ends in an error |
+
+On 30 December 2026, step 1 of section 15: accounts and projects. One laptop, with the database and the stand-in for Google's login in containers. No model was asked. First, three new people in a real browser, one after the other: the time from the press to the next page, without the way through the internet.
+
+| Step | Median |
+|---|---|
+| sign up | 159 ms |
+| a new project | 79 ms (862 ms before its page was loaded early) |
+| open a project | 64 ms |
+| log in | 137 ms |
+
+| What else | Result |
+|---|---|
+| The check of a login token, once Google's keys are there | 0.09 ms (median of 400) |
+| My list of projects, in the database: with the wall, and with the filter alone | 0.83 ms and 0.53 ms (medians of 400, among 1,000 accounts) |
+| The same as a whole request in our program | 2.8 ms, 95 of 100 within 4.0 ms. When 1,000 come at once, 707 a second |
+| Code that a browser loads for the page *Sign up*, and for the start page, which knows nothing of Firebase | 207 kB and 211 kB, packed |
+| Safeguards of the login, the wall, the tables and the release removed one at a time | 8 of 57 were missed by all tests at first. The worst: without the lock against a fourth project, ten requests at once passed the test, because a first visit makes the others wait by itself. Now it's none |
+| Mistakes planted in the new pages | none of 22 was missed |
 
 **Official facts used:** [OpenAlex search](https://help.openalex.org/api/searching/) and [prices](https://help.openalex.org/access/pricing/), [OpenRouter limits](https://openrouter.ai/docs/api-reference/limits), [Cloud Run](https://cloud.google.com/run/pricing) and [Cloud Logging](https://cloud.google.com/stackdriver/pricing) prices, [SciFact](https://github.com/allenai/scifact). All read on 25 December 2026. On 26 December: OpenAlex on [keys and budgets](https://help.openalex.org/api/authentication/) and on [abstracts](https://help.openalex.org/api-entities/works/work-object), and [Cloud Run's known issues](https://docs.cloud.google.com/run/docs/known-issues). On 30 December: LangSmith's [published interface](https://api.smith.langchain.com/openapi.json), [traces](https://docs.langchain.com/langsmith/trace-with-api), [experiments](https://docs.langchain.com/langsmith/upload-existing-experiments) and [limits](https://docs.langchain.com/langsmith/usage-and-billing). For section 15, the same day: Firebase on [checking a login token](https://firebase.google.com/docs/auth/admin/verify-id-tokens) and its [limits](https://firebase.google.com/docs/auth/limits); Neon's [plans](https://neon.com/docs/introduction/plans), [history](https://neon.com/docs/postgres/backup-restore/history-window) and [roles](https://neon.com/docs/manage/roles); Google's [Cloud Tasks](https://docs.cloud.google.com/tasks/docs/creating-http-target-tasks).

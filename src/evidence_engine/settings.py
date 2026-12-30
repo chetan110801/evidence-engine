@@ -6,9 +6,9 @@ get_settings(); nothing else in the package reads os.environ.
 """
 
 from functools import lru_cache
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import SecretStr, field_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -39,6 +39,12 @@ class Settings(BaseSettings):
     langsmith_project: str = "evidence-engine-dev"  # a release has one of its own
     langsmith_endpoint: str = "https://api.smith.langchain.com"  # Europe has another one
 
+    # Your own documents: a Postgres, and the project at Google's Firebase that knows who somebody
+    # is. Without them, the app answers from papers only.
+    database_url: SecretStr | None = None
+    firebase_project: str | None = None
+    database_owner_url: SecretStr | None = None  # for documents/migrate.py, never for the app
+
     page_origin: str = "http://localhost:3000"  # the only page that may call the API
     release: str = "dev"  # the commit: code, prompts and model name together
 
@@ -47,6 +53,12 @@ class Settings(BaseSettings):
     def _upper_case_level(cls, value: object) -> object:
         """Accept LOG_LEVEL=debug as well as DEBUG."""
         return value.upper() if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def _own_documents_need_both(self) -> Self:
+        if (self.database_url is None) != (self.firebase_project is None):
+            raise ValueError("DATABASE_URL and FIREBASE_PROJECT belong together: set both or none")
+        return self
 
 
 @lru_cache(maxsize=1)

@@ -7,7 +7,7 @@ import threading
 import pytest
 import uvicorn
 
-from evals import cases, lab
+from evals import cases, lab, laptop
 from evidence_engine import pipeline
 from evidence_engine.api import create_app
 from evidence_engine.records import Run
@@ -196,8 +196,9 @@ def test_the_check_alone(quote, why):
     assert why is None or why in verdict["why"]
 
 
-def test_only_this_laptop_can_reach_the_lab(monkeypatch):
+def test_only_this_laptop_can_reach_the_lab(monkeypatch, capsys):
     started = []
+    monkeypatch.setattr(laptop, "start", lambda: "Docker isn't installed")
 
     async def serve(server):
         started.append(server.config)
@@ -209,6 +210,14 @@ def test_only_this_laptop_can_reach_the_lab(monkeypatch):
     # The tests call the lab "http://test", as a website would that points its name here.
     [answer] = talk(config.app, (("GET", "/v1/lab"), {}))
     assert answer.status_code == 400
+    # Without Docker there are papers, and it says what is missing.
+    assert "no projects this time: Docker isn't installed" in capsys.readouterr().out
+
+
+def test_without_the_login_there_are_no_mails(monkeypatch):
+    monkeypatch.setattr(laptop, "ABOUT", "http://127.0.0.1:9")  # nobody is there
+    [answer] = talk(lab.create_lab(pace=0), (("GET", "/v1/lab/mails"), {}))
+    assert answer.status_code == 503
 
 
 def test_the_visitors_api_knows_none_of_this():
