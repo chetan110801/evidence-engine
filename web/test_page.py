@@ -30,6 +30,7 @@ from evidence_engine.services.interface import Json
 from evidence_engine.services.saved import SavedServices
 from evidence_engine.services.traces import Traces
 from evidence_engine.settings import get_settings
+from tests.conftest import nobody_outside  # noqa: F401 - the rule for all tests
 
 BUILT = Path(__file__).parent / "out"
 SAVED = Path(__file__).parent / "lib" / "examples"
