@@ -1,6 +1,6 @@
 # The box in which an agent repairs this app: Python, the libraries and pytest, but not our code.
 # The files are copied in when a run starts, so this image changes only when uv.lock does.
-FROM python:3.14-slim-trixie
+FROM python:3.15-slim-trixie
 COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /bin/uv
 ENV UV_PROJECT_ENVIRONMENT=/env UV_LINK_MODE=copy UV_NO_CACHE=1 UV_PYTHON_DOWNLOADS=never
 WORKDIR /build

@@ -4,7 +4,7 @@
 #   docker run --rm -p 8080:8080 --env-file .env evidence-engine
 
 # First stage: build the environment. uv and its caches stay behind here.
-FROM python:3.14-slim-trixie AS build
+FROM python:3.15-slim-trixie AS build
 COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /bin/uv
 ENV UV_PROJECT_ENVIRONMENT=/app UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /build
@@ -16,7 +16,7 @@ COPY src src
 RUN uv sync --locked --no-dev --no-editable
 
 # Second stage: what runs.
-FROM python:3.14-slim-trixie
+FROM python:3.15-slim-trixie
 COPY --from=build /app /app
 ENV PATH=/app/bin:$PATH PYTHONUNBUFFERED=1
 # Not root: whoever breaks into the app is a user who may write almost nowhere.
