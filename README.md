@@ -2,7 +2,7 @@
 
 Type a research question or a claim. Get a short answer made only from the abstracts of published papers, with the exact sentence from each paper it rests on.
 
-**Status: the base code.** The whole path runs and has tests, and it has answered ten real questions. How well it reads a single paper [is measured](docs/DESIGN.md#10-how-we-measure-quality): in eight runs of the same 100 pairs, 71 to 76 papers stood where experts see them, and 14 to 17 on a wrong side. Whole answers are measured on seven test cases: of six with an expected label, none was wrong. That proves little yet, and nothing is online. Accounts and projects [for your own documents](docs/DESIGN.md#15-your-own-documents) are being built: so far, somebody can sign up and make an empty project. Read [the design](docs/DESIGN.md) and [the decisions behind it](docs/DECISIONS.md).
+**Status: the base code.** The whole path runs and has tests, and it has answered ten real questions. How well it reads a single paper [is measured](docs/DESIGN.md#10-how-we-measure-quality): in eight runs of the same 100 pairs, 71 to 76 papers stood where experts see them, and 14 to 17 on a wrong side. Whole answers are measured on seven test cases: of six with an expected label, none was wrong. That proves little yet, and nothing is online. Accounts and projects [for your own documents](docs/DESIGN.md#15-your-own-documents) are being built: so far, somebody can sign up, make a project and add documents. These are read and cut into passages, but nobody can ask them yet. Read [the design](docs/DESIGN.md) and [the decisions behind it](docs/DECISIONS.md).
 
 ![A claim with its label, one square for each paper, the answer, and below it the sentences from the papers](docs/page.png)
 
@@ -27,7 +27,8 @@ The label describes the papers that were found. It doesn't say what is true, and
 | a trace of each question, and measurements side by side | LangSmith |
 | the API | FastAPI |
 | who somebody is | Google's Firebase |
-| projects, and the wall between accounts | Postgres |
+| projects, documents, and the wall between accounts | Postgres |
+| reading PDF files | pypdfium2, and rules of our own |
 | the page | Next.js, React, shadcn/ui, Tailwind CSS |
 | the tests | pytest, Playwright, axe |
 
@@ -57,7 +58,7 @@ uv run python -m evals.lab
 ```
 The questions listed on that page have saved answers and cost nothing.
 
-With [Docker](https://docs.docker.com/get-started/get-docker/), the lab has accounts and projects, too. It starts a database and Google's own stand-in for its login by itself. Nothing leaves your laptop: what would be a mail stands on the lab's page.
+With [Docker](https://docs.docker.com/get-started/get-docker/), the lab has accounts, projects and documents, too. It starts a database and Google's own stand-in for its login by itself. Nothing leaves your laptop: what would be a mail stands on the lab's page.
 
 **Traces:** with a free [LangSmith](https://smith.langchain.com) key in `.env`, every question leaves one there. It shows how long each step took and what it cost, and no word of the question.
 

@@ -179,3 +179,21 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **Each process of the tests has a database of its own.** Without Docker, these tests are left out on a laptop. In CI they fail instead: there, nobody would notice the gap.
 - **One browser for all tests of the page,** with a fresh context for each. That saves about a second a test.
 - **The page can be built without accounts** (`NEXT_PUBLIC_FIREBASE_PROJECT=`), and then nothing leads there. CI builds it both ways.
+
+## 31 December 2026 · documents in a project
+- **The first bytes of a file say which kind it is** (`reading/kinds.py`), not its name and not what the browser says.
+- **A file travels as it is, with its name in a header.** A form would need one more package, and our code couldn't stop as simply after 20 MB.
+- **Four uploads at a time** in one program, because each lies in its memory for a moment.
+- **pypdfium2 gives us each letter with its place** (`reading/pdf.py`), not its finished text. Only the places show columns, headings and tables.
+- **A Word file needs no package:** it's a zip with XML in it (`reading/word.py`). What it may become when it's unpacked has a limit.
+- **Four calls to Google in plain HTTP** (`google.py`), for the files and the queue. Google's own packages would bring a second HTTP library and gRPC along.
+- **One document at a time is read,** and the container has 1 GB of memory, half of it for the reader's process.
+- **What is deleted is gone.** Google's store would keep it for seven more days, so `deploy/setup.sh` switches that off.
+- **All six settings for own documents, or none.** With one missing, the app doesn't start.
+- **On a laptop, a folder and a task in the same program** take the places of Google's store and queue (`evals/laptop.py`).
+- **Files on their way belong to no page** (`web/lib/uploads.ts`), so they go on while somebody looks at another one. They travel with `XMLHttpRequest`, because `fetch` can't say how much has left.
+- **The page asks for news** after half a second, then less and less often, at most every three seconds, and only while something is being read. An open connection for each visitor would be quicker by a moment, and keep the server awake.
+- **"Ready" stands only at a document that wasn't ready when somebody opened the page.** Later, that's no news.
+- **CI reads a small PDF inside the real container** (`tests/keys.pdf`): the limits of the reader's process are different there.
+- **Dependabot leaves out new versions of Python, Node and the database.** Each is a change of its own, in several files at once.
+- **An exam for the reader is worth something once.** Whoever looks at what went wrong and then changes a rule adds its papers to those that the rules were made with (`MADE_WITH` in `evals/reading.py`).
