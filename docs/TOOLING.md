@@ -145,5 +145,5 @@ One line each: the choice, why, and what else was considered. The decisions that
 
 ## 30 December 2026 · the page, seen as a visitor
 - **A quote opens only on a number where the mouse has moved** (`web/ui/hover-card.tsx`). The page also changes under a mouse that rests: an answer arrives, and a number lies there now. A browser calls that a hover, too, so a card opened by itself and covered the headline.
-- **"Seconds so far" counts from the press.** Until then it added up the finished steps, so the time until the first one arrived was lost: with an app that has to wake up, the clock would have jumped back to 0.
+- **"Seconds so far" counts from the press.** Until then it added up the finished steps, so the time until the first one arrived was lost: with an app that has to wake up, the clock would have jumped back to 0. A finished answer says "7.5 s of work": the steps alone, as the record has them.
 - **The claim above the example on the start page is a link** to its whole answer. It looked like something to press, and nothing happened.

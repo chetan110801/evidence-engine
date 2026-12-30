@@ -41,9 +41,9 @@ export function Progress({ shown, busy }: { shown: Shown; busy: boolean }) {
         })}
       </ol>
       <p className="border-t pt-3.5 text-sm text-soft tabular-nums">
-        {/* What the visitor has waited, with the way there and an app that had to wake up. Then: the work alone */}
-        {busy ? <Clock from={shown.asked} /> : seconds.toFixed(1)} seconds
-        {busy ? " so far" : `, ${dollars(spent(shown, "cost"))}`}
+        {/* First what the visitor has waited, with the way there and an app that had to wake up. Then the work alone */}
+        {busy ? <Clock from={shown.asked} /> : seconds.toFixed(1)}
+        {busy ? " seconds so far" : ` s of work, ${dollars(spent(shown, "cost"))}`}
       </p>
     </aside>
   );

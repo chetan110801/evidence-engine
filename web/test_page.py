@@ -292,6 +292,10 @@ def test_a_click_isnt_lost_while_the_page_is_starting(phone):
     assert phone.url.endswith("/#power-posing")
 
 
+# The seconds of the steps alone. While it ran, the page counted those that the visitor had waited.
+WORKED = re.compile(r"\d+\.\d s of work, \$\d")
+
+
 def test_back_leads_to_the_start_and_not_out_of_the_app(phone, services, records):
     ask(phone, CLAIM)
     expect(headline(phone)).to_have_text("Reading 12 papers")
@@ -340,6 +344,7 @@ def test_a_visitor_types_a_claim_and_watches_the_steps(phone, services):
     expect(phone.get_by_role("button", name="Ask", exact=True)).to_be_enabled()
 
     # What every answer says about itself, and the page about the question.
+    expect(result).to_contain_text(WORKED)
     expect(result).to_contain_text("It doesn't say what is true")
     expect(result).to_contain_text("It can be wrong: open the papers before you rely on it")
     expect(phone.get_by_role("contentinfo")).to_contain_text(
@@ -436,6 +441,7 @@ def test_stop_ends_the_work_and_not_only_the_waiting(phone, services, records):
     assert run["judgements"] == []
     phone.wait_for_timeout(300)
     expect(headline(phone)).to_have_text("Stopped")  # and it stays like that
+    expect(phone.get_by_role("complementary", name="Steps")).to_contain_text(WORKED)
 
     # Some people always press twice. By then the button says "Stop".
     services.go.set()
