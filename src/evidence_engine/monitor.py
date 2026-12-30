@@ -56,6 +56,7 @@ def summary(runs: Sequence[Run]) -> dict[str, Any]:
             sum(r.label == "Not enough evidence" for r in done), len(done)
         ),
         "quotes dropped": share(lost, quotes + lost),
+        "papers nobody could read": sum(r.left_out.get("unreadable", 0) for r in runs),
         "query written by code": share(sum(r.query_by == "code" for r in done), len(done)),
     }
 

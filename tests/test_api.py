@@ -7,6 +7,7 @@ import httpx2
 import pytest
 
 from evidence_engine.api import create_app
+from evidence_engine.records import Problem
 from evidence_engine.steps.limit import VisitorLimit
 from tests.fakes import one_paper, reply, visit
 
@@ -82,6 +83,27 @@ def test_a_bug_gives_the_visitor_a_sentence_and_us_the_traceback(capsys):
     [error] = [line for line in log(capsys) if line["severity"] == "ERROR"]
     assert "a bug of ours" in error["exception"]
     assert error["request_id"] == events(response)[-1][1]["request_id"]
+
+
+def test_what_cant_be_sent_ends_with_a_sentence_and_a_record_too(monkeypatch, capsys):
+    """Half an emoji is a text for Python, and nobody can send it."""
+
+    async def odd(run, services):
+        run.query = "half \ud83d"
+        yield Problem(request_id=run.query, reason="no_answer")
+
+    monkeypatch.setattr("evidence_engine.api.answer", odd)
+    [response] = talk(create_app(one_paper()), ask())
+    assert events(response)[-1][1]["reason"] == "broken"
+    [record] = [x["run"] for x in log(capsys) if x["logger"] == "evidence_engine.request"]
+    assert (record["query"], record["problem"]) == ("half \ud83d", "broken")
+
+
+@pytest.mark.parametrize("body", [r'{"text": "half \ud83d"}', '{"text": NaN}'])
+def test_a_request_that_nobody_can_read_is_refused_and_isnt_our_mistake(body):
+    sent = {"content": body, "headers": {"Content-Type": "application/json"}}
+    [response] = talk(create_app(one_paper()), (("POST", "/v1/ask"), sent))
+    assert response.status_code == 422
 
 
 def test_every_request_leaves_one_record_without_the_visitors_address(capsys):

@@ -16,6 +16,7 @@ from http import HTTPStatus
 
 import httpx2
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
@@ -76,6 +77,11 @@ def create_app(
         allow_headers=["Content-Type"],
     )
 
+    @app.exception_handler(RequestValidationError)
+    async def unreadable(request: Request, error: RequestValidationError) -> PlainTextResponse:
+        """FastAPI's own answer repeats what came in, and breaks where that can't be written."""
+        return PlainTextResponse("unreadable", HTTPStatus.UNPROCESSABLE_CONTENT)
+
     @app.get("/health", response_class=PlainTextResponse)
     async def health() -> str:
         return "ok"
@@ -119,7 +125,8 @@ def create_app(
 
 
 def _event(event: Event) -> ServerSentEvent:
-    return ServerSentEvent(event=EVENTS[type(event)], data=event)
+    """Written here, not by FastAPI later: what can't be sent then breaks where we notice it."""
+    return ServerSentEvent(event=EVENTS[type(event)], raw_data=event.model_dump_json())
 
 
 def _visitor(request: Request) -> str:

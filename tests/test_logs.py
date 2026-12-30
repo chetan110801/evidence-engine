@@ -65,6 +65,16 @@ def test_an_exception_is_logged_with_its_traceback() -> None:
     assert "ValueError: bad page" in str(line["exception"])
 
 
+def test_half_an_emoji_doesnt_cost_the_line() -> None:
+    out = io.TextIOWrapper(
+        io.BytesIO(), encoding="utf-8", write_through=True
+    )  # as strict as stdout
+    configure_logging("INFO", "json", stream=out)
+    logging.getLogger("t").info("a paper", extra={"title": "half \ud83d"})
+    out.seek(0)
+    assert json.loads(out.read())["title"] == "half \ud83d"
+
+
 def test_extras_cannot_overwrite_the_core_fields() -> None:
     out = io.StringIO()
     configure_logging("INFO", "json", stream=out)

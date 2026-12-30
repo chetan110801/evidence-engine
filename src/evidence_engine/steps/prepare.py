@@ -40,11 +40,20 @@ def prepare(works: Sequence[Json]) -> Prepared:
     left_out: Counter[str] = Counter()
     groups: dict[str, list[ReadPaper]] = {}  # copies of one paper, in the order of the search
     for work in works:
-        if work.get("type") not in PAPER_TYPES or not work.get("title"):
-            left_out["not a paper"] += 1
+        try:
+            if work.get("type") not in PAPER_TYPES or not work.get("title"):
+                left_out["not a paper"] += 1
+                continue
+            paper = _paper(work)
+        except AttributeError, KeyError, TypeError, ValueError:
+            # Whoever asks about its topic finds it again. It mustn't break all of their answers.
+            left_out["unreadable"] += 1
             continue
-        paper = _paper(work)
         groups.setdefault(_same_title(paper.title), []).append(paper)
+    if left_out["unreadable"] > len(works) / 2:
+        # That's no odd paper any more: their form has changed, and we have to repair it. An answer
+        # would rest on the few that chance has left.
+        raise ValueError("most of the papers can't be read")
 
     papers: list[ReadPaper] = []
     retracted: list[ReadPaper] = []
@@ -77,7 +86,7 @@ def _can_be_read(abstract: str) -> bool:
 def _paper(work: Json) -> ReadPaper:
     source = (work.get("primary_location") or {}).get("source") or {}
     title = re.sub(r"</?[a-zA-Z][^>]*>", "", html.unescape(work["title"][:MOST_IN_A_TITLE]))
-    return ReadPaper(
+    paper = ReadPaper(
         id=work["id"],
         doi=work.get("doi"),
         title=" ".join(title.split()),
@@ -89,6 +98,8 @@ def _paper(work: Json) -> ReadPaper:
         retracted=bool(work.get("is_retracted") or _RETRACTED.match(title)),
         abstract=rebuild(work.get("abstract_inverted_index")),
     )
+    paper.model_dump_json()  # half an emoji is a text for Python, but nobody can send it
+    return paper
 
 
 def _same_title(title: str) -> str:

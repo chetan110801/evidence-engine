@@ -35,7 +35,7 @@ async def search(query: str, step: Step, services: Services) -> Found:
     )
     step.calls += 1
     try:
-        meta, works = answer["meta"], answer["results"]
+        meta, works = answer["meta"], list(answer["results"])
         step.cost += meta.get("cost_usd") or 0.0
         return Found(meta["count"], works, incomplete=bool(meta.get("timed_out")))
     except (KeyError, TypeError, AttributeError) as error:

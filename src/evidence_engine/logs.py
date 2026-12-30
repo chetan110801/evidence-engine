@@ -47,7 +47,9 @@ class JsonFormatter(logging.Formatter):
         if record.exc_info:
             entry["exception"] = self.formatException(record.exc_info)
         # default=str: a value JSON can't encode (a datetime, a UUID) is written as text, not lost.
-        return json.dumps(entry, default=str, ensure_ascii=False)
+        line = json.dumps(entry, default=str, ensure_ascii=False)
+        # Half an emoji can't be written in UTF-8, and would cost the whole line. As \ud83d it can.
+        return line.encode(errors="backslashreplace").decode()
 
 
 class ConsoleFormatter(logging.Formatter):

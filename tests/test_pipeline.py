@@ -9,7 +9,7 @@ import pytest
 from evidence_engine import pipeline
 from evidence_engine.records import Answer, Papers, Problem, Run, StepDone
 from evidence_engine.services.interface import Json, RefusedError, ServiceError, UsedUpError
-from tests.fakes import found, one_paper, reply, work
+from tests.fakes import RESULT, found, one_paper, reply, work
 
 MIDNIGHT = datetime(2027, 1, 1, tzinfo=UTC)
 
@@ -286,6 +286,21 @@ def test_no_papers_is_an_answer_and_needs_no_model():
 def test_an_incomplete_search_says_so():
     _, [papers, _] = ask(one_paper(search=[found(work(1), timed_out=True)]))
     assert papers.incomplete
+
+
+def test_a_paper_that_cant_be_read_doesnt_end_the_answer_and_the_page_hears_of_it():
+    good = work(1, f"We tested power posing. {RESULT}.")
+    run, events = ask_and_watch(one_paper(search=[found(work(9, id=None), good)]))
+    [prepared] = [e for e in events if isinstance(e, StepDone) and e.name == "prepare"]
+    assert prepared.out["left_out"] == run.left_out == {"unreadable": 1}
+    assert events[-1].label == "Contradicted"
+
+
+def test_an_answer_of_the_search_without_a_list_is_no_answer():
+    services = one_paper(search=[found() | {"results": None}])
+    run, [problem] = ask(services)
+    assert (problem.reason, services.times("search")) == ("search_down", 2)
+    assert run.steps[-1].problem == "search: the answer has another form than expected"
 
 
 def test_an_invented_quote_never_reaches_the_page_but_how_many_were_refused_does():
