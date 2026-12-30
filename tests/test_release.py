@@ -1,18 +1,27 @@
-"""The release script with stand-ins for gcloud, git and uv: what happens, and in which order."""
+"""The scripts for Google Cloud with stand-ins for gcloud, git and uv: what happens, and in which
+order."""
 
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).parents[1] / "deploy" / "release.sh"
+from evidence_engine.documents import work
+from evidence_engine.settings import Settings
+
+DEPLOY = Path(__file__).parents[1] / "deploy"
 # Shell functions that take the place of the programs. Bash finds them in its environment, so
 # nothing has to be executable: the box in which an agent repairs this app runs no file in /tmp.
 STAND_IN = """() {
   echo "NAME $*" >> "$LOG"
   case "NAME $*" in
+    *"config get-value project") echo our-project ;;
+    *"projects describe our-project"*) echo 4711 ;;
+    *"buckets describe"* | *"queues describe"* | *"accounts describe"*) return "$NEW" ;;
+    *"secrets describe"*) [[ " $KEYS " == *" $3 "* ]] ;;
     "git status"*) printf '%s' "$CHANGES" ;;
     "git rev-parse"*) echo abc1234 ;;
     *"services describe"*) cat "$TRAFFIC" ;;
@@ -36,7 +45,7 @@ def release(tmp_path):
     log.touch()
     traffic.write_text(json.dumps({"status": {"traffic": RUNNING}}))
 
-    def run(*args, smoke=0, changes="", keys=NEEDED, firebase="", migrated=0):
+    def run(*args, script="release.sh", smoke=0, changes="", keys=NEEDED, firebase="", **more):
         env = {
             **{f"BASH_FUNC_{x}%%": STAND_IN.replace("NAME", x) for x in ("gcloud", "git", "uv")},
             "PATH": os.environ["PATH"],
@@ -47,11 +56,15 @@ def release(tmp_path):
             "CHANGES": changes,
             "KEYS": keys,
             "FIREBASE_PROJECT": firebase,
-            "MIGRATED": str(migrated),
+            "MIGRATED": str(more.get("migrated", 0)),
+            "NEW": str(more.get("new", 0)),
         }
-        done = subprocess.run(["bash", SCRIPT, *args], env=env, capture_output=True, text=True)
+        command = ["bash", DEPLOY / script, *args]
+        done = subprocess.run(command, env=env, capture_output=True, text=True)
         lines = log.read_text().splitlines()
-        return done, [x for x in lines if "describe" not in x and not x.startswith("git")]
+        log.write_text("")
+        questions = re.compile("describe|get-value|^git")  # they change nothing
+        return done, [line for line in lines if not questions.search(line)]
 
     return run
 
@@ -110,10 +123,65 @@ def test_the_tables_change_before_the_new_version_comes(release):
     assert "documents.migrate" in migration
     assert addresses == "address-of-database-owner-url address-of-database-url"
     assert ",DATABASE_URL=database-url:7" in deploy
-    assert ",FIREBASE_PROJECT=real " in deploy
     assert "owner" not in deploy  # the app never gets the address that may change the tables
     assert "address-of" not in done.stdout + done.stderr + deploy
     assert questions.endswith("https://candidate.example --projects")
+
+
+def test_your_own_documents_get_everything_that_the_app_asks_for(release, monkeypatch):
+    """What the script sets is what the settings want: with one of them missing, no app starts."""
+    _, calls = release(keys=f"{NEEDED} {ADDRESSES}", firebase="real")
+    [deploy] = [call for call in calls if "run deploy" in call]
+    words = deploy.split()
+    given = dict(x.split("=", 1) for x in words[words.index("--set-env-vars") + 1].split(","))
+    for name, value in given.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://...")
+    settings = Settings()
+    assert settings.firebase_project == "real"
+    assert settings.files_bucket == "our-project-documents"
+    assert settings.work_queue == "projects/our-project/locations/asia-southeast1/queues/documents"
+    assert settings.work_account == "evidence-engine-queue@our-project.iam.gserviceaccount.com"
+    assert settings.api_address == "https://evidence-engine-4711.asia-southeast1.run.app"
+    # An account of its own: the usual one of a project may change everything in it.
+    assert "--service-account evidence-engine@our-project.iam.gserviceaccount.com" in deploy
+    assert "--timeout 300 " in deploy  # as long as Google's queue waits for a reply (work.py)
+    assert work.PATIENCE == "300s"
+
+
+def test_the_bucket_and_the_queue(release):
+    done, calls = release(script="setup.sh", new=1, keys=f"{NEEDED} database-url")
+    assert done.returncode == 0, done.stderr
+    made = [call for call in calls if " create " in call]
+    assert [re.findall(r"(accounts|buckets|queues) create (\S+)", call)[0] for call in made] == [
+        ("accounts", "evidence-engine"),
+        ("accounts", "evidence-engine-queue"),
+        ("buckets", "gs://our-project-documents"),
+        ("queues", "documents"),
+    ]
+    [bucket] = [call for call in calls if "buckets update" in call]
+    # Never public, and what is deleted is gone: Google would keep it for a week.
+    assert {"--public-access-prevention", "--clear-soft-delete"} < set(bucket.split())
+    assert "--max-concurrent-dispatches 1 " in made[3]  # there's memory for one reader
+
+    rights = {}
+    for call in calls:
+        if "add-iam-policy-binding" in call:
+            [who] = re.findall(r"serviceAccount:([^@]+)@", call)
+            rights.setdefault(who, []).append(call.rpartition("roles/")[2])
+    app, google = rights.pop("evidence-engine"), rights.pop("service-4711")
+    assert sorted(app) == [
+        *("cloudtasks.enqueuer", "iam.serviceAccountUser"),
+        *["secretmanager.secretAccessor"] * 3,
+        "storage.objectUser",
+    ]
+    assert google == ["iam.serviceAccountUser"]
+    assert rights == {}  # the queue's account may do nothing: it only says who calls
+
+    done, again = release(script="setup.sh")  # nothing is made twice
+    assert done.returncode == 0, done.stderr
+    assert not any(" create " in call for call in again)
+    assert any("queues update" in call for call in again)
 
 
 def test_without_its_tables_no_version_comes(release):

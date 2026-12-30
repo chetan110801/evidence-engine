@@ -5,7 +5,9 @@ rules of the database. So each is tested without the other.
 """
 
 import asyncio
+import hashlib
 import traceback
+from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
 import psycopg
@@ -13,7 +15,7 @@ import pytest
 from psycopg import errors
 
 from evals import laptop
-from evidence_engine.documents.store import Store, StoreBrokenError, StoreDownError
+from evidence_engine.documents.store import RefusedError, Store, StoreBrokenError, StoreDownError
 
 
 def asked(url, work, wait=2.0):
@@ -40,15 +42,33 @@ def people():
     return f"ada-{uuid4()}", f"bob-{uuid4()}"
 
 
+async def add(store, who, project, text="Ada's secret text"):
+    """A document that has been read, as the queue leaves it behind."""
+    fingerprint = hashlib.sha256(text.encode()).digest()
+    made, _ = await store.new_document(who, project, "secret.txt", "text", len(text), fingerprint)
+    job = await store.begin_reading(made.id)
+    passages = [{"page": None, "heading": "", "text": text, "marks": []}]
+    assert await store.finish_reading(job, 1, 0, passages) == "ready"
+    return made.id
+
+
 async def bob_tries_everything(store, ada, bob):
     secret = await store.new_project(ada, "Ada's secret")
     own = await store.new_project(bob, "Bob's own")
+    document = await add(store, ada, secret.id)
     assert await store.projects(bob) == [own]
     assert await store.project(bob, secret.id) is None
     assert await store.rename_project(bob, secret.id, "Bob was here") is None
     assert await store.delete_project(bob, secret.id) is False
-    assert await store.projects(ada) == [secret]
-    return secret
+    with pytest.raises(RefusedError, match="not_there"):
+        await store.new_document(bob, secret.id, "a gift.txt", "text", 1, bytes(32))
+    assert await store.has_document(bob, document) is False
+    assert await store.delete_document(bob, document) is False
+    [seen] = await store.projects(ada)
+    assert (seen.name, seen.documents) == ("Ada's secret", 1)
+    opened, _ = await store.project(ada, secret.id)
+    assert [one.id for one in opened.documents] == [document]
+    return secret, document
 
 
 def test_a_second_account_sees_nothing_of_the_first(app, people):
@@ -63,19 +83,59 @@ def test_the_filter_in_each_query_is_enough_alone(owner, people):
 def test_the_rules_of_the_database_are_enough_alone(app, owner, people):
     """Queries as somebody writes them who has forgotten the filter."""
     ada, bob = people
-    secret = asked(app, lambda store: store.new_project(ada, "Ada's secret"))
+
+    async def adas(store):
+        secret = await store.new_project(ada, "Ada's secret")
+        return secret.id, await add(store, ada, secret.id)
+
+    project, document = asked(app, adas)
     with psycopg.connect(app) as db:
         db.execute("select enter(%s)", [bob])
         assert db.execute("select * from project").fetchall() == []
+        assert db.execute("select * from document").fetchall() == []
+        assert db.execute("select * from passage").fetchall() == []
         assert db.execute("update project set name = 'Bob was here'").rowcount == 0
+        assert db.execute("update document set pages = 7").rowcount == 0
+        assert db.execute("delete from passage").rowcount == 0
+        assert db.execute("delete from document").rowcount == 0
         assert db.execute("delete from project").rowcount == 0
     with psycopg.connect(owner) as db:
-        account = db.execute("select owner from project where id = %s", [secret.id]).fetchone()
+        [(account,)] = db.execute("select owner from project where id = %s", [project]).fetchall()
+    # In Ada's name, and in his own: the second one is the gap that a rule for each table leaves.
+    new = "insert into document (owner, project, name, kind, bytes, fingerprint) values"
+    gifts = [
+        ("insert into project (owner, name) values (%s, 'a gift')", [account]),
+        (f"{new} (%s, %s, 'a gift', 'pdf', 1, sha256('a'))", [account, project]),
+        (f"{new} (me(), %s, 'a gift', 'pdf', 1, sha256('a'))", [project]),
+        ("insert into passage values (%s, %s, 1, 1, '', 'a gift', '[]')", [account, document]),
+        ("insert into passage values (me(), %s, 1, 1, '', 'a gift', '[]')", [document]),
+    ]
+    for query, values in gifts:
+        with psycopg.connect(app) as db:
+            db.execute("select enter(%s)", [bob])
+            with pytest.raises((errors.InsufficientPrivilege, errors.ForeignKeyViolation)):
+                db.execute(query, values)  # ty: ignore[invalid-argument-type]
+    [there] = asked(app, lambda store: store.projects(ada))
+    assert (there.name, there.documents) == ("Ada's secret", 1)
+
+
+def test_whoever_reads_a_document_acts_for_its_owner_alone(app, people):
+    ada, _ = people
+
+    async def both(store):
+        return [
+            await add(store, who, (await store.new_project(who, who)).id, f"of {who}")
+            for who in people
+        ]
+
+    of_ada, _ = asked(app, both)
     with psycopg.connect(app) as db:
-        db.execute("select enter(%s)", [bob])
-        with pytest.raises(errors.InsufficientPrivilege):
-            db.execute("insert into project (owner, name) values (%s, 'a gift')", account)
-    assert asked(app, lambda store: store.projects(ada)) == [secret]
+        db.execute("select enter_for(%s)", [of_ada])
+        assert db.execute("select name from project").fetchall() == [(ada,)]
+        assert db.execute("select text from passage").fetchall() == [(f"of {ada}",)]
+        db.execute("select enter_for(%s)", [uuid4()])  # a document that has gone: nobody's
+        assert db.execute("select me()").fetchone() == (None,)
+        assert db.execute("select * from project").fetchall() == []
 
 
 def test_before_somebody_has_said_who_they_are_there_is_nothing(app, people):
@@ -104,6 +164,11 @@ def test_before_somebody_has_said_who_they_are_there_is_nothing(app, people):
         "select * from account",
         "select * from migration",
         "update project set owner = me()",
+        "update document set owner = me()",
+        "update document set project = null",
+        "update passage set text = 'something else'",
+        "select * from trash",
+        "drop trigger thrown_away on document",
         "create table mine (x int)",
         "create or replace function me() returns uuid language sql return null::uuid",
         "set row_security = off; select * from project",
@@ -116,7 +181,8 @@ def test_the_app_cant_take_the_wall_down(app, people, attempt):
 
 
 def test_every_table_has_a_rule(owner):
-    """Also one that comes next year. Only "migration" needs none: the app can't open it."""
+    """Also one that comes next year. The only ones without a rule are those that the app can't
+    open at all."""
     with psycopg.connect(owner) as db:
         tables = db.execute(
             """select relname, relrowsecurity,
@@ -131,10 +197,9 @@ def test_every_table_has_a_rule(owner):
         owned = db.execute(
             "select count(*) from pg_class where pg_get_userbyid(relowner) = 'app'"
         ).fetchone()
-    without = [name for name, switched_on, rule, _ in tables if not (switched_on and rule)]
-    assert without == ["migration"]
-    assert ("migration", False, False, False) in tables
-    assert len(tables) >= 3
+    assert {name for name, *_, opens in tables if not opens} == {"account", "migration", "trash"}
+    assert [name for name, on, rule, opens in tables if opens and not (on and rule)] == []
+    assert len(tables) >= 6
     assert role == (False, False, False, False)
     assert owned == (0,)
 
@@ -157,13 +222,19 @@ def test_every_function_is_closed_to_strangers(owner):
 
 
 def test_two_first_visits_at_the_same_moment_make_one_account(app, owner, people):
-    async def rush(store):
-        return await asyncio.gather(*[store.projects(people[0]) for _ in range(10)])
-
-    assert asked(app, rush) == [[]] * 10
-    with psycopg.connect(owner) as db:
-        many = db.execute("select count(*) from account where login = %s", [people[0]]).fetchone()
-    assert many == (1,)
+    """The second one comes while the first is still under way, and has to wait for it."""
+    enter, me = "select enter(%s)", "select me()"
+    with psycopg.connect(app) as first, psycopg.connect(app) as second, ThreadPoolExecutor() as go:
+        first.execute(enter, [people[0]])
+        waits = go.submit(second.execute, enter, [people[0]])
+        with psycopg.connect(owner, autocommit=True) as db:
+            locked = "select count(*) from pg_locks where not granted and pid = %s"
+            while db.execute(locked, [second.info.backend_pid]).fetchone() == (0,):
+                assert not waits.done()
+        account = first.execute(me).fetchone()
+        first.commit()
+        waits.result(timeout=5)
+        assert second.execute(me).fetchone() == account != (None,)
 
 
 def test_ten_new_projects_at_the_same_moment_are_three(app, people):
@@ -195,7 +266,8 @@ def test_a_project_changes_and_goes(app, people):
         assert await store.delete_project(ada, second.id) is True
         assert await store.delete_project(ada, second.id) is False
         assert await store.project(ada, second.id) is None
-        assert await store.project(ada, first.id) == renamed
+        [there] = await store.projects(ada)
+        assert there == renamed
 
     asked(app, life)
 

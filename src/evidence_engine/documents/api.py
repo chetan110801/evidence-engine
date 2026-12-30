@@ -1,18 +1,24 @@
 """The addresses for your own documents. Each of them needs a login token.
 
-GET, POST            /v1/projects         my projects, a new one
-GET, PATCH, DELETE   /v1/projects/{id}    one of them
+GET, POST            /v1/projects                  my projects, a new one
+GET, PATCH, DELETE   /v1/projects/{id}             one of them, with its documents
+POST                 /v1/projects/{id}/documents   a file, as it is. Its name stands in a header
+DELETE               /v1/documents/{id}
+POST                 /v1/work/{id}                 only for our queue: read this document
 
 If something can't be done, the reply is `{"detail": "..."}` with one word, and the page has a
 sentence for each. Somebody else's project and one that doesn't exist get the same reply.
 """
 
+import asyncio
+import hashlib
 import logging
 import unicodedata
 import uuid
 from collections.abc import Callable, Coroutine
 from http import HTTPStatus
 from typing import Annotated, Any
+from urllib.parse import unquote
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -20,12 +26,28 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from pydantic import AfterValidator, BaseModel, Field
+from starlette.requests import ClientDisconnect
 
+from evidence_engine.documents.files import Files
+from evidence_engine.documents.google import GoogleDownError
 from evidence_engine.documents.login import LoginDownError, NotLoggedInError, Person
-from evidence_engine.documents.store import Project, Store, StoreDownError
+from evidence_engine.documents.reading.kinds import Kind, kind_of
+from evidence_engine.documents.store import (
+    BusyError,
+    Document,
+    OpenProject,
+    Project,
+    RefusedError,
+    Store,
+    StoreDownError,
+)
+from evidence_engine.documents.work import Queue, Reader, empty_trash
 from evidence_engine.logs import request_id
 
 log = logging.getLogger(__name__)
+
+MOST_BYTES = 20_000_000  # of one file
+MOST_NAME = 200  # signs of its name. The rest is cut off
 
 
 class _Route(APIRoute):
@@ -41,7 +63,11 @@ class _Route(APIRoute):
                 return await handle(request)
             except HTTPException, RequestValidationError:
                 raise  # they have their reply already
-            except (StoreDownError, LoginDownError) as error:
+            except ClientDisconnect:  # they have stopped an upload. Nobody reads this reply
+                return Response(status_code=HTTPStatus.BAD_REQUEST)
+            except BusyError:  # the queue has called twice. It comes back later
+                return JSONResponse({"detail": "busy"}, HTTPStatus.SERVICE_UNAVAILABLE)
+            except (StoreDownError, LoginDownError, GoogleDownError) as error:
                 why = f"{type(error).__name__}: {error}"
                 log.warning("projects can't be reached", extra={"why": why})
                 return JSONResponse({"detail": "projects_down"}, HTTPStatus.SERVICE_UNAVAILABLE)
@@ -53,31 +79,61 @@ class _Route(APIRoute):
 
 
 router = APIRouter(prefix="/v1", route_class=_Route)
+work = APIRouter(prefix="/v1", route_class=_Route)
+
+
+def _token(request: Request) -> str:
+    kind, _, token = request.headers.get("authorization", "").partition(" ")
+    if kind.lower() != "bearer":
+        raise NotLoggedInError("no token")
+    return token
+
+
+def _refused() -> HTTPException:
+    return HTTPException(HTTPStatus.UNAUTHORIZED, "log_in", {"WWW-Authenticate": "Bearer"})
 
 
 async def _who(request: Request) -> Person:
     """Only the token says who somebody is. No address and no field of a form ever does."""
-    kind, _, token = request.headers.get("authorization", "").partition(" ")
     try:
-        if kind.lower() != "bearer":
-            raise NotLoggedInError("no token")
+        token = _token(request)
         return await request.app.state.login.who(token)
     except NotLoggedInError:
-        bearer = {"WWW-Authenticate": "Bearer"}
-        raise HTTPException(HTTPStatus.UNAUTHORIZED, "log_in", bearer) from None
+        raise _refused() from None
+
+
+async def _our_queue(request: Request) -> None:
+    try:
+        token = _token(request)
+        await request.app.state.queue_login.check(token)
+    except NotLoggedInError as error:
+        log.warning("a stranger wants to be our queue", extra={"why": str(error)})
+        raise _refused() from None
 
 
 def _store(request: Request) -> Store:
     return request.app.state.store
 
 
+def _files(request: Request) -> Files:
+    return request.app.state.files
+
+
+def _queue(request: Request) -> Queue:
+    return request.app.state.queue
+
+
 Me = Annotated[Person, Depends(_who)]
 Here = Annotated[Store, Depends(_store)]
+Shelf = Annotated[Files, Depends(_files)]
+Line = Annotated[Queue, Depends(_queue)]
 
 
 def _one_line(text: str) -> str:
-    """A name without line breaks and double blanks. What a database can't keep is refused."""
-    text = " ".join(text.split())
+    """A name without line breaks and double blanks. What a database can't keep is refused.
+    An "ü" can be one sign, or a "u" and two dots. A Mac takes the second, and a search would then
+    find only one of them."""
+    text = unicodedata.normalize("NFC", " ".join(text.split()))
     if any(unicodedata.category(sign) in ("Cc", "Cs") for sign in text):
         raise ValueError("a sign that nobody can see")
     return text
@@ -105,11 +161,14 @@ async def new_project(given: Named, me: Me, store: Here) -> Project:
 
 
 @router.get("/projects/{project}")
-async def one_project(project: UUID, me: Me, store: Here) -> Project:
+async def one_project(project: UUID, me: Me, store: Here, queue: Line) -> OpenProject:
     found = await store.project(me.login, project)
     if found is None:
         raise _not_there()
-    return found
+    opened, forgotten = found
+    for document in forgotten:  # the program or the queue has lost them. Now they're found again
+        await _enqueue(queue, document)
+    return opened
 
 
 @router.patch("/projects/{project}")
@@ -121,6 +180,99 @@ async def rename_project(project: UUID, given: Named, me: Me, store: Here) -> Pr
 
 
 @router.delete("/projects/{project}", status_code=HTTPStatus.NO_CONTENT)
-async def delete_project(project: UUID, me: Me, store: Here) -> None:
+async def delete_project(project: UUID, me: Me, store: Here, files: Shelf) -> None:
     if not await store.delete_project(me.login, project):
         raise _not_there()
+    await empty_trash(store, files)
+
+
+# ---------------------------------------------------------------- documents
+def _file_name(request: Request) -> str:
+    """A header can hold plain letters only, so the page has encoded it as in an address."""
+    try:
+        name = _one_line(unquote(request.headers.get("x-file-name", ""), errors="strict"))
+    except ValueError:
+        name = ""
+    if not name:
+        raise HTTPException(HTTPStatus.UNPROCESSABLE_CONTENT, "unreadable")
+    return name[:MOST_NAME]
+
+
+async def _received(request: Request) -> bytes:
+    """The file, but never more than one may have, whatever its sender says about its size."""
+    said = request.headers.get("content-length", "")
+    file = bytearray()
+    if not (said.isdigit() and int(said) > MOST_BYTES):
+        async for part in request.stream():
+            file += part
+            if len(file) > MOST_BYTES:
+                break
+        else:
+            return bytes(file)
+    raise HTTPException(HTTPStatus.CONTENT_TOO_LARGE, "too_big")
+
+
+def _looked_at(file: bytes) -> tuple[Kind | None, bytes]:
+    return kind_of(file), hashlib.sha256(file).digest()
+
+
+async def _enqueue(queue: Queue, document: UUID) -> None:
+    """If the queue is down, the document waits. Whoever looks at the project next puts it in."""
+    try:
+        await queue.add(document)
+    except GoogleDownError as error:
+        log.warning("the queue is down", extra={"why": str(error)})
+
+
+@router.post("/projects/{project}/documents", status_code=HTTPStatus.CREATED)
+async def new_document(
+    project: UUID, request: Request, me: Me, store: Here, files: Shelf, queue: Line
+) -> Document:
+    """It's safe when this returns. The rest happens while nobody waits (work.py)."""
+    if not me.confirmed:  # otherwise a program could make a thousand accounts and fill them
+        raise HTTPException(HTTPStatus.FORBIDDEN, "confirm_first")
+    name = _file_name(request)
+    async with request.app.state.uploads:  # a few at a time: each file lies in our memory
+        file = await _received(request)
+        kind, fingerprint = await asyncio.to_thread(_looked_at, file)
+        if not file.strip():
+            raise HTTPException(HTTPStatus.UNPROCESSABLE_CONTENT, "no_text")
+        if kind is None:
+            raise HTTPException(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "wrong_kind")
+        try:
+            made, place = await store.new_document(
+                me.login, project, name, kind, len(file), fingerprint
+            )
+        except RefusedError as error:
+            if str(error) == "not_there":
+                raise _not_there() from None
+            raise HTTPException(HTTPStatus.CONFLICT, str(error)) from None
+        try:
+            await files.put(place, file)
+        except BaseException:  # half an upload is none
+            await store.delete_document(me.login, made.id)
+            raise
+    if not await store.has_document(me.login, made.id):
+        # Somebody has deleted it while its file was still on the way.
+        await files.delete(place)
+        raise _not_there()
+    await _enqueue(queue, made.id)
+    return made
+
+
+@router.delete("/documents/{document}", status_code=HTTPStatus.NO_CONTENT)
+async def delete_document(document: UUID, me: Me, store: Here, files: Shelf) -> None:
+    if not await store.delete_document(me.login, document):
+        raise _not_there()
+    await empty_trash(store, files)
+
+
+# ---------------------------------------------------------------- the queue calls
+@work.post(
+    "/work/{document}",
+    status_code=HTTPStatus.NO_CONTENT,
+    dependencies=[Depends(_our_queue)],
+)
+async def read_document(document: UUID, store: Here, files: Shelf) -> None:
+    """Any reply but this one, and the queue calls again."""
+    await Reader(store, files).read(document)

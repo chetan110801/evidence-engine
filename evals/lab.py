@@ -35,8 +35,10 @@ from evals import cases, laptop
 from evals.__main__ import run_case, scores
 from evals.judges import rules
 from evidence_engine.api import create_app
+from evidence_engine.documents.files import Files
 from evidence_engine.documents.login import Login
 from evidence_engine.documents.store import Store
+from evidence_engine.documents.work import Reader
 from evidence_engine.pipeline import DEADLINE
 from evidence_engine.records import ReadPaper, Run, Stance
 from evidence_engine.services.interface import Json, ServiceError, Services
@@ -233,10 +235,15 @@ def create_lab(
     pace: float = 1.0,
     login: Login | None = None,
     store: Store | None = None,
+    files: Files | None = None,
 ) -> FastAPI:
     """`pace`: 1 answers as slowly as the real services did, 0 at once."""
     services = LabServices(live, pace)
-    app = create_app(services, LabLimit(services), login=login, store=store)
+    files = files or laptop.Folder()
+    queue = laptop.HereAndNow(Reader(store, files)) if store else None
+    app = create_app(
+        services, LabLimit(services), login=login, store=store, files=files, queue=queue
+    )
     records = Records()
     logging.getLogger("evidence_engine.request").addHandler(records)
 

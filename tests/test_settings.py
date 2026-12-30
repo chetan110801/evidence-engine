@@ -35,9 +35,9 @@ def test_defaults() -> None:
 def test_a_database_without_a_login_never_starts(
     monkeypatch: pytest.MonkeyPatch, name: str, value: str
 ) -> None:
-    """Nor the other way round. Only with both does anybody know whose documents these are."""
+    """Nor the other way round, nor without a place for the files."""
     monkeypatch.setenv(name, value)
-    with pytest.raises(ValidationError, match="belong together") as error:
+    with pytest.raises(ValidationError, match=r"need these as well: .*FILES_BUCKET") as error:
         _from_environment_only()
     assert "secret" not in str(error.value)
 

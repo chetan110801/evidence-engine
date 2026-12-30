@@ -7,6 +7,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useR
 import { ACCOUNTS, logOut, lookAgain, type Person, watch } from "../lib/login.ts";
 import { myProjects, type Project, Trouble } from "../lib/projects.ts";
 import { troubleText } from "../lib/texts.ts";
+import { uploads } from "../lib/uploads.ts";
 import { Button } from "../ui/button.tsx";
 import { Sheet, SheetClose, SheetContent, SheetTrigger } from "../ui/sheet.tsx";
 import { Said } from "./Said.tsx";
@@ -17,12 +18,15 @@ type Mine = {
   projects?: Project[]; // undefined: still on their way
   trouble?: string; // why they didn't come, in one word
   load: () => void;
-  put: (project: Project) => void; // a new one, or one that has changed
+  put: (project: Project) => void; // a new one, or what is true about one now
   drop: (id: string) => void;
   leave: () => Promise<void>;
 };
 
 const Here = createContext<Mine | undefined>(undefined);
+
+/** The one that changed last stands first, as in the API's list. */
+const newest = (a: Project, b: Project) => Date.parse(b.changed) - Date.parse(a.changed);
 
 export function useMine(): Mine {
   const mine = useContext(Here);
@@ -44,6 +48,7 @@ export function Frame({ children }: { children: ReactNode }) {
   // A new load of the page, not only a new view: nothing of this person stays in the memory.
   const toTheDoor = () => {
     const wanted = encodeURIComponent(location.pathname + location.search);
+    uploads.clear();
     if (!leaving.current) location.replace(`/login/?next=${wanted}`);
   };
 
@@ -61,6 +66,12 @@ export function Frame({ children }: { children: ReactNode }) {
       else setTrouble(reason);
     });
   }, []);
+
+  const put = useCallback(
+    (one: Project) => setProjects((all) => all && [one, ...all.filter(({ id }) => id !== one.id)].sort(newest)),
+    [],
+  );
+  const drop = useCallback((gone: string) => setProjects((all) => all?.filter(({ id }) => id !== gone)), []);
 
   const mail = person?.mail;
   useEffect(() => {
@@ -81,8 +92,8 @@ export function Frame({ children }: { children: ReactNode }) {
     projects,
     trouble,
     load,
-    put: (one) => setProjects((all) => [one, ...(all ?? []).filter(({ id }) => id !== one.id)]),
-    drop: (gone) => setProjects((all) => all?.filter(({ id }) => id !== gone)),
+    put,
+    drop,
     leave: async () => {
       leaving.current = true;
       await logOut();

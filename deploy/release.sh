@@ -5,15 +5,13 @@
 #   deploy/release.sh undo                       send the visitors back to the version before
 #
 # Needs gcloud, signed in, with the project set, and two secrets in Secret Manager. A third one,
-# langsmith-api-key, brings traces. With FIREBASE_PROJECT=... people can log in and have projects.
-# That takes two more secrets, the addresses of the database: database-url is the one of the app,
-# and database-owner-url may change the tables.
+# langsmith-api-key, brings traces. With FIREBASE_PROJECT=... people can log in and add documents.
+# That takes deploy/setup.sh once, and two more secrets, the addresses of the database: database-url
+# is the one of the app, and database-owner-url may change the tables.
 # Never run against Google Cloud yet: tests/test_release.py runs it with a stand-in for gcloud.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-
-SERVICE=${SERVICE:-evidence-engine}
-REGION=${REGION:-asia-southeast1} # Singapore: next to the database (docs/DESIGN.md, section 15)
+source deploy/names.sh
 
 run() { gcloud run "$@" --region "$REGION" --quiet; }
 
@@ -54,11 +52,15 @@ fi
 
 settings=RELEASE=$release,PAGE_ORIGIN=$PAGE_ORIGIN,LANGSMITH_PROJECT=$SERVICE
 smoke=()
+account=()
 if [ -n "${FIREBASE_PROJECT:-}" ]; then
+  own_documents
+  account=(--service-account "$APP")
   app=$(newest database-url)
   owner=$(newest database-owner-url)
   keys+=,DATABASE_URL=database-url:$app
-  settings+=,FIREBASE_PROJECT=$FIREBASE_PROJECT
+  settings+=,FIREBASE_PROJECT=$FIREBASE_PROJECT,FILES_BUCKET=$BUCKET,WORK_ACCOUNT=$CALLER
+  settings+=,WORK_QUEUE=projects/$PROJECT/locations/$REGION/queues/$QUEUE,API_ADDRESS=$ADDRESS
   smoke=(--projects)
   # The tables first. Until the end of this script, the version before works with them as well.
   DATABASE_URL=$(gcloud secrets versions access "$app" --secret database-url)
@@ -73,9 +75,11 @@ old=$(version percent 100 revisionName 2>/dev/null || true)
 if [ -z "$old" ]; then without_visitors=(); fi # the very first version: nobody to keep away
 
 # One container at most: the limits per visitor live in its memory, and it caps the bill.
+# The memory: four uploads of 20 MB and one document being read (512 MB at most). The time: nothing
+# may take longer than that reading, and three minutes are its limit (documents/reading/).
 run deploy "$SERVICE" --source . --tag candidate ${without_visitors[@]+"${without_visitors[@]}"} \
-  --allow-unauthenticated --max-instances 1 --concurrency 40 --cpu 1 --memory 512Mi --timeout 60 \
-  --set-env-vars "$settings" \
+  --allow-unauthenticated --max-instances 1 --concurrency 40 --cpu 1 --memory 1Gi --timeout 300 \
+  ${account[@]+"${account[@]}"} --set-env-vars "$settings" \
   --set-secrets "$keys"
 
 if ! uv run --locked python -m evals.smoke "$(version tag candidate url)" ${smoke[@]+"${smoke[@]}"}; then

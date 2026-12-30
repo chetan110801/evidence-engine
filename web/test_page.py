@@ -28,7 +28,6 @@ from evidence_engine.services.saved import SavedServices
 from evidence_engine.services.traces import Traces
 from evidence_engine.settings import get_settings
 from tests.browser import BUILT, browser_at, everybody_can_use, press, running, slow_phone
-from tests.conftest import nobody_outside  # noqa: F401 - the rule for all tests
 
 SAVED = Path(__file__).parent / "lib" / "examples"
 CLAIM = "Power posing increases testosterone"

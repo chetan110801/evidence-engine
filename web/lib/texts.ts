@@ -132,6 +132,36 @@ export function troubleText(reason: string): string {
       return "There's no such project. It may have been deleted, or it belongs to another account.";
     case "unreadable":
       return "This name can't be used. Please try another one.";
+    // Why a file doesn't get in
+    case "confirm_first":
+      return "Please confirm first that your address is yours. The link stands in the mail that we've sent you.";
+    case "too_big":
+      return "This file has more than 20 MB, and that's the most we can take.";
+    case "wrong_kind":
+      return "We can read PDF, Word (.docx) and text files. This is something else.";
+    case "not_here":
+      return "Your browser can't open it. If it's a folder, open it and add the files in it.";
+    case "already_there":
+      return "You already have this one.";
+    case "too_many_documents":
+      return "There can be 20 documents in a project. Delete one first.";
+    case "no_room":
+      return "All your files together may have 100 MB. Delete one that you don't need any more.";
+    // Why nobody can read it
+    case "no_text":
+      return "There's no text in it. If it's a scan, its pages are pictures, and we can't read those yet.";
+    case "locked":
+      return "It's locked with a password. Save a copy without one, and add that.";
+    case "damaged":
+      return "This file is damaged. Can you open it yourself?";
+    case "too_many_pages":
+      return "All your documents together may have 1,000 pages. With this one, there would be more.";
+    case "too_hard":
+      return "Reading it took too long, so we've stopped. Save it once more as a PDF, and add that.";
+    case "lost":
+      return "It broke off on its way to us. Please add it again.";
+    case "our_mistake":
+      return "We couldn't read it, and that's a mistake of ours. We can see it in our log.";
     case "offline":
     case "network-request-failed":
       return "We can't be reached. Are you online?";
@@ -139,4 +169,16 @@ export function troubleText(reason: string): string {
     default:
       return "Something went wrong on our side. Please try again.";
   }
+}
+
+/** Below a document that was read only in part. */
+export const picturesText = (pictures: number, pages: number) =>
+  pictures === 1
+    ? `1 of its ${pages} pages is a picture, which we can't read.`
+    : `${pictures} of its ${pages} pages are pictures, which we can't read.`;
+
+/** For whoever listens to the page: "Documents: 1 being read, 2 ready". */
+export function newsText(numbers: Record<string, number>): string {
+  const some = Object.entries(numbers).filter(([, number]) => number);
+  return some.length ? `Documents: ${some.map(([what, number]) => `${number} ${what}`).join(", ")}` : "";
 }

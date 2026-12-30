@@ -9,6 +9,7 @@ GET  /health     "ok". The page calls it when it opens, so that a sleeping conta
     uvicorn --factory evidence_engine.api:create_app
 """
 
+import asyncio
 import logging
 from collections.abc import AsyncGenerator, AsyncIterable
 from contextlib import aclosing, asynccontextmanager, nullcontext
@@ -24,8 +25,10 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field
 
 from evidence_engine.documents import api as documents
-from evidence_engine.documents.login import FirebaseLogin, Login
+from evidence_engine.documents.files import Bucket, Files
+from evidence_engine.documents.login import FirebaseLogin, Login, QueueLogin
 from evidence_engine.documents.store import Store
+from evidence_engine.documents.work import CloudTasks, Queue
 from evidence_engine.logs import configure_logging, request_id
 from evidence_engine.pipeline import DEADLINE, Event, answer
 from evidence_engine.records import Answer, Papers, Problem, Report, Run, StepDone
@@ -47,6 +50,9 @@ EVENTS: dict[type, str] = {
 }
 
 
+UPLOADS = 4  # at the same moment. Each holds a file of up to 20 MB in our memory
+
+
 class Question(BaseModel):
     text: str = Field(max_length=5000)  # far above our limit, whose message is friendlier
 
@@ -58,6 +64,8 @@ def create_app(
     traces: bool = True,
     login: Login | None = None,
     store: Store | None = None,
+    files: Files | None = None,
+    queue: Queue | None = None,
 ) -> FastAPI:
     """The live app, or one with other services for tests, the lab and the load test."""
     settings = get_settings()
@@ -77,6 +85,11 @@ def create_app(
             app.state.traces = Traces(client, settings) if traces else None
             app.state.login = login or FirebaseLogin(client, settings.firebase_project or "")
             app.state.store = store
+            here, account = settings.api_address or "", settings.work_account or ""
+            app.state.files = files or Bucket(client, settings.files_bucket or "")
+            app.state.queue = queue or CloudTasks(client, settings.work_queue or "", here, account)
+            app.state.queue_login = QueueLogin(client, here, account)
+            app.state.uploads = asyncio.Semaphore(UPLOADS)
             yield
 
     app = FastAPI(title="Evidence Engine", lifespan=lifespan, docs_url=None, redoc_url=None)
@@ -84,7 +97,7 @@ def create_app(
         CORSMiddleware,
         allow_origins=[settings.page_origin],
         allow_methods=["GET", "POST", "PATCH", "DELETE"],
-        allow_headers=["Content-Type", "Authorization"],
+        allow_headers=["Content-Type", "Authorization", "X-File-Name"],
     )
 
     @app.exception_handler(RequestValidationError)
@@ -133,6 +146,8 @@ def create_app(
 
     if store:
         app.include_router(documents.router)
+        if queue is None:  # Google's queue calls from outside. Any other one is inside the program
+            app.include_router(documents.work)
     return app
 
 
