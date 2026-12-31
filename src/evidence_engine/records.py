@@ -19,7 +19,14 @@ type Kind = Literal["claim", "question"]
 type Stance = Literal["supports", "contradicts", "answers", "doesnt_say"]
 type Label = Literal["Supported", "Contradicted", "Papers disagree", "Not enough evidence"]
 type Reason = Literal[
-    "empty", "too_long", "slow_down", "search_down", "used_up", "no_answer", "broken"
+    "empty",
+    "too_long",
+    "slow_down",
+    "search_down",
+    "used_up",
+    "no_answer",
+    "projects_down",
+    "broken",
 ]
 
 type Doubt = Literal[
@@ -105,6 +112,14 @@ class Step(BaseModel):
         """Seconds since it began, with the pause before a repeat."""
         return time.perf_counter() - self._began
 
+    def took(self, usage: dict[str, Any] | None) -> None:
+        """One more call to a model, and what it says about its tokens and its price."""
+        usage = usage or {}
+        self.calls += 1
+        self.tokens_read += usage.get("prompt_tokens") or usage.get("total_tokens") or 0
+        self.tokens_written += usage.get("completion_tokens") or 0
+        self.cost += usage.get("cost") or 0.0
+
     def done(self, **out: object) -> StepDone:
         return StepDone(**self.model_dump(), out=out)
 
@@ -115,41 +130,16 @@ class StepDone(Step):
     out: dict[str, Any]
 
 
-class Run(BaseModel):
-    """One request from start to end: the line in the log, and the file of a test run."""
+class Measured(BaseModel):
+    """What every request leaves behind, whatever it asks: its steps, and what they took."""
 
     request_id: str = Field(default_factory=lambda: uuid.uuid4().hex[:12])
     time: datetime = Field(default_factory=lambda: datetime.now(UTC))
-    text: str
     release: str
     model: str
-
-    kind: Kind | None = None
-    query: str | None = None
-    query_by: Literal["model", "code"] | None = None
-    found: int | None = None  # how many papers match the query
-    incomplete: bool = False  # the search ran out of time and says so
-    given: list[Paper] = []  # what the model read, in this order
-    retracted: list[Paper] = []  # shown apart, never counted
-    left_out: dict[str, int] = {}  # reason: how many
-    form: dict[str, int] = {}  # what the model filled in, counted before the check
-    judgements: list[Judgement] = []
-    sentences: list[Sentence] = []
-    dropped: list[Dropped] = []
-    label: Label | None = None
     problem: Reason | None = None
     left: bool = False  # the visitor closed the page before the end
     steps: list[Step] = []
-
-    @computed_field
-    @property
-    def supports(self) -> int:
-        return sum(j.stance == "supports" for j in self.judgements)
-
-    @computed_field
-    @property
-    def contradicts(self) -> int:
-        return sum(j.stance == "contradicts" for j in self.judgements)
 
     @computed_field
     @property
@@ -173,8 +163,59 @@ class Run(BaseModel):
         finally:
             step.seconds = round(step.so_far(), 3)
 
+    def done(self, step: Step, **out: object) -> StepDone:
+        return step.done(**out)
+
+
+class Run(Measured):
+    """One request about papers from start to end: the line in the log, and the file of a test
+    run."""
+
+    text: str
+    kind: Kind | None = None
+    query: str | None = None
+    query_by: Literal["model", "code"] | None = None
+    found: int | None = None  # how many papers match the query
+    incomplete: bool = False  # the search ran out of time and says so
+    given: list[Paper] = []  # what the model read, in this order
+    retracted: list[Paper] = []  # shown apart, never counted
+    left_out: dict[str, int] = {}  # reason: how many
+    form: dict[str, int] = {}  # what the model filled in, counted before the check
+    judgements: list[Judgement] = []
+    sentences: list[Sentence] = []
+    dropped: list[Dropped] = []
+    label: Label | None = None
+
+    @computed_field
+    @property
+    def supports(self) -> int:
+        return sum(j.stance == "supports" for j in self.judgements)
+
+    @computed_field
+    @property
+    def contradicts(self) -> int:
+        return sum(j.stance == "contradicts" for j in self.judgements)
+
+
+class Asked(Measured):
+    """A question to somebody's own documents, in numbers. The question, the documents and the
+    answer belong to their owner. No word of them is in here, so none gets into a log."""
+
+    embedding_model: str
+    rerank_model: str
+    out: dict[str, dict[str, Any]] = {}  # what came out of each step, as the page hears it
+    says: bool | None = None  # do the documents say something about it?
+
+    def done(self, step: Step, **out: object) -> StepDone:
+        self.out[step.name] = out
+        return super().done(step, **out)
+
 
 # ---------------------------------------------------------------- what the page sends
+
+
+class Question(Record):
+    text: str = Field(max_length=5000)  # far above our limit, whose message is friendlier
 
 
 class Report(Record):

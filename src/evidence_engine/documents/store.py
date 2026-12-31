@@ -9,7 +9,7 @@ Three rules hold for each of them:
 """
 
 import json
-from collections.abc import AsyncGenerator, Sequence
+from collections.abc import AsyncGenerator, Mapping, Sequence
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any, Literal, LiteralString, Self
@@ -27,6 +27,9 @@ MOST_BYTES = 100_000_000  # of all files of one account
 MOST_PAGES = 1000  # of all documents of one account
 MOST_TRIES = 3  # to read a document
 LOST_AFTER = 300  # seconds. A reading that began longer ago has died: none may take so long
+# How much the first places of a list count more than the later ones, when two lists are joined. 60
+# is the number from the paper that proposed this (Cormack and others, 2009), and most still use it.
+RANKS = 60
 
 
 class StoreDownError(Exception):
@@ -70,6 +73,48 @@ class Document(BaseModel):
 
 class OpenProject(_Row):
     documents: list[Document]
+
+
+class Passage(BaseModel):
+    """A piece of a document, as the search and the models see it."""
+
+    document: UUID
+    name: str  # of its document
+    place: int  # in its document, counted from 0
+    page: int | None
+    heading: str
+    text: str
+    marks: list[tuple[int, str, int]] = []  # what is where in the text: reading/cut.py
+    by_words: int | None = None  # its rank in each of the two searches, counted from 1
+    by_meaning: int | None = None
+
+    @property
+    def whole(self) -> str:
+        """With what it belongs to. "The tenant pays for a new one" alone doesn't say: a new lock,
+        after a lost key."""
+        return "\n".join(filter(None, (self.name, self.heading, self.text)))
+
+
+class Piece(BaseModel):
+    """A passage as the page shows it."""
+
+    place: int
+    page: int | None
+    heading: str
+    text: str
+    marks: list[tuple[int, str, int]]  # what is where in the text: reading/cut.py
+
+
+class OpenDocument(BaseModel):
+    """The text of a document, or a part of it. All its pieces, one after the other, are the
+    whole."""
+
+    id: UUID
+    name: str
+    kind: Literal["pdf", "word", "text"]
+    pages: int
+    length: int  # so many pieces it has
+    pieces: list[Piece] = []
 
 
 class Job(BaseModel):
@@ -157,10 +202,22 @@ class Store:
             )
         return made[0] if made else None
 
-    async def project(self, login: str, project: UUID) -> tuple[OpenProject, list[UUID]] | None:
+    async def has_project(self, login: str, project: UUID) -> bool:
+        async with self._of(login) as db:
+            found = await db.execute(
+                "select 1 from project where id = %s and owner = me()", [project]
+            )
+            return found.rowcount == 1
+
+    async def project(
+        self, login: str, project: UUID, model: str
+    ) -> tuple[OpenProject, list[UUID]] | None:
         """One of them with its documents, and which of these have waited too long: somebody has to
         put them into the queue once more. None if there is no such project, or if it belongs to
-        somebody else. Nobody learns which."""
+        somebody else. Nobody learns which.
+
+        `model` makes the embeddings today. A document is "ready" for its owner when each of its
+        passages has one from this model. After a change of the model, that takes a moment again."""
         async with self._of(login) as db:
             found = await _all(
                 db,
@@ -171,18 +228,27 @@ class Store:
             if not found:
                 return None
             forgotten = await db.execute(
-                """update document set state = 'waiting', changed = now()
-                   where project = %s and owner = me() and state in ('waiting', 'reading')
-                     and changed < now() - make_interval(secs => %s) returning id""",
-                [project, LOST_AFTER],
+                """update document set changed = now(),
+                     state = case when state = 'ready' then state else 'waiting' end
+                   where project = %s and owner = me() and state <> 'failed'
+                     and changed < now() - make_interval(secs => %s)
+                     and (state <> 'ready' or exists (
+                       select 1 from passage where passage.document = document.id
+                         and passage.owner = me() and model is distinct from %s))
+                   returning id""",
+                [project, LOST_AFTER, model],
             )
             again = [document for (document,) in await forgotten.fetchall()]
             documents = await _all(
                 db,
                 Document,
-                """select id, name, kind, state, problem, pages, pictures, since from document
-                   where project = %s and owner = me() order by since, id""",
-                [project],
+                """select id, name, kind, problem, pages, pictures, since,
+                     case when state = 'ready' and exists (
+                       select 1 from passage where passage.document = document.id
+                         and passage.owner = me() and model is distinct from %s)
+                       then 'reading' else state end as state
+                   from document where project = %s and owner = me() order by since, id""",
+                [model, project],
             )
         return OpenProject(**dict(found[0]), documents=documents), again
 
@@ -254,6 +320,30 @@ class Store:
                 "select 1 from document where id = %s and owner = me()", [document]
             )
             return found.rowcount == 1
+
+    async def text(self, login: str, document: UUID, first: int, last: int) -> OpenDocument | None:
+        """The pieces from the first to the last of these places, as far as they exist."""
+        async with self._of(login) as db:
+            found = await _all(
+                db,
+                OpenDocument,
+                """select id, name, kind, pages,
+                     (select count(*) from passage
+                      where passage.document = document.id and passage.owner = me()) as length
+                   from document where id = %s and owner = me()""",
+                [document],
+            )
+            if not found:
+                return None
+            pieces = await _all(
+                db,
+                Piece,
+                """select place, page, heading, text, marks from passage
+                   where document = %s and owner = me() and place between %s and %s
+                   order by place""",
+                [document, first, last],
+            )
+        return found[0].model_copy(update={"pieces": pieces})
 
     async def delete_document(self, login: str, document: UUID) -> bool:
         """Its passages go with it, and the name of its file into the trash (tables/)."""
@@ -348,6 +438,87 @@ class Store:
                 [job.document, job.tries],
             )
 
+    # ------------------------------------------------------------ finding a passage
+    async def without_embedding(self, document: UUID, model: str) -> list[Passage]:
+        """The passages of a document that has been read, and of which the search doesn't know the
+        meaning yet: they have no numbers, or some of another model."""
+        async with self._for_owner_of(document) as db:
+            return await _all(
+                db,
+                Passage,
+                """select passage.document, name, place, page, heading, text
+                   from passage join document
+                     on document.id = passage.document and document.owner = me()
+                   where passage.document = %s and passage.owner = me()
+                     and model is distinct from %s
+                   order by place""",
+                [document, model],
+            )
+
+    async def keep_embeddings(
+        self, document: UUID, model: str, embeddings: Mapping[int, Sequence[float]]
+    ) -> None:
+        """For each place its numbers. If somebody has deleted the document, there's nobody left to
+        give them to."""
+        async with self._for_owner_of(document) as db:
+            await db.execute(
+                """update passage set model = %s, embedding = given.numbers::halfvec
+                   from unnest(%s::int[], %s::text[]) as given (place, numbers)
+                   where document = %s and owner = me() and passage.place = given.place""",
+                [model, [*embeddings], [json.dumps(n) for n in embeddings.values()], document],
+            )
+
+    async def find(
+        self,
+        login: str,
+        project: UUID,
+        question: str,
+        embedding: Sequence[float],
+        model: str,
+        most: int,
+    ) -> list[Passage]:
+        """The passages of a project that fit a question best. Two searches look at all of them: one
+        for any of its words, the other for its meaning. What stands high in one list, or in both,
+        comes first. Of two that are equal, it's the one whose meaning is closer."""
+        async with self._of(login) as db:
+            return await _all(
+                db,
+                Passage,
+                """with asked as (
+                     select string_agg(quote_literal(lexeme), ' | ')::tsquery as words
+                     from unnest(to_tsvector('english', %(question)s))
+                   ), mine as (
+                     select passage.*, document.name
+                     from passage join document
+                       on document.id = passage.document and document.owner = me()
+                     where project = %(project)s and passage.owner = me()
+                   ), by_words as (
+                     select document, place, row_number() over (
+                       order by ts_rank(mine.words, asked.words) desc, document, place) as rank
+                     from mine, asked where mine.words @@ asked.words order by rank limit %(most)s
+                   ), by_meaning as (
+                     select document, place, row_number() over (
+                       order by embedding <=> %(embedding)s::halfvec, document, place) as rank
+                     from mine where model = %(model)s order by rank limit %(most)s
+                   )
+                   select document, name, place, page, heading, text, marks,
+                     by_words.rank as by_words, by_meaning.rank as by_meaning
+                   from by_words full join by_meaning using (document, place)
+                     join mine using (document, place)
+                   order by coalesce(1.0 / (%(ranks)s + by_words.rank), 0)
+                     + coalesce(1.0 / (%(ranks)s + by_meaning.rank), 0) desc,
+                     by_meaning.rank, document, place
+                   limit %(most)s""",
+                {
+                    "question": question,
+                    "project": project,
+                    "embedding": json.dumps(embedding),
+                    "model": model,
+                    "most": most,
+                    "ranks": RANKS,
+                },
+            )
+
     # ------------------------------------------------------------ files that have to go
     async def trash(self, most: int = 100) -> list[str]:
         async with self._transaction() as db:
@@ -360,7 +531,10 @@ class Store:
 
 
 async def _all[Row: BaseModel](
-    db: AsyncConnection, kind: type[Row], query: LiteralString, values: Sequence[Any] = ()
+    db: AsyncConnection,
+    kind: type[Row],
+    query: LiteralString,
+    values: Sequence[Any] | Mapping[str, Any] = (),
 ) -> list[Row]:
     async with db.cursor(row_factory=class_row(kind)) as cursor:
         await cursor.execute(query, values)

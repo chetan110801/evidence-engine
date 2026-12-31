@@ -10,8 +10,7 @@ import httpx2
 import pytest
 
 from evals import laptop
-from evals.lab import create_lab
-from evidence_engine.documents.store import Store
+from evals.lab import LabStore, create_lab
 from tests.browser import SITE, Visit, browser_at, running
 from tests.conftest import database, nobody_outside  # noqa: F401 - fixtures
 
@@ -39,7 +38,7 @@ def site(database, people, tmp_path, monkeypatch):  # noqa: F811
         laptop.like_a_new_project()
     except httpx2.ConnectError:
         pytest.fail("needs the login: docker compose up -d --wait")
-    store = Store(laptop.APP.format(database), wait=2)
+    store = LabStore(laptop.APP.format(database), wait=2)
     own = {"store": store, "files": laptop.Folder(tmp_path / "files")}
     with running(create_lab(pace=0, login=laptop.LaptopLogin(), **own)):
         yield SITE

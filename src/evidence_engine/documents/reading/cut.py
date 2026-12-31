@@ -7,7 +7,7 @@ one passage.
 """
 
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -19,6 +19,7 @@ AIM = 1600  # about 400 tokens
 LEAST = 400  # behind less than that, a heading begins no new passage
 TABLE = 4800  # a larger table is cut between two rows
 PARAGRAPH = "\n\n"  # between two blocks
+LONGEST = 120  # letters of a heading, where it says which section something is from
 
 # The end of a sentence, but not the full stop in "J. Smith", "Smith et al. (2010)" or "Art. 5".
 _SENTENCE = re.compile(
@@ -37,6 +38,22 @@ class Passage:
     # At a place of the text: page 4 begins; a heading of level 2, a table; the paragraph has begun
     # in the passage before.
     marks: tuple[Mark, ...]
+
+
+def where(
+    heading: str, page: int | None, text: str, marks: Sequence[tuple[int, str, int]], letter: int
+) -> tuple[str, int | None]:
+    """The heading above this letter of a passage, and the page on which it stands. Short sections
+    share a passage, and that is named after the first of them. A page can turn in it, too."""
+    headings = [at for at, what, _ in marks if what == "heading"]
+    first = 0  # where its first text begins. The headings above that have given it its name
+    while first in headings and (end := text.find(PARAGRAPH, first)) >= 0:
+        first = end + len(PARAGRAPH)
+    above = [at for at in headings if first < at <= letter]
+    if above:
+        heading = text[above[-1] :].partition(PARAGRAPH)[0][:LONGEST]
+    turned = [number for at, what, number in marks if what == "page" and at <= letter]
+    return heading, turned[-1] if turned else page
 
 
 @dataclass(frozen=True)
@@ -108,7 +125,7 @@ def _size(text: str) -> int:
 
 
 def _where(path: list[tuple[int, str]]) -> str:
-    return " › ".join(text[:120] for _, text in path[-3:])
+    return " › ".join(text[:LONGEST] for _, text in path[-3:])
 
 
 def _parts(block: Block) -> Iterator[_Part]:

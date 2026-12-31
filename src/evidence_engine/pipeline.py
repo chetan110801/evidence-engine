@@ -4,15 +4,15 @@ LangGraph carries it from step to step, repeats a call that failed, and turns to
 repeat fails, too. All ways stand together at the end of this file. No model ever chooses one, so
 there is no agent.
 
-The time is ours: LangGraph can stop a single step, but has no deadline for a whole request. The
-record is ours, too. After each step the page hears what came out of it (`StepDone`), and that is
-taken from the record we keep anyway. So the page can't tell another story than the log.
+The record is ours. After each step the page hears what came out of it (`StepDone`), and that is
+taken from the record we keep anyway. So the page can't tell another story than the log. How long
+we wait for others stands in waiting.py.
 """
 
 import asyncio
 from collections import Counter
 from collections.abc import AsyncGenerator, Sequence
-from contextlib import aclosing, asynccontextmanager
+from contextlib import aclosing
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -20,7 +20,7 @@ from langgraph.errors import NodeError
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
-from langgraph.types import Command, RetryPolicy
+from langgraph.types import Command
 
 from evidence_engine.records import (
     Answer,
@@ -31,7 +31,6 @@ from evidence_engine.records import (
     ReadPaper,
     Reason,
     Run,
-    Step,
     StepDone,
 )
 from evidence_engine.services.interface import Json, ServiceError, Services, UsedUpError
@@ -40,20 +39,11 @@ from evidence_engine.steps.check import Row, check
 from evidence_engine.steps.judge import judge
 from evidence_engine.steps.prepare import prepare
 from evidence_engine.steps.search import search
+from evidence_engine.waiting import ONCE_MORE, within
 
 # Seconds. One deadline for everything, and a share of it for each step that waits for others.
 DEADLINE, FOR_QUERY, FOR_SEARCH, FOR_JUDGE = 25.0, 3.0, 6.0, 15.0
 
-# Repeats happen here and nowhere else: if every layer repeated, calls would multiply. LangGraph
-# adds up to a second to the pause, at random: many clients that failed together don't come back
-# together.
-PAUSE = 0.1
-LONGEST_PAUSE = PAUSE + 1.0
-ONCE_MORE = RetryPolicy(
-    max_attempts=2,
-    initial_interval=PAUSE,
-    retry_on=lambda error: isinstance(error, ServiceError) and error.again,
-)
 # What the page hears when a step fails for good. The query isn't here: without it we go on.
 REASONS: dict[str, Reason] = {"search": "search_down", "judge": "no_answer"}
 
@@ -95,33 +85,12 @@ async def answer(run: Run, services: Services) -> AsyncGenerator[Event]:
             yield event
 
 
-@asynccontextmanager
-async def _within(seconds: float, name: str, request: Request) -> AsyncGenerator[Step]:
-    """A step that waits for others: its line in the record, and its limit. A repeat goes on with
-    both, so there is one only if there's time for it."""
-    now = asyncio.get_running_loop().time
-    with request.run.step(name) as step:
-        end = min(request.end, now() + seconds - step.so_far())
-        try:
-            async with asyncio.timeout_at(end):
-                yield step
-        except TimeoutError:
-            step.problem = "out of time"
-            error = ServiceError(step.problem)
-            error.again = False
-            raise error from None
-        except ServiceError as error:
-            step.problem = str(error)
-            error.again = error.again and now() + LONGEST_PAUSE < end
-            raise
-
-
 # ---------------------------------------------------------------- the steps
 
 
 async def _query(state: State, runtime: Around) -> Json:
     request, run = runtime.context, runtime.context.run
-    async with _within(FOR_QUERY, "query", request) as step:
+    async with within(FOR_QUERY, "query", run, request.end) as step:
         wanted = await query.by_model(run.text, run.model, step, request.services)
     return _wants(wanted, runtime)
 
@@ -135,7 +104,7 @@ def _wants(wanted: query.Query, runtime: Around) -> Json:
 
 async def _search(state: State, runtime: Around) -> Json:
     request, run = runtime.context, runtime.context.run
-    async with _within(FOR_SEARCH, "search", request) as step:
+    async with within(FOR_SEARCH, "search", run, request.end) as step:
         found = await search(state.query, step, request.services)
     run.found, run.incomplete = found.total, found.incomplete
     runtime.stream_writer(
@@ -169,7 +138,7 @@ async def _prepare(state: State, runtime: Around) -> Json:
 
 async def _judge(state: State, runtime: Around) -> Json:
     request, run = runtime.context, runtime.context.run
-    async with _within(FOR_JUDGE, "judge", request) as step:
+    async with within(FOR_JUDGE, "judge", run, request.end) as step:
         form = await judge(run.text, state.kind, state.papers, run.model, step, request.services)
     run.form = Counter(row.stance for row in form.papers) | {"sentences": len(form.answer)}
     runtime.stream_writer(step.done(**run.form))

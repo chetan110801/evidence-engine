@@ -6,13 +6,15 @@ import sys
 from evidence_engine.monitor import (
     called_wrong,
     main,
+    own_summary,
     percentile,
     read,
+    read_own,
     read_reports,
     share,
     summary,
 )
-from evidence_engine.records import Dropped, Judgement, Run, Step
+from evidence_engine.records import Asked, Dropped, Judgement, Run, Step
 
 
 def run(seconds=1.0, **other):
@@ -84,6 +86,51 @@ def test_an_answer_that_visitors_call_wrong_is_listed_with_its_question():
         ]
 
 
+def own(seconds=1.0, **other):
+    """A question to somebody's own documents."""
+    out = {
+        "answer": {"sentences": 3},
+        "reorder": {"passages": 8, "by_words": 2, "by_meaning": 7, "best": 0.9},
+        "check": {"sentences": 2, "refused": {"the quote isn't in this passage": 1}},
+    }
+    steps = [Step(name="answer", seconds=seconds, cost=0.001)]
+    models = {"embedding_model": "e", "rerank_model": "r"}
+    asked = Asked.model_validate({"release": "r", "model": "m", "says": True} | models)
+    return asked.model_copy(update={"steps": steps, "out": out} | other)
+
+
+def test_the_numbers_of_the_questions_to_own_documents():
+    silent = {"reorder": {"passages": 8, "by_words": 4, "by_meaning": 8, "best": None}}
+    numbers = own_summary(
+        [
+            own(),
+            own(3.0, says=False, out=silent | {"answer": {"sentences": 0}, "check": {}}),
+            own(says=False, out={"search": {"passages": 0}}),  # an empty project
+            own(9.0, problem="no_answer", says=None, out={}),
+        ]
+    )
+    assert (numbers["requests"], numbers["problems"]) == (4, {"no_answer": 1})
+    assert numbers["seconds"]["answer"] == {"half": 1.0, "95 of 100": 3.0}
+    assert numbers["cost"]["one request"] == 0.001
+    assert numbers["the documents don't say"] == 0.667
+    assert numbers["sentences refused"] == 0.333
+    assert numbers["refused because"] == {"the quote isn't in this passage": 1}
+    assert numbers["passages read, found by words"] == 0.375  # 6 of 16
+    assert numbers["passages read, found by meaning"] == 0.938
+    assert numbers["without the reranker"] == 0.5
+
+
+def test_both_kinds_of_questions_are_counted_apart(tmp_path, monkeypatch, capsys):
+    log = tmp_path / "log.jsonl"
+    lines = [{"run": run().model_dump(mode="json")}, {"asked": own().model_dump(mode="json")}]
+    log.write_text("\n".join(map(json.dumps, lines)), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["monitor", str(log)])
+    main()
+    printed = json.loads(capsys.readouterr().out)
+    assert (printed["requests"], printed["own documents"]["requests"]) == (1, 1)
+    assert len(read(log.read_text())) == len(read_own(log.read_text())) == 1
+
+
 def test_the_weekly_command_prints_the_numbers_and_what_was_called_wrong(
     tmp_path, monkeypatch, capsys
 ):
@@ -97,6 +144,7 @@ def test_the_weekly_command_prints_the_numbers_and_what_was_called_wrong(
     main()
     printed = json.loads(capsys.readouterr().out)
     assert printed["requests"] == 1
+    assert "own documents" not in printed  # nobody has asked any
     assert [one["answer"] for one in printed["called wrong"]] == ["a"]
 
 

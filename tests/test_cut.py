@@ -7,7 +7,7 @@ import pytest
 
 from evidence_engine.documents.reading import plain
 from evidence_engine.documents.reading.blocks import Block, clean
-from evidence_engine.documents.reading.cut import AIM, LEAST, TABLE, cut
+from evidence_engine.documents.reading.cut import AIM, LEAST, TABLE, cut, where
 
 SENTENCE = (
     "Whoever pays the rent later than on day {} owes interest on it, as J. Smith et al. (2010) say."
@@ -80,17 +80,22 @@ def test_what_holds_for_every_document(seed):
 
 
 @pytest.mark.parametrize("seed", range(200))
-def test_every_word_knows_its_page(seed):
-    blocks = made_up(seed)
-    true = {}
+def test_every_word_knows_its_section_and_its_page(seed):
+    blocks, section, true = made_up(seed), "", {}
     for block in blocks:
+        section = block.text if block.kind == "heading" else section
         for found in re.finditer(r"day \d+|row \d+ \d+|\d+\. Part", block.text):
             before = [page for at, page in block.breaks if at <= found.start()]
-            true[found[0]] = before[-1] if before else block.page
+            true[found[0]] = section, before[-1] if before else block.page
     for passage in cut(blocks):
+        given = passage.heading, passage.page, passage.text, passage.marks
         for found in re.finditer(r"day \d+|row \d+ \d+|\d+\. Part", passage.text):
-            before = [n for at, what, n in passage.marks if what == "page" and at <= found.start()]
-            assert (before[-1] if before else passage.page) == true[found[0]]
+            heading, page = where(*given, found.start())
+            assert page == true[found[0]][1]
+            if not found[0].endswith("Part"):
+                # "1. Part › 2. Part", and for the rest of a large table also its own name
+                last = heading.partition(" › Table ")[0].partition("Table ")[0].split(" › ")[-1]
+                assert last == true[found[0]][0]
 
 
 def test_a_passage_says_where_it_stands():
@@ -114,6 +119,20 @@ def test_short_parts_share_a_passage():
     assert passage.heading == "1. Rent"
     second = passage.text.index("2. Keys")
     assert passage.marks == ((0, "heading", 1), (second, "heading", 1))
+    given = passage.heading, passage.page, passage.text, passage.marks
+    assert [where(*given, at)[0] for at in (0, 20, second - 1)] == ["1. Rent"] * 3
+    assert [where(*given, at)[0] for at in (second, second + 20)] == ["2. Keys"] * 2
+
+
+def test_two_headings_above_a_text_both_name_it():
+    blocks = [Block("heading", "Lease", level=1), Block("heading", "3. Rent", level=2)]
+    [passage] = cut([*blocks, Block("text", text(1))])
+    given = passage.heading, passage.page, passage.text, passage.marks
+    assert where(*given, passage.text.index("Whoever")) == ("Lease › 3. Rent", None)
+    # Nothing but headings, as at the end of some documents: that's no reason to fail.
+    [passage] = cut(blocks)
+    given = passage.heading, passage.page, passage.text, passage.marks
+    assert where(*given, 9)[0] == passage.heading
 
 
 def test_a_heading_stays_with_its_text():
@@ -167,6 +186,7 @@ def test_the_end_of_a_sentence_in_other_scripts():
 
 def test_signs_that_nobody_could_quote_are_gone():
     assert clean("The \ufb01rst\u00ad \x00rent\ud800\ue001: \uf0b7\u00a05") == "The first rent: • 5"
+    assert clean("fu\u0308r") == "f\u00fcr"  # two signs that look like one
 
 
 # ---------------------------------------------------------------- plain texts

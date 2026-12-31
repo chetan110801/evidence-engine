@@ -6,19 +6,24 @@ import { Button } from "../ui/button.tsx";
 import { Label } from "../ui/field.tsx";
 
 type Props = {
+  label: string;
+  quiet?: boolean; // the label is for those who listen. Everybody else sees what the box is for
+  placeholder: string;
+  note?: string; // what somebody wants to know before they ask. With it, the box is a large one
+  low?: boolean; // but not so high: it stays at the foot of the screen, below an answer
   text: string;
   busy: boolean;
-  small?: boolean; // something has been asked, so everybody knows what the box is for
-  note?: string; // what a visitor wants to know before the first question
-  box: Ref<HTMLFormElement>;
+  closed?: boolean; // nobody can ask yet. But they can type
+  box?: Ref<HTMLFormElement>;
   onText: (text: string) => void;
   onAsk: () => void;
   onStop: () => void;
 };
 
 /** One line that grows with its text. Enter asks, Shift and Enter begin a new line. */
-export function AskBox({ text, busy, small, note, box, onText, onAsk, onStop }: Props) {
-  const large = !!note && !small; // before the first question, it's the largest thing to press
+export function AskBox(props: Props) {
+  const { label, quiet, placeholder, note, low, text, busy, closed, box, onText, onAsk, onStop } = props;
+  const large = !!note;
   const field = useRef<HTMLTextAreaElement>(null);
 
   // On a slow phone, people type before our code runs. What stands there by then counts, too.
@@ -32,7 +37,7 @@ export function AskBox({ text, busy, small, note, box, onText, onAsk, onStop }: 
     // While a Japanese or Chinese word is being put together, Enter only finishes the word.
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
-    if (!busy) event.currentTarget.form?.requestSubmit(); // the browser says so if it's empty
+    if (!busy && !closed) event.currentTarget.form?.requestSubmit(); // the browser says so if it's empty
   }
 
   // One button for both. Two would change places under the pointer, and the browser would count one
@@ -51,8 +56,8 @@ export function AskBox({ text, busy, small, note, box, onText, onAsk, onStop }: 
         onAsk();
       }}
     >
-      <Label htmlFor="text" className={cn(small && "sr-only")}>
-        A question or a claim
+      <Label htmlFor="text" className={cn(quiet && "sr-only")}>
+        {label}
       </Label>
       <div
         className={cn(
@@ -68,10 +73,11 @@ export function AskBox({ text, busy, small, note, box, onText, onAsk, onStop }: 
           required
           maxLength={500}
           readOnly={busy}
-          placeholder="Speaking two languages delays dementia"
+          placeholder={placeholder}
           className={cn(
             "field-sizing-content max-h-44 flex-1 resize-none py-2.5 text-lg/6 outline-none read-only:text-soft",
-            large && "min-h-20 basis-full text-xl/7",
+            large && "basis-full",
+            large && !low && "min-h-20 text-xl/7",
           )}
           value={text}
           onChange={(event) => onText(event.target.value)}
@@ -81,7 +87,7 @@ export function AskBox({ text, busy, small, note, box, onText, onAsk, onStop }: 
         <Button
           variant={busy ? "outline" : "default"}
           className="min-w-24 transition-none"
-          disabled={!ready}
+          disabled={!ready || (closed && !busy)}
           onClick={press}
         >
           {busy ? <Square className="size-3.5 fill-current" /> : <ArrowUp />}

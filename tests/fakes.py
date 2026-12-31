@@ -11,7 +11,11 @@ from typing import Any, NamedTuple, Self, cast
 import httpx2
 from fastapi import FastAPI
 
+from evals.stand_ins import StandIns
 from evidence_engine.services.interface import Json
+from evidence_engine.settings import Settings
+
+MODEL = Settings().embedding_model
 
 FILLER = "Word " + "word " * 39  # makes a text long enough to count as an abstract
 
@@ -164,6 +168,28 @@ class FakeServices:
 
     def times(self, step: str) -> int:
         return sum(name == step for name, _ in self.asked)
+
+
+class OwnFakes(FakeServices):
+    """The same for somebody's own documents. A step without answers has a stand-in, as in the
+    lab."""
+
+    async def embed(self, body: Json) -> Json:
+        return await self.model("embed", body)
+
+    async def rerank(self, body: Json) -> Json:
+        return await self.model("rerank", body)
+
+    async def model(self, step: str, body: Json) -> Json:
+        if step in self._answers:
+            return await super().model(step, body)
+        self.asked.append((step, body))
+        match step:
+            case "embed":
+                return await StandIns().embed(body)
+            case "rerank":
+                return await StandIns().rerank(body)
+        return await StandIns().model(step, body)
 
 
 RESULT = "The poses had no effect on testosterone in our 200 participants"

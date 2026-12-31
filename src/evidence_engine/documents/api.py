@@ -3,7 +3,10 @@
 GET, POST            /v1/projects                  my projects, a new one
 GET, PATCH, DELETE   /v1/projects/{id}             one of them, with its documents
 POST                 /v1/projects/{id}/documents   a file, as it is. Its name stands in a header
-DELETE               /v1/documents/{id}
+POST                 /v1/projects/{id}/ask         a question. Returns a stream (stream.py): a
+                                                   `step` after each step, `spots` once the best
+                                                   places are known, and `answer` or `problem`
+GET, DELETE          /v1/documents/{id}            its text, or with ?at=12 what's around there
 POST                 /v1/work/{id}                 only for our queue: read this document
 
 If something can't be done, the reply is `{"detail": "..."}` with one word, and the page has a
@@ -15,19 +18,23 @@ import hashlib
 import logging
 import unicodedata
 import uuid
-from collections.abc import Callable, Coroutine
+from collections.abc import AsyncIterable, Callable, Coroutine
+from contextlib import aclosing
 from http import HTTPStatus
 from typing import Annotated, Any
 from urllib.parse import unquote
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
+from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import AfterValidator, BaseModel, Field
 from starlette.requests import ClientDisconnect
 
+from evidence_engine.documents.asking.pipeline import answer
+from evidence_engine.documents.asking.records import OwnAnswer, Spots
 from evidence_engine.documents.files import Files
 from evidence_engine.documents.google import GoogleDownError
 from evidence_engine.documents.login import LoginDownError, NotLoggedInError, Person
@@ -35,6 +42,7 @@ from evidence_engine.documents.reading.kinds import Kind, kind_of
 from evidence_engine.documents.store import (
     BusyError,
     Document,
+    OpenDocument,
     OpenProject,
     Project,
     RefusedError,
@@ -43,11 +51,19 @@ from evidence_engine.documents.store import (
 )
 from evidence_engine.documents.work import Queue, Reader, empty_trash
 from evidence_engine.logs import request_id
+from evidence_engine.records import Asked, Question
+from evidence_engine.services.interface import OwnServices, ServiceError
+from evidence_engine.services.interface import RefusedError as RefusedModelError
+from evidence_engine.settings import get_settings
+from evidence_engine.steps.limit import VisitorLimit
+from evidence_engine.stream import stream
 
 log = logging.getLogger(__name__)
 
 MOST_BYTES = 20_000_000  # of one file
 MOST_NAME = 200  # signs of its name. The rest is cut off
+AROUND = 2  # so many passages before and after a place somebody opens. About a page on each side
+EVENTS: dict[type, str] = {Spots: "spots", OwnAnswer: "answer"}  # the names that the page knows
 
 
 class _Route(APIRoute):
@@ -71,6 +87,11 @@ class _Route(APIRoute):
                 why = f"{type(error).__name__}: {error}"
                 log.warning("projects can't be reached", extra={"why": why})
                 return JSONResponse({"detail": "projects_down"}, HTTPStatus.SERVICE_UNAVAILABLE)
+            except ServiceError as error:  # only our queue gets to see this. It comes back later
+                # Refused: a key is wrong, or our request is. A person has to look at that.
+                level = logging.ERROR if isinstance(error, RefusedModelError) else logging.WARNING
+                log.log(level, "a model can't be reached", extra={"why": str(error)})
+                return JSONResponse({"detail": "model_down"}, HTTPStatus.SERVICE_UNAVAILABLE)
             except Exception:
                 log.exception("the request broke")
                 return JSONResponse({"detail": "broken"}, HTTPStatus.INTERNAL_SERVER_ERROR)
@@ -123,10 +144,15 @@ def _queue(request: Request) -> Queue:
     return request.app.state.queue
 
 
+def _services(request: Request) -> OwnServices:
+    return request.app.state.services
+
+
 Me = Annotated[Person, Depends(_who)]
 Here = Annotated[Store, Depends(_store)]
 Shelf = Annotated[Files, Depends(_files)]
 Line = Annotated[Queue, Depends(_queue)]
+Outside = Annotated[OwnServices, Depends(_services)]
 
 
 def _one_line(text: str) -> str:
@@ -162,7 +188,7 @@ async def new_project(given: Named, me: Me, store: Here) -> Project:
 
 @router.get("/projects/{project}")
 async def one_project(project: UUID, me: Me, store: Here, queue: Line) -> OpenProject:
-    found = await store.project(me.login, project)
+    found = await store.project(me.login, project, get_settings().embedding_model)
     if found is None:
         raise _not_there()
     opened, forgotten = found
@@ -184,6 +210,50 @@ async def delete_project(project: UUID, me: Me, store: Here, files: Shelf) -> No
     if not await store.delete_project(me.login, project):
         raise _not_there()
     await empty_trash(store, files)
+
+
+# ---------------------------------------------------------------- questions
+def question_limit() -> VisitorLimit:
+    """For one account. Whoever reads an answer needs half a minute for it."""
+    return VisitorLimit(at_once=10, per_minute=2, per_day=50)
+
+
+async def _own_project(project: UUID, me: Me, store: Here) -> UUID:
+    """Before the stream begins: once it has, a status can't be sent any more."""
+    if not await store.has_project(me.login, project):
+        raise _not_there()
+    return project
+
+
+@router.post("/projects/{project}/ask", response_class=EventSourceResponse)
+async def ask(
+    project: Annotated[UUID, Depends(_own_project)],
+    given: Question,
+    me: Me,
+    store: Here,
+    services: Outside,
+    request: Request,
+) -> AsyncIterable[ServerSentEvent]:
+    settings, state = get_settings(), request.app.state
+    # A database can't keep a sign without a number, and an "ü" is one sign (reading/blocks.py).
+    question = unicodedata.normalize("NFC", given.text.replace("\0", "")).strip()
+    run = Asked(
+        release=settings.release,
+        model=settings.model,
+        embedding_model=settings.embedding_model,
+        rerank_model=settings.rerank_model,
+    )
+    events = stream(
+        run,
+        question,
+        wait=lambda: state.askers.wait(me.login),
+        answer=lambda: answer(run, question, me.login, project, store, services),
+        names=EVENTS,
+        traces=state.traces,
+    )
+    async with aclosing(events) as events:
+        async for event in events:
+            yield event
 
 
 # ---------------------------------------------------------------- documents
@@ -260,6 +330,17 @@ async def new_document(
     return made
 
 
+@router.get("/documents/{document}")
+async def one_document(
+    document: UUID, me: Me, store: Here, at: Annotated[int | None, Query(ge=0, le=100_000)] = None
+) -> OpenDocument:
+    first, last = (0, 100_000) if at is None else (at - AROUND, at + AROUND)
+    found = await store.text(me.login, document, first, last)
+    if found is None:
+        raise _not_there()
+    return found
+
+
 @router.delete("/documents/{document}", status_code=HTTPStatus.NO_CONTENT)
 async def delete_document(document: UUID, me: Me, store: Here, files: Shelf) -> None:
     if not await store.delete_document(me.login, document):
@@ -273,6 +354,6 @@ async def delete_document(document: UUID, me: Me, store: Here, files: Shelf) -> 
     status_code=HTTPStatus.NO_CONTENT,
     dependencies=[Depends(_our_queue)],
 )
-async def read_document(document: UUID, store: Here, files: Shelf) -> None:
+async def read_document(document: UUID, store: Here, files: Shelf, services: Outside) -> None:
     """Any reply but this one, and the queue calls again."""
-    await Reader(store, files).read(document)
+    await Reader(store, files, services, get_settings().embedding_model).read(document)

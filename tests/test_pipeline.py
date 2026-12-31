@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from evidence_engine import pipeline
+from evidence_engine import pipeline, waiting
 from evidence_engine.records import Answer, Papers, Problem, Run, StepDone
 from evidence_engine.services.interface import Json, RefusedError, ServiceError, UsedUpError
 from tests.fakes import RESULT, found, one_paper, reply, work
@@ -159,12 +159,12 @@ def test_a_repeat_goes_on_with_the_same_line_and_its_time():
     services.model = slow
     run, _ = ask(services)
     [judge] = [step for step in run.steps if step.name == "judge"]
-    assert 0.05 + pipeline.PAUSE + 0.05 <= judge.seconds < 1
+    assert 0.05 + waiting.PAUSE + 0.05 <= judge.seconds < 1
 
 
 def test_a_repeat_gets_only_the_time_that_is_left(monkeypatch):
     monkeypatch.setattr(pipeline, "FOR_JUDGE", 1.0)
-    monkeypatch.setattr(pipeline, "LONGEST_PAUSE", 0.1)
+    monkeypatch.setattr(waiting, "LONGEST_PAUSE", 0.1)
     services, begun = one_paper(), []
     quick = services.model
 
@@ -184,7 +184,7 @@ def test_a_repeat_gets_only_the_time_that_is_left(monkeypatch):
 
 def test_there_is_no_repeat_without_time_for_it(monkeypatch):
     """The visitor hears at once that no answer comes, and not after a pause for nothing."""
-    monkeypatch.setattr(pipeline, "FOR_SEARCH", pipeline.LONGEST_PAUSE)
+    monkeypatch.setattr(pipeline, "FOR_SEARCH", waiting.LONGEST_PAUSE)
     services = one_paper(search=[ServiceError("search: HTTP 500")])
     _, [problem] = ask(services)
     assert (problem.reason, services.times("search")) == ("search_down", 1)

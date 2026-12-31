@@ -1,8 +1,8 @@
 // Files on their way to the API. They go on travelling while somebody looks at another page of the app,
 // so they belong to none of the pages: each that wants to show them watches this list.
 
+import { Trouble } from "./api.ts";
 import { type Document, upload, wrongWith } from "./documents.ts";
-import { Trouble } from "./projects.ts";
 
 export type Upload = {
   readonly key: number;

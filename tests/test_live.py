@@ -45,17 +45,22 @@ def ask(service, *responses, question=QUESTION):
             services = LiveServices(client, settings)
             for _ in responses:
                 try:
-                    if service == "search":
-                        result = await services.search({"q": "moon"})
-                    else:
-                        result = await services.model("judge", question)
+                    match service:
+                        case "search":
+                            result = await services.search({"q": "moon"})
+                        case "model":
+                            result = await services.model("judge", question)
+                        case "embed":
+                            result = await services.embed({"input": ["moon"]})
+                        case "rerank":
+                            result = await services.rerank({"query": "moon", "documents": ["moon"]})
                 except ServiceError as error:
                     result = error
             return result
 
     with Provider(*responses) as provider:
         result = asyncio.run(go(provider.url))
-        return result, requests if service == "search" else provider.asked
+        return result, provider.asked if service == "model" else requests
 
 
 def good(answer="{}", **more):
@@ -69,7 +74,7 @@ def test_the_key_travels_in_the_header_and_not_in_the_address():
     assert KEY not in str(request.url)
 
 
-@pytest.mark.parametrize("service", ["search", "model"])
+@pytest.mark.parametrize("service", ["search", "model", "embed", "rerank"])
 @pytest.mark.parametrize(
     ("response", "kind"),
     [
@@ -155,7 +160,34 @@ def test_the_limit_of_the_model_key_refills_at_midnight(response):
     assert len(requests) == 1
 
 
-@pytest.mark.parametrize("service", ["search", "model"])
+@pytest.mark.parametrize(("service", "path"), [("embed", "embeddings"), ("rerank", "rerank")])
+def test_two_models_are_asked_in_plain_http(service, path):
+    result, [request] = ask(service, httpx2.Response(200, json={"any": "answer"}))
+    assert result == {"any": "answer"}
+    assert request.url.path == f"/v1/{path}"
+    assert request.headers["Authorization"] == f"Bearer {KEY}"
+    assert "moon" in request.content.decode()
+
+
+def test_one_key_pays_all_models_so_one_empty_budget_closes_them_all():
+    async def go():
+        def network(request):
+            asked.append(request.url.path)
+            return httpx2.Response(402)
+
+        settings = Settings(openrouter_api_key=SecretStr(KEY), openrouter_url="http://localhost/v1")
+        async with httpx2.AsyncClient(transport=httpx2.MockTransport(network)) as client:
+            services = LiveServices(client, settings)
+            for call in (services.embed({}), services.rerank({}), services.model("any", QUESTION)):
+                with pytest.raises(UsedUpError):
+                    await call
+
+    asked = []
+    asyncio.run(go())
+    assert asked == ["/v1/embeddings"]
+
+
+@pytest.mark.parametrize("service", ["search", "model", "embed", "rerank"])
 def test_no_error_repeats_a_key_or_a_question(service):
     """Not even in its cause: whatever is logged with an error, its cause comes along."""
     told = f"bad key {KEY} in: moon"

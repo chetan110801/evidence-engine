@@ -1,8 +1,8 @@
 // My documents, as the API gives them (src/evidence_engine/documents/api.py), and how a file gets there.
 
-import { API } from "./api.ts";
+import { API, json, outcome, Trouble } from "./api.ts";
 import { token } from "./login.ts";
-import { call, json, outcome, Trouble } from "./projects.ts";
+import { call } from "./projects.ts";
 
 export type Document = {
   id: string;
@@ -11,6 +11,26 @@ export type Document = {
   problem: string | null; // why nobody can ask it, in one word
   pages: number;
   pictures: number; // so many of its pages hold no text, only a picture
+};
+
+/** A passage as it stands in its document. `marks`: at which letter of its text a page, a heading (of
+ *  this level) or a table begins, or that its paragraph has begun in the passage before ("on"). */
+export type Piece = {
+  place: number;
+  page: number | null;
+  heading: string;
+  text: string;
+  marks: [number, "page" | "heading" | "table" | "on", number][];
+};
+
+/** Its text, or a part of it. `length`: so many pieces it has in all. */
+export type OpenDocument = {
+  id: string;
+  name: string;
+  kind: "pdf" | "word" | "text";
+  pages: number;
+  length: number;
+  pieces: Piece[];
 };
 
 const MOST_BYTES = 20_000_000;
@@ -67,6 +87,10 @@ function post(path: string, file: File, ticket: string, sent: Sent, stop: AbortS
 }
 
 export const deleteDocument = (id: string) => call<void>(`/documents/${id}`, { method: "DELETE" });
+
+/** What stands around this place, or everything. */
+export const oneDocument = (id: string, at?: number) =>
+  call<OpenDocument>(`/documents/${id}${at === undefined ? "" : `?at=${at}`}`);
 
 /** People know their files without the ending. It stays only where two would look the same. */
 export function shownNames(names: string[]): string[] {

@@ -99,6 +99,28 @@ def test_a_title_in_the_letters_of_the_text_doesnt_get_into_a_sentence():
     assert texts(found) == ["Lease of the house · page 1", whole]
 
 
+@pytest.mark.parametrize(
+    ("words", "size", "kept"),
+    [
+        ("Question {}", 14, 3),  # one on each page, in an exercise sheet
+        ("The Lease Review {}", 11, 1),  # the title of a journal, a bit larger than its text
+        ("{}", 14, 1),  # the number of a page, in large letters
+        ("Lease 2026", 14, 1),
+        ("Lease 2026 | {}", 8, 1),
+    ],
+)
+def test_a_heading_that_counts_with_the_pages_isnt_the_number_of_the_page(words, size, kept):
+    pages = [
+        [
+            line(words.format(n), 780, right=120, size=size, page=n),
+            *column(f"{LONG}.", 680, page=n),
+        ]
+        for n in (1, 2, 3)
+    ]
+    found = [text for text in texts(read(*pages)) if LONG not in text]
+    assert found == [words.format(n) for n in (1, 2, 3)][:kept]
+
+
 def test_the_last_row_of_a_table_on_each_page_isnt_the_number_of_the_page():
     rows = [
         line(f"{a}\t{b}", 40, page=n) for n, (a, b) in enumerate([(12, 90), (7, 31), (55, 8)], 1)

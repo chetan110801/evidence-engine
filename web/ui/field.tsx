@@ -23,7 +23,7 @@ export function Choice({ className, children, ...props }: ComponentProps<"input"
     <label
       data-slot="choice"
       className={cn(
-        "inline-flex min-h-11 items-center gap-2.5 rounded-lg border border-input bg-card px-4 py-1.5 transition-colors hover:border-foreground has-checked:border-primary has-checked:inset-ring has-checked:inset-ring-primary",
+        "inline-flex min-h-11 items-center gap-2.5 rounded-lg border border-input bg-card px-4 py-1.5 transition-colors not-has-disabled:hover:border-foreground has-checked:border-primary has-checked:inset-ring has-checked:inset-ring-primary has-disabled:text-muted-foreground",
         className,
       )}
     >

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { Trouble } from "./api.ts";
 import { reasonOf } from "./login.ts";
-import { call, next, Trouble } from "./projects.ts";
+import { call, next } from "./projects.ts";
 import { troubleText } from "./texts.ts";
 
 type Reply = { status: number; body?: unknown };

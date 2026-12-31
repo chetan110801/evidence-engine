@@ -1,23 +1,29 @@
 "use client";
 
+import { cn } from "cn";
 import { Ellipsis, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 
+import { shownNames } from "../lib/documents.ts";
+import type { Spot } from "../lib/own.ts";
 import { deleteProject, renameProject } from "../lib/projects.ts";
-import { troubleText } from "../lib/texts.ts";
+import { sourceText, troubleText } from "../lib/texts.ts";
 import { uploads } from "../lib/uploads.ts";
 import { Button, button } from "../ui/button.tsx";
 import { Input, Label } from "../ui/field.tsx";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../ui/menu.tsx";
+import { AskBox } from "./AskBox.tsx";
 import { Documents } from "./Documents.tsx";
 import { useMine } from "./Frame.tsx";
 import { Said } from "./Said.tsx";
 import { ICON } from "./Side.tsx";
 import { Sure } from "./Sure.tsx";
+import { Talk } from "./Talk.tsx";
 import { useAct } from "./useAct.ts";
 import { useOpened } from "./useOpened.ts";
+import { useQuestion } from "./useQuestion.ts";
 
 /** One project. Its number stands in the address. That opens nothing: the API gives it to nobody but its owner. */
 export function OneProject() {
@@ -30,7 +36,13 @@ function Opened({ id }: { id: string }) {
   const { found, trouble, travelling, fresh, look, gone } = useOpened(id);
   const [doing, setDoing] = useState<"rename" | "delete">();
   const { busy, trouble: refused, act } = useAct();
+  const { asked, busy: asking, turn, ask, stop } = useQuestion(id);
+  const [text, setText] = useState("");
   const router = useRouter();
+  // What is seen stands in the address, so that Back closes it: the project, an "answer", and a "document" beside it.
+  const view = useSearchParams().get("view");
+  const home = `/project/?id=${id}`;
+  const go = (to: "answer" | "document") => history.pushState(null, "", `${home}&view=${to}`);
   // The menu knows its name already, so nobody waits for that.
   const name = projects?.find((one) => one.id === id)?.name ?? found?.name;
   // An address with something else than a number leads nowhere, too.
@@ -39,6 +51,11 @@ function Opened({ id }: { id: string }) {
   useEffect(() => {
     if (name) document.title = `${name} · Evidence engine`;
   }, [name]);
+
+  useEffect(() => {
+    if (!view) stop(); // whoever goes back doesn't wait any more
+    else if (!asked) history.replaceState(null, "", home); // loaded again: this page has forgotten the answer
+  }, [view]);
 
   const rename = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -69,6 +86,51 @@ function Opened({ id }: { id: string }) {
     );
   }
   if (!name) return <OneMoment />;
+
+  const documents = found?.documents ?? [];
+  const names = shownNames(documents.map((one) => one.name));
+  const ready = documents.filter((one) => one.state === "ready").length;
+  const coming = documents.filter((one) => one.state === "waiting" || one.state === "reading").length;
+  const all = ready + coming + travelling.filter((one) => !one.reason).length;
+  const box = (next: boolean) => (
+    <AskBox
+      label={next ? "Another question" : "Ask your documents"}
+      quiet
+      placeholder={next ? "Ask something else" : "Ask your documents"}
+      note={sourceText(ready, all)}
+      low={next}
+      text={text}
+      busy={asking}
+      closed={!ready}
+      onText={setText}
+      onAsk={() => begin(text)}
+      onStop={stop}
+    />
+  );
+  const begin = (question: string) => {
+    void ask(question, ready);
+    setText("");
+    if (!view) go("answer");
+  };
+
+  if (view && asked) {
+    return (
+      <Talk
+        key={turn}
+        home={home}
+        name={name}
+        asked={asked}
+        busy={asking}
+        nameOf={(spot: Spot) => names[documents.findIndex((one) => one.id === spot.document)] ?? shownNames([spot.name])[0]!}
+        reading={view === "document"}
+        onRead={() => go("document")}
+        onClose={() => history.back()}
+        onAgain={() => begin(asked.text)}
+      >
+        {box(true)}
+      </Talk>
+    );
+  }
   return (
     <>
       {doing === "rename" ? (
@@ -124,7 +186,10 @@ function Opened({ id }: { id: string }) {
         </Sure>
       )}
       {found ? (
-        <Documents project={id} documents={found.documents} fresh={fresh} travelling={travelling} gone={gone} />
+        <div data-broad={all > 0 || undefined} className={cn("grid items-start gap-x-14 gap-y-10", all > 0 && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
+          {all > 0 && box(false)}
+          <Documents project={id} documents={found.documents} fresh={fresh} travelling={travelling} gone={gone} />
+        </div>
       ) : trouble ? (
         <Said trouble={troubleText(trouble)}>
           <Button variant="outline" className="mt-3 flex" onClick={look}>

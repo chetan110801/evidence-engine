@@ -87,8 +87,8 @@ export const outOf = (shown: Shown, name: Name): Out =>
   shown.steps.find((step) => step.name === name)?.out ?? {};
 
 /** What all the steps have taken together, so far. */
-export const spent = (shown: Shown, of: "seconds" | "cost") =>
-  shown.steps.reduce((all, step) => all + step[of], 0);
+export const spent = ({ steps }: { steps: Pick<Step, "seconds" | "cost">[] }, of: "seconds" | "cost") =>
+  steps.reduce((all, step) => all + step[of], 0);
 
 /** What came out of a step, in one line. Null: nothing yet. */
 export function result(name: Name, shown: Shown): string | null {

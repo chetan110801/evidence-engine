@@ -1,4 +1,5 @@
-"""The live services: OpenAlex over HTTP, and OpenRouter through LangChain's client.
+"""The live services: OpenAlex over HTTP, and OpenRouter through LangChain's client. That client
+knows no embeddings and no reranker (langchain-openrouter 0.3.1), so those two go out in plain HTTP.
 
 This file only sends and sorts failures into the three kinds. It never repeats a call: that
 happens in one place, the pipeline, where the deadline is known.
@@ -74,8 +75,27 @@ class LiveServices:
             },
         }
 
+    async def embed(self, body: Json) -> Json:
+        return await self._plain("embed", "embeddings", body)
+
+    async def rerank(self, body: Json) -> Json:
+        return await self._plain("rerank", "rerank", body)
+
+    async def _plain(self, service: str, path: str, body: Json) -> Json:
+        self._must_be_open(service)
+        key = self._settings.openrouter_api_key
+        headers = {"Authorization": f"Bearer {key.get_secret_value()}"} if key else {}
+        address = f"{self._settings.openrouter_url}/{path}"
+        try:
+            response = await self._client.post(address, json=body, headers=headers)
+            if response.status_code == 200:
+                return response.json()
+        except (httpx2.HTTPError, ValueError) as error:
+            raise ServiceError(f"{service}: {type(error).__name__}") from None
+        raise self._failure(service, response.status_code, response.text, response.headers)
+
     def _must_be_open(self, service: str) -> None:
-        until = self._closed.get(service)
+        until = self._closed.get(_budget(service))
         if until is not None and datetime.now(UTC) < until:
             raise UsedUpError(service, until)
 
@@ -84,7 +104,7 @@ class LiveServices:
     ) -> ServiceError:
         until = _refill(service, status, text, headers)
         if until is not None:
-            self._closed[service] = until
+            self._closed[_budget(service)] = until
             return UsedUpError(service, until)
         # Only the number goes into the message: a body could repeat what we sent.
         message = f"{service}: HTTP {status}"
@@ -109,6 +129,11 @@ def _open_chat(settings: Settings) -> ChatOpenRouter:
     )
 
 
+def _budget(service: str) -> str:
+    """All models are paid with one key. If one of them finds it empty, no other needs to ask."""
+    return "search" if service == "search" else "model"
+
+
 def _refill(service: str, status: int, text: str, headers: Mapping[str, str]) -> datetime | None:
     """When does the budget refill? None: this failure has nothing to do with a budget."""
     now = datetime.now(UTC)
@@ -122,4 +147,4 @@ def _refill(service: str, status: int, text: str, headers: Mapping[str, str]) ->
     if service == "search" and seconds.isdigit():
         return now + timedelta(seconds=int(seconds))
     midnight = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
-    return midnight if service == "model" else now + timedelta(hours=1)
+    return now + timedelta(hours=1) if service == "search" else midnight

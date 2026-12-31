@@ -88,27 +88,33 @@ class Folder:
 
 
 class HereAndNow:
-    """The queue on a laptop: one document after the other, inside the program. When that ends, it
-    forgets them. A few minutes later, the next look at their project brings them back."""
+    """The queue on a laptop: one document after the other, inside the program, and none twice in
+    the line. When the program ends, it forgets them. A few minutes later, the next look at their
+    project brings them back."""
 
     def __init__(self, reader: Reader, pause: float = 5.0) -> None:
         """`pause`: seconds before it tries one again."""
         self._reader = reader
         self._pause = pause
         self._line = asyncio.Queue[UUID]()
+        self._waiting = set[UUID]()
         self._work: asyncio.Task[None] | None = None
 
     async def add(self, document: UUID) -> None:
-        self._line.put_nowait(document)
+        if document not in self._waiting:
+            self._waiting.add(document)
+            self._line.put_nowait(document)
         self._work = self._work or asyncio.create_task(self._go())
 
     async def _go(self) -> None:
         while True:
             document = await self._line.get()
+            self._waiting.discard(document)
             try:
                 await self._reader.read(document)
             except Exception as error:
                 log.warning("a document has to wait", extra={"why": type(error).__name__})
+                self._waiting.add(document)
                 asyncio.get_running_loop().call_later(self._pause, self._line.put_nowait, document)
 
 

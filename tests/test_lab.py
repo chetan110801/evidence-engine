@@ -3,18 +3,22 @@
 import asyncio
 import json
 import threading
+from uuid import uuid4
 
+import httpx2
 import pytest
 import uvicorn
 
 from evals import cases, lab, laptop
-from evidence_engine import pipeline
+from evals.stand_ins import StandIns
+from evidence_engine import pipeline, waiting
 from evidence_engine.api import create_app
 from evidence_engine.records import Run
 from evidence_engine.settings import get_settings
 from evidence_engine.steps.record import record as write
 from tests.fakes import FakeServices, found, reply, work
 from tests.test_api import ask, events, talk
+from tests.test_documents import Names
 
 
 def switch(broken, case=None):
@@ -37,7 +41,7 @@ def ask_with(broken, case="power-posing", live=None):
 @pytest.fixture(autouse=True)
 def _quick(monkeypatch):
     monkeypatch.setattr("random.uniform", lambda *_: 0)  # LangGraph's pause
-    monkeypatch.setattr(pipeline, "LONGEST_PAUSE", 0)
+    monkeypatch.setattr(waiting, "LONGEST_PAUSE", 0)
     monkeypatch.setattr(pipeline, "FOR_JUDGE", 0.5)
 
 
@@ -218,6 +222,109 @@ def test_without_the_login_there_are_no_mails(monkeypatch):
     monkeypatch.setattr(laptop, "ABOUT", "http://127.0.0.1:9")  # nobody is there
     [answer] = talk(lab.create_lab(pace=0), (("GET", "/v1/lab/mails"), {}))
     assert answer.status_code == 503
+
+
+def lab_with(database, folder, own=None):
+    store = lab.LabStore(laptop.APP.format(database), wait=2)
+    return lab.create_lab(pace=0, store=store, files=laptop.Folder(folder), login=Names(), own=own)
+
+
+def in_a_project(app, go):
+    """Do this with a project that has one document."""
+
+    async def begin():
+        web = httpx2.ASGITransport(app=app)
+        ada = {"Authorization": f"Bearer ada-{uuid4()}"}
+        async with (
+            app.router.lifespan_context(app),
+            httpx2.AsyncClient(transport=web, base_url="http://test", headers=ada) as client,
+        ):
+            made = await client.post("/v1/projects", json={"name": "My flat"})
+            address = f"/v1/projects/{made.json()['id']}"
+            text = b"Whoever loses a key pays for a new lock."
+            await client.post(f"{address}/documents", content=text, headers={"X-File-Name": "x"})
+            return await go(client, address)
+
+    return asyncio.run(asyncio.wait_for(begin(), 20))
+
+
+async def question(client, address):
+    """As soon as the document can be asked. Returns the last event."""
+    while (await client.get(address)).json()["documents"][0]["state"] != "ready":  # noqa: ASYNC110
+        await asyncio.sleep(0.02)
+    asked = await client.post(f"{address}/ask", json={"text": "Who pays for a key?"})
+    return events(asked)[-1]
+
+
+def test_own_documents_have_models_of_their_own(database, tmp_path):
+    """Whatever is broken for the papers. And their questions never get into the lab's records,
+    which show whole texts."""
+
+    async def go(client, address):
+        await client.post("/v1/lab/switch", json={"broken": "model", "case": None})
+        last = await question(client, address)
+        record = await client.get(f"/v1/lab/records/{last[1]['request_id']}")
+        return last, record.status_code
+
+    (name, answer), status = in_a_project(lab_with(database, tmp_path), go)
+    assert (name, answer["sentences"][0]["text"]) == (
+        "answer",
+        "Whoever loses a key pays for a new lock.",
+    )
+    assert status == 404
+
+
+class Paid(StandIns):
+    """In place of the real models: it counts what would cost money. Like theirs, its numbers are
+    others than those of the stand-ins."""
+
+    def __init__(self):
+        self.asked = []
+
+    async def embed(self, body):
+        self.asked.append(body["input"])
+        reply = await super().embed(body)
+        for row in reply["data"]:
+            row["embedding"] = [0.5, *row["embedding"]]
+        return reply
+
+    async def model(self, step, body):
+        self.asked.append(step)
+        return await super().model(step, body)
+
+
+def test_only_whoever_chooses_the_real_models_pays_for_them(database, tmp_path):
+    """And nobody ever compares the numbers of the two: after each change, the document gets new
+    ones. That may not take five minutes, as it would for a document that somebody has lost."""
+    own = Paid()
+
+    async def go(client, address):
+        heard, seen = [], []
+        for real in (None, True, False, True):
+            if real is not None:
+                changed = await client.post("/v1/lab/own", json={"real": real})
+                assert changed.status_code == 200
+                [document] = (await client.get(address)).json()["documents"]
+                assert document["state"] == "reading"
+            heard.append((await question(client, address))[0])
+            seen.append(len(own.asked))
+        return heard, seen, (await client.get("/v1/lab")).json()["own"]
+
+    heard, seen, now = in_a_project(lab_with(database, tmp_path, own), go)
+    assert heard == ["answer"] * 4
+    # Each time its one document, the question and the answer. Nothing while the stand-ins work.
+    assert seen == [0, 3, 3, 6]
+    assert now == {"key": True, "real": True}
+
+
+def test_without_a_key_nobody_can_choose_the_real_models(database, tmp_path):
+    choose = (("POST", "/v1/lab/own"), {"json": {"real": True}})
+    look = (("GET", "/v1/lab"), {})
+    refused, opened = talk(lab_with(database, tmp_path), choose, look)
+    assert refused.status_code == 409
+    assert opened.json()["own"] == {"key": False, "real": False}
+    refused, opened = talk(lab.create_lab(pace=0), choose, look)  # no database, so no projects
+    assert (refused.status_code, opened.json()["own"]) == (409, None)
 
 
 def test_the_visitors_api_knows_none_of_this():

@@ -1,44 +1,18 @@
 // My projects, as the API gives them (src/evidence_engine/documents/api.py). Every request brings the
 // login token along: nothing else says who is asking.
 
-import { API } from "./api.ts";
+import { API, json, outcome, Trouble } from "./api.ts";
 import type { Document } from "./documents.ts";
 import { token } from "./login.ts";
 
 export type Project = { id: string; name: string; since: string; changed: string; documents: number };
 export type OpenProject = Omit<Project, "documents"> & { documents: Document[] };
 
-/** Something couldn't be done. `reason` is one word, and lib/texts.ts has the sentence for it. */
-export class Trouble extends Error {
-  readonly reason: string;
-
-  constructor(reason: string) {
-    super(reason);
-    this.reason = reason;
-  }
-}
-
-type Asked = { method?: string; body?: object };
-
-/** Undefined if it's something else, for example a page of a server in between. */
-export function json(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}
-
-/** What the API has said: what it was asked for, or why not. */
-export function outcome<T>(status: number, said: unknown): T {
-  if (status >= 200 && status < 300) return said as T;
-  const { detail } = (said ?? {}) as { detail?: unknown };
-  throw new Trouble(typeof detail === "string" ? detail : status === 422 ? "unreadable" : "broken");
-}
+type Asked = { method?: string; body?: object; signal?: AbortSignal };
 
 /** `ticket` gives the token. If the API refuses it, a fresh one is tried, once. */
-export async function call<T>(path: string, { method = "GET", body }: Asked = {}, ticket = token): Promise<T> {
-  const send = async (fresh: boolean) =>
+export async function send(path: string, { method = "GET", body, signal }: Asked, ticket: typeof token) {
+  const go = async (fresh: boolean) =>
     fetch(`${API}/v1${path}`, {
       method,
       headers: {
@@ -46,12 +20,17 @@ export async function call<T>(path: string, { method = "GET", body }: Asked = {}
         ...(body && { "Content-Type": "application/json" }),
       },
       body: body && JSON.stringify(body),
+      signal,
     });
+  const answer = await go(false);
+  return answer.status === 401 ? go(true) : answer;
+}
+
+export async function call<T>(path: string, asked: Asked = {}, ticket = token): Promise<T> {
   let status: number;
   let text: string;
   try {
-    let answer = await send(false);
-    if (answer.status === 401) answer = await send(true);
+    const answer = await send(path, asked, ticket);
     status = answer.status;
     text = await answer.text();
   } catch {

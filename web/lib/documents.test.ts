@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 
+import { Trouble } from "./api.ts";
 import { type Document, shownNames, upload, wrongWith } from "./documents.ts";
-import { Trouble } from "./projects.ts";
 import { newsText, picturesText, troubleText } from "./texts.ts";
 import { Uploads } from "./uploads.ts";
 

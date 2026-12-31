@@ -222,7 +222,7 @@ def test_the_page_has_a_sentence_for_each_of_our_words():
     )
     words = set(re.findall(replies, said)) | set(re.findall(reasons, said)) | {"lost", "too_hard"}
     assert {"log_in", "not_there", "projects_down", "broken", "no_room", "locked"} < words
-    unknown = {"busy"}  # only our queue hears that
+    unknown = {"busy", "model_down"}  # only our queue hears those
     assert [word for word in words - unknown if f'case "{word}":' not in page] == []
 
 

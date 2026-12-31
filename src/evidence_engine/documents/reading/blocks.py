@@ -1,6 +1,7 @@
 """What the text of a file is made of, whatever kind of file it was."""
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Literal
 
@@ -30,4 +31,5 @@ class CantReadError(Exception):
 
 
 def clean(text: str) -> str:
-    return _NOTHING.sub("", text.translate(_SIGNS))
+    """An "ü" can be one sign, or a "u" and two dots. Who searches or quotes writes the first."""
+    return unicodedata.normalize("NFC", _NOTHING.sub("", text.translate(_SIGNS)))

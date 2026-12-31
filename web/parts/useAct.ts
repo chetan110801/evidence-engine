@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Trouble } from "../lib/projects.ts";
+import { Trouble } from "../lib/api.ts";
 
 export const reasonFor = (error: unknown) => (error instanceof Trouble ? error.reason : "broken");
 

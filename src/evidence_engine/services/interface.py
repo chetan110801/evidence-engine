@@ -10,13 +10,29 @@ from typing import Any, Protocol
 type Json = dict[str, Any]
 
 
-class Services(Protocol):
+class Model(Protocol):
+    async def model(self, step: str, body: Json) -> Json:
+        """Ask the language model for one step. Returns the answer in the provider's form."""
+        ...
+
+
+class Services(Model, Protocol):
+    """For questions about papers."""
+
     async def search(self, params: dict[str, str]) -> Json:
         """Ask OpenAlex. Returns its answer as it came."""
         ...
 
-    async def model(self, step: str, body: Json) -> Json:
-        """Ask the language model for one step. Returns the answer in the provider's form."""
+
+class OwnServices(Model, Protocol):
+    """For somebody's own documents."""
+
+    async def embed(self, body: Json) -> Json:
+        """Texts become numbers for their meaning. Returns the provider's answer as it came."""
+        ...
+
+    async def rerank(self, body: Json) -> Json:
+        """Which of these texts fit a question best? Returns the provider's answer as it came."""
         ...
 
 

@@ -86,6 +86,32 @@ export type Doubt = "quote_doesnt_fit" | "wrong_side" | "says_more" | "papers_mi
 
 export const API = process.env.NEXT_PUBLIC_API ?? "http://localhost:8000";
 
+/** Something couldn't be done. `reason` is one word, and lib/texts.ts has the sentence for it. */
+export class Trouble extends Error {
+  readonly reason: string;
+
+  constructor(reason: string) {
+    super(reason);
+    this.reason = reason;
+  }
+}
+
+/** Undefined if it's something else, for example a page of a server in between. */
+export function json(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/** What the API has said: what it was asked for, or why not. */
+export function outcome<T>(status: number, said: unknown): T {
+  if (status >= 200 && status < 300) return said as T;
+  const { detail } = (said ?? {}) as { detail?: unknown };
+  throw new Trouble(typeof detail === "string" ? detail : status === 422 ? "unreadable" : "broken");
+}
+
 /** Wake the API while the visitor is still typing. Resolves when it's awake. */
 export async function wake(): Promise<void> {
   await fetch(`${API}/health`);
@@ -105,34 +131,47 @@ export async function report(answer: string, reason: Doubt): Promise<boolean> {
   }
 }
 
-/** Ask, and get the events as they arrive. Ends with an answer or a problem, or without a word when
- *  the visitor stops it. Then the connection closes, and that tells the API to stop its work, too.
- *  After an answer the API keeps it open for a moment longer, to send its trace. Nobody waits. */
-export async function* ask(text: string, stop: AbortSignal): AsyncGenerator<Event> {
+/** Ask the research papers. */
+export const ask = (text: string, stop: AbortSignal) =>
+  // Not EventSource: that can only GET, and a question doesn't belong in an address.
+  follow<Event>(
+    () =>
+      fetch(`${API}/v1/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+        signal: stop,
+      }),
+    stop,
+  );
+
+type Named = { name: string; data: unknown };
+
+/** Send a question, and get the events as they arrive. Ends with an answer or a problem, or without a
+ *  word when the visitor stops it. Then the connection closes, and that tells the API to stop its work,
+ *  too. After an answer the API keeps it open for a moment longer, to send its trace. Nobody waits. */
+export async function* follow<One extends Named>(
+  send: () => Promise<Response>,
+  stop: AbortSignal,
+): AsyncGenerator<One | { name: "problem"; data: Problem }> {
   try {
-    // Not EventSource: that can only GET, and a question doesn't belong in an address.
-    const response = await fetch(`${API}/v1/ask`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
-      signal: stop,
-    });
-    if (response.ok && response.body) {
-      for await (const event of read(response.body)) {
-        if (stop.aborted) return; // several events can arrive at once
-        yield event;
-        if (event.name === "answer" || event.name === "problem") return;
-      }
+    const response = await send();
+    if (!response.ok) outcome(response.status, json(await response.text())); // it says why
+    for await (const event of read<One>(response.body!)) {
+      if (stop.aborted) return; // several events can arrive at once
+      yield event;
+      if (event.name === "answer" || event.name === "problem") return;
     }
-    yield { name: "problem", data: { reason: "broken", until: null } }; // it ended without a word
-  } catch {
-    if (!stop.aborted) yield { name: "problem", data: { reason: "offline", until: null } };
+    throw new Trouble("broken"); // it ended without a word
+  } catch (error) {
+    if (stop.aborted) return;
+    yield { name: "problem", data: { reason: error instanceof Trouble ? error.reason : "offline", until: null } };
   }
 }
 
 /** Server-Sent Events: lines `event: NAME` and `data: JSON`, and an empty line after each event.
  *  The network cuts the text anywhere, so an event is read only once its empty line is there. */
-export async function* read(body: ReadableStream<Uint8Array>): AsyncGenerator<Event> {
+export async function* read<One extends Named>(body: ReadableStream<Uint8Array>): AsyncGenerator<One> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let text = "";
@@ -147,7 +186,7 @@ export async function* read(body: ReadableStream<Uint8Array>): AsyncGenerator<Ev
         lines.find((line) => line.startsWith(`${name}: `))?.slice(name.length + 2);
       const name = field("event");
       const data = field("data");
-      if (name && data) yield { name, data: JSON.parse(data) } as Event;
+      if (name && data) yield { name, data: JSON.parse(data) } as One;
     }
     if (done) return;
   }

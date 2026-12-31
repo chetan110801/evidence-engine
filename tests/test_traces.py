@@ -23,8 +23,10 @@ from evidence_engine.services.saved import ALL_STEPS
 from evidence_engine.services.traces import Traces, trace
 from evidence_engine.settings import get_settings
 from evidence_engine.steps.limit import VisitorLimit
-from tests.fakes import FakeServices, Provider, found, reply, visit, whole, work
+from tests.fakes import FakeServices, OwnFakes, Provider, found, reply, visit, whole, work
 from tests.test_api import ask, events, log, talk
+from tests.test_documents import folder  # noqa: F401 - a fixture
+from tests.test_documents import run as tell  # noqa: F401 - a fixture
 
 KEY = "lsv2-secret"
 TAKEN = httpx2.Response(202, json={"message": "Runs batch ingested"})
@@ -193,6 +195,53 @@ def test_nothing_shows_what_the_visitor_wrote(smith, other):
         for field in line.keys() & {"name", "run_type", "session_name", "outputs", "error", "extra"}
         for text in texts(line[field])
     }
+    assert seen <= known
+
+
+OWN = set(
+    "limit search reorder answer check chain llm retriever chat openrouter dev no_answer".split()
+) | {
+    *("evidence-engine-dev", "question to own documents"),
+    *("rerank: HTTP 503", "model: HTTP 502"),
+}
+
+
+@pytest.mark.parametrize(
+    ("models", "wrong"),
+    [
+        ({}, []),
+        ({"rerank": [ServiceError("rerank: HTTP 503")]}, ["reorder"]),  # and it goes on
+        (
+            {"answer": [ServiceError("model: HTTP 502")]},
+            ["question to own documents", "answer"],
+        ),
+    ],
+)
+def test_a_question_to_own_documents_leaves_its_numbers_only(smith, tell, models, wrong):  # noqa: F811
+    secret = f"{WORD} pays for a new lock. The landlord pays for the rest.".encode()
+
+    async def story(ada, _):
+        project = await ada.project(f"The flat of {WORD}")
+        await ada.upload(project, secret, f"{WORD}.txt")
+        return events(await ada.ask(project, f"Does {WORD} pay for a lock?"))
+
+    heard = tell(story, models=OwnFakes(**models))
+    assert WORD in json.dumps(heard)  # the page sees it, and LangSmith doesn't (traces())
+    [lines] = smith.traces()
+    question, *steps = lines
+    assert [line["name"] for line in steps] == ["limit", "search", "reorder", "answer"] + (
+        [] if "answer" in models else ["check"]
+    )
+    assert question["extra"]["metadata"]["request_id"] == heard[-1][1]["request_id"]
+    assert steps[1]["outputs"] == {
+        **{"passages": 1, "by_words": 1, "by_meaning": 1, "documents": 1}
+    }
+    assert [line["name"] for line in lines if "error" in line] == wrong
+    settings = get_settings()
+    known = OWN | {settings.model, settings.embedding_model, settings.rerank_model}
+    known |= {question["extra"]["metadata"]["request_id"]}
+    fields = {"name", "run_type", "session_name", "outputs", "error", "extra"}
+    seen = {text for line in lines for field in line.keys() & fields for text in texts(line[field])}
     assert seen <= known
 
 

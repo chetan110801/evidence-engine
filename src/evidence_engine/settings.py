@@ -31,7 +31,9 @@ class Settings(BaseSettings):
     openalex_api_key: SecretStr | None = None  # without it: a small free budget
     openrouter_api_key: SecretStr | None = None  # without it: no model, so no answers
     openrouter_url: str = "https://openrouter.ai/api/v1"
-    model: str = "anthropic/claude-haiku-5.5"  # fills in both forms
+    model: str = "anthropic/claude-haiku-5.5"  # fills in the forms
+    embedding_model: str = "openai/text-embedding-3-small"  # the meaning of a passage, in numbers
+    rerank_model: str = "cohere/rerank-5-fast"  # which passages fit a question best
     review_model: str = "openai/gpt-6-luna"  # judges answers in the evals, never in a request
 
     # A trace of each question, without the visitor's words. Without this key there is none.

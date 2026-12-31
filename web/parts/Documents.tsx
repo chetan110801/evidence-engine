@@ -4,8 +4,8 @@ import { cn } from "cn";
 import { CircleAlert, CircleCheck, FileText, FileUp, Plus, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 
+import { Trouble } from "../lib/api.ts";
 import { deleteDocument, type Document, KINDS, shownNames } from "../lib/documents.ts";
-import { Trouble } from "../lib/projects.ts";
 import { newsText, picturesText, troubleText } from "../lib/texts.ts";
 import { type Upload, uploads } from "../lib/uploads.ts";
 import { Button } from "../ui/button.tsx";

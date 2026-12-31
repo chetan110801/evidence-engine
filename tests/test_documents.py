@@ -14,13 +14,15 @@ import pytest
 from starlette.requests import ClientDisconnect
 
 from evals import laptop
+from evals.stand_ins import StandIns
 from evidence_engine.api import create_app
 from evidence_engine.documents import api, reading, store, work
 from evidence_engine.documents.google import GoogleDownError
 from evidence_engine.documents.login import NotLoggedInError, Person
 from evidence_engine.documents.store import BusyError, Store
 from evidence_engine.documents.work import Reader
-from tests.fakes import one_paper
+from evidence_engine.services.interface import RefusedError, ServiceError
+from tests.fakes import MODEL, OwnFakes
 from tests.files import a_locked_pdf, a_pdf, a_word_file, page, paragraph
 
 RENT = "The rent is due on the third day of each month. Whoever pays later owes interest on it."
@@ -77,6 +79,9 @@ class Visitor:
     async def documents(self, project):
         return (await self("GET", f"/projects/{project}")).json()["documents"]
 
+    async def ask(self, project, text):
+        return await self("POST", f"/projects/{project}/ask", json={"text": text})
+
 
 @pytest.fixture
 def folder(tmp_path):
@@ -87,12 +92,13 @@ def folder(tmp_path):
 def run(database, folder):
     """Runs a story: `await story(ada, bob)`, two people whom no other test knows."""
 
-    def go(story, queue=None, files=None):
+    def go(story, queue=None, files=None, models=None):
         async def told():
             rows = Store(laptop.APP.format(database), wait=2)
             shelf = files or laptop.Folder(folder)
-            line = queue or AtOnce(rows, shelf)
-            app = create_app(one_paper(), login=Names(), store=rows, files=shelf, queue=line)
+            asked = models or OwnFakes()
+            line = queue or AtOnce(rows, shelf, asked, MODEL)
+            app = create_app(asked, login=Names(), store=rows, files=shelf, queue=line)
             web = httpx2.ASGITransport(app=app)
             async with (
                 app.router.lifespan_context(app),
@@ -489,7 +495,7 @@ def test_a_document_that_the_queue_has_lost_comes_back(run, rows, state):
 def reader(run, rows, folder, database):
     """Somebody has added a document. Then `await story(reader, store, document)`."""
 
-    def go(story, file=LEASE, shelf=None):
+    def go(story, file=LEASE, shelf=None, models=None):
         line = Later()
 
         async def upload(ada, _):
@@ -500,7 +506,8 @@ def reader(run, rows, folder, database):
 
         async def told():
             async with Store(laptop.APP.format(database), wait=2) as theirs:
-                await story(Reader(theirs, shelf or laptop.Folder(folder)), theirs, document)
+                files = shelf or laptop.Folder(folder)
+                await story(Reader(theirs, files, models or OwnFakes(), MODEL), theirs, document)
             what = "select state, problem, pages, tries from document where id = %s"
             return (*rows(what, document), len(passages(rows, document)))
 
@@ -665,6 +672,120 @@ def test_two_documents_that_end_at_the_same_moment(run, monkeypatch):
     assert run(story) == ["failed", "ready"]
 
 
+# ---------------------------------------------------------------- the meaning of its passages
+BOOK = "\n\n".join(f"Chapter {n}\n\n{f'Number {n} is here. ' * 80}" for n in range(7)).encode()
+
+
+def models_of(rows, document):
+    query = "select model from passage where document = %s order by place"
+    return [model for (model,) in rows(query, document)]
+
+
+def test_each_passage_gets_numbers_for_its_meaning(reader, rows, monkeypatch):
+    monkeypatch.setattr(work, "AT_ONCE", 3)
+    models = OwnFakes()
+
+    async def story(theirs, _, document):
+        await theirs.read(document)
+        assert models_of(rows, document) == [MODEL] * 7
+        # Its own numbers, and not those of the passage next to it.
+        [(first, last)] = rows(
+            """select (select embedding::text from passage where document = %s and place = 0),
+                      (select embedding::text from passage where document = %s and place = 6)""",
+            *(document, document),
+        )
+        sent = [text for _, body in models.asked for text in body["input"]]
+        [one, two] = (await StandIns().embed({"input": [sent[0], sent[6]]}))["data"]
+        assert json.loads(first) == pytest.approx(one["embedding"], abs=1e-3)
+        assert json.loads(last) == pytest.approx(two["embedding"], abs=1e-3)
+        assert first != last
+        # With the name of its document and its heading, which the text alone doesn't say.
+        assert sent[2].startswith("lease.pdf\nChapter 2\nChapter 2\n\nNumber 2 is here.")
+
+    reader(story, BOOK, models=models)
+    assert [len(body["input"]) for _, body in models.asked] == [3, 3, 1]
+
+
+def test_if_the_model_is_down_we_go_on_where_we_were(reader, rows, monkeypatch, capsys):
+    """The file isn't read a second time, and no passage is paid twice."""
+    monkeypatch.setattr(work, "AT_ONCE", 2)
+    monkeypatch.setattr(work, "CALLS", 2)
+    real, read = reading.read, []
+
+    async def counted(*given):
+        read.append(1)
+        return await real(*given)
+
+    monkeypatch.setattr(work.reading, "read", counted)
+    models, down = OwnFakes(), ServiceError("embed: HTTP 503")
+    good = StandIns().embed
+    asked = []
+
+    async def embed(body):
+        asked.append(len(body["input"]))
+        if len(asked) == 3:  # the first one of the second round
+            raise down
+        return await good(body)
+
+    models.embed = embed
+
+    async def story(theirs, _, document):
+        with pytest.raises(ServiceError):
+            await theirs.read(document)
+        # The other call of that round was on its way already. What it has brought is kept.
+        assert models_of(rows, document) == [MODEL] * 4 + [None] * 2 + [MODEL]
+        await theirs.read(document)
+        assert models_of(rows, document) == [MODEL] * 7
+        await theirs.read(document)
+
+    reader(story, BOOK, models=models)
+    assert (asked, read) == ([2, 2, 2, 1, 2], [1])
+
+
+def test_a_document_is_ready_when_its_meaning_is_known(run, rows):
+    """Or somebody would hear "your documents don't say" because half of the search is missing."""
+    models = OwnFakes(embed=[ServiceError("embed: HTTP 503")])
+
+    async def story(ada, _):
+        project = await ada.project()
+        await ada.upload(project)
+        [before] = await ada.documents(project)
+        stored = rows("select state from document where id = %s", before["id"])
+        del models._answers["embed"]
+        await ada.client._transport.app.state.queue.add(UUID(before["id"]))  # it comes back
+        [after] = await ada.documents(project)
+        return before["state"], stored, after["state"]
+
+    assert run(story, models=models) == ("reading", [("ready",)], "ready")
+
+
+def test_after_a_change_of_the_model_every_passage_gets_new_numbers(run, rows, monkeypatch):
+    """Whoever opens the project sets it going, once. The file isn't read again."""
+    line = Later()
+
+    async def story(ada, _):
+        project = await ada.project()
+        made = (await ada.upload(project)).json()["id"]
+        rows("update document set state = 'ready' where id = %s", made)
+        rows(
+            """insert into passage (owner, document, place, heading, text, marks, embedding, model)
+               select owner, id, 0, '', 'old', '[]', '[1, 2]', 'old/model' from document
+               where id = %s""",
+            made,
+        )
+        line.line.clear()
+        [soon] = await ada.documents(project)
+        early = list(line.line)
+        rows(LONG_AGO, made)
+        await ada.documents(project)
+        await ada.documents(project)
+        return soon, early, made
+
+    soon, early, made = run(story, queue=line)
+    assert (soon["state"], early) == ("reading", [])  # the queue may only be slow
+    assert line.line == [UUID(made)]
+
+
 # ---------------------------------------------------------------- the log, and the queue's address
 def test_the_log_says_what_it_took_and_nothing_of_what_it_was(run, monkeypatch):
     lines = []
@@ -696,13 +817,17 @@ def test_the_log_says_what_it_took_and_nothing_of_what_it_was(run, monkeypatch):
     said = json.dumps([vars(line) for line in lines], default=str)
     assert "secret" not in said
     assert ada not in said
-    [first, bug, second] = [line for line in lines if line.name.endswith("work")]
-    took = first.file.pop("seconds")
-    assert first.file.pop("document") == document  # and not whose it is
-    assert 0 < took < 5
+    [first, meaning, bug, second] = [line for line in lines if line.name.endswith("work")]
+    for line in (first, meaning):
+        took = line.file.pop("seconds")
+        assert line.file.pop("document") == document  # and not whose it is
+        assert 0 <= took < 5
     assert first.file == {
         **{"kind": "pdf", "bytes": len(LEASE), "pages": 2, "pictures": 0, "passages": 1},
         **{"state": "ready", "problem": None, "try": 1},
+    }
+    assert meaning.file == {
+        **{"passages": 1, "embedded": 1, "model": MODEL, "tokens": 0, "cost": 0.0}
     }
     assert (bug.levelname, bug.where) == ("ERROR", "KeyError in _joined, line 7")
     assert (second.file["state"], second.file["problem"]) == ("failed", "our_mistake")
@@ -714,7 +839,7 @@ class OurQueue:
             raise NotLoggedInError("another account at Google")
 
 
-def test_the_address_for_the_queue(database, folder, run, rows):
+def test_the_address_for_the_queue(database, folder, run, rows, capsys):
     line = Later()
 
     async def upload(ada, _):
@@ -725,8 +850,9 @@ def test_the_address_for_the_queue(database, folder, run, rows):
     [document] = line.line
 
     async def calls():
-        there = Store(laptop.APP.format(database), wait=2)
-        app = create_app(login=Names(), store=there, files=laptop.Folder(folder), traces=False)
+        there, models = Store(laptop.APP.format(database), wait=2), OwnFakes()
+        shelf = laptop.Folder(folder)
+        app = create_app(models, login=Names(), store=there, files=shelf, traces=False)
         web = httpx2.ASGITransport(app=app)
         async with (
             app.router.lifespan_context(app),
@@ -741,12 +867,22 @@ def test_the_address_for_the_queue(database, folder, run, rows):
             await there.begin_reading(document)
             busy = await queue("POST", address)
             rows("update document set state = 'waiting' where id = %s", document)
+            models._answers["embed"] = [ServiceError("embed: HTTP 502")]
+            down = await queue("POST", address)
+            models._answers["embed"] = [RefusedError("embed: HTTP 401")]
+            refused = await queue("POST", address)
+            del models._answers["embed"]
             done, twice = await queue("POST", address), await queue("POST", address)
-            return [r.status_code for r in (stranger, nobody, busy, done, twice)], before
+            replies = (stranger, nobody, busy, down, refused, done, twice)
+            return [reply.status_code for reply in replies], before
 
     replies, before = asyncio.run(calls())
-    assert replies == [401, 401, 503, 204, 204]
+    assert replies == [401, 401, 503, 503, 503, 204, 204]
     assert before == [("waiting",)]
+    lines = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    said = [(line["severity"], line["why"]) for line in lines if "can't be reached" in str(line)]
+    # A person has to look at the second one: a key is wrong, and waiting won't help.
+    assert said == [("WARNING", "embed: HTTP 502"), ("ERROR", "embed: HTTP 401")]
     assert rows("select state from document where id = %s", document) == [("ready",)]
 
 
@@ -766,6 +902,7 @@ def test_the_queue_of_the_laptop_goes_on_after_a_failure():
         theirs: Any = Sometimes()
         queue: Any = laptop.HereAndNow(theirs, pause=0.01)
         await queue.add("a")
+        await queue.add("a")  # it's in the line already
         await queue.add("b")
         await theirs.done.wait()
         return theirs.seen

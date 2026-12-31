@@ -31,17 +31,21 @@ def test_no_test_reaches_the_internet():
         httpx2.get("https://nobody.invalid")  # no such address exists, whatever happens
 
 
-def test_steps_and_pipeline_know_the_interface_and_no_real_service():
-    for file in [*HOME.glob("steps/*.py"), HOME / "pipeline.py"]:
+def test_steps_and_pipelines_know_the_interface_and_no_real_service():
+    for file in [
+        *(*HOME.glob("steps/*.py"), *HOME.glob("documents/asking/*.py")),
+        *(HOME / "pipeline.py", HOME / "waiting.py"),
+    ]:
         known = imports(file)
         assert not known & {"httpx2", "evidence_engine.services.live", "fastapi"}, file.name
 
 
-def test_only_the_two_model_steps_can_use_the_model():
-    users = {
-        f.stem for f in HOME.glob("steps/*.py") if "evidence_engine.services.form" in imports(f)
-    }
-    assert users == {"query", "judge"}
+def test_only_three_steps_can_use_the_language_model():
+    """None of them checks anything. And the check knows no service at all."""
+    users = {f.stem for f in HOME.rglob("*.py") if "evidence_engine.services.form" in imports(f)}
+    assert users == {"query", "judge", "answer"}
+    for check in (HOME / "steps/check.py", HOME / "documents/asking/check.py"):
+        assert not any("services" in name for name in imports(check))
 
 
 def test_your_own_documents_stand_apart():

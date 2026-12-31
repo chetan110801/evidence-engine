@@ -11,7 +11,7 @@ import langsmith
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from evidence_engine.records import Step
-from evidence_engine.services.interface import ServiceError, Services
+from evidence_engine.services.interface import Model, ServiceError
 
 # LangChain and LangGraph send everything to LangSmith as soon as some variable in the shell asks
 # for it. Here, only our own code may decide that.
@@ -32,7 +32,7 @@ async def fill_in[F: Form](
     most_tokens: int,
     model: str,
     step: Step,
-    services: Services,
+    services: Model,
 ) -> F:
     body = {
         "model": model,
@@ -59,11 +59,7 @@ async def fill_in[F: Form](
     answer = await services.model(step.name, body)
 
     # Count first, check afterwards: a broken reply costs as much as a good one.
-    usage = answer.get("usage") or {}
-    step.calls += 1
-    step.tokens_read += usage.get("prompt_tokens", 0)
-    step.tokens_written += usage.get("completion_tokens", 0)
-    step.cost += usage.get("cost") or 0.0
+    step.took(answer.get("usage"))
 
     choice = answer["choices"][0]
     if choice.get("finish_reason") != "stop":  # cut off, or refused

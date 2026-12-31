@@ -2,10 +2,12 @@
 
 import { Menu as MenuSign } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
+import { Trouble } from "../lib/api.ts";
 import { ACCOUNTS, logOut, lookAgain, type Person, watch } from "../lib/login.ts";
-import { myProjects, type Project, Trouble } from "../lib/projects.ts";
+import { myProjects, type Project } from "../lib/projects.ts";
 import { troubleText } from "../lib/texts.ts";
 import { uploads } from "../lib/uploads.ts";
 import { Button } from "../ui/button.tsx";
@@ -25,6 +27,15 @@ type Mine = {
 
 const Here = createContext<Mine | undefined>(undefined);
 
+/** Two places outside of a page's own column, which a page can fill: the line above it, and the side. */
+type Places = Record<"bar" | "beside", HTMLElement | null>;
+const Around = createContext<Places>({ bar: null, beside: null });
+
+export function Into({ place, children }: { place: keyof Places; children: ReactNode }) {
+  const node = useContext(Around)[place];
+  return node && createPortal(children, node);
+}
+
 /** The one that changed last stands first, as in the API's list. */
 const newest = (a: Project, b: Project) => Date.parse(b.changed) - Date.parse(a.changed);
 
@@ -42,6 +53,9 @@ export function Frame({ children }: { children: ReactNode }) {
   const [trouble, setTrouble] = useState<string>();
   const [open, setOpen] = useState(true); // beside the page, on a wide screen
   const [pulled, setPulled] = useState(false); // above the page, on a phone
+  const [bar, setBar] = useState<HTMLElement | null>(null);
+  const [beside, setBeside] = useState<HTMLElement | null>(null);
+  const around = useMemo(() => ({ bar, beside }), [bar, beside]);
   const leaving = useRef(false);
   const path = usePathname();
 
@@ -132,11 +146,13 @@ export function Frame({ children }: { children: ReactNode }) {
                 {side}
               </SheetContent>
             </Sheet>
+            <div ref={setBar} className="flex-1" />
           </header>
-          <main className="mx-auto w-full max-w-202 gap-9 px-[clamp(1rem,3vw,1.5rem)] pt-2 pb-18">
-            {mine ? children : <Waiting trouble={trouble} />}
+          <main className="mx-auto w-full max-w-202 gap-9 px-[clamp(1rem,3vw,1.5rem)] pt-2 pb-18 has-data-broad:max-w-260 has-data-talk:pb-0">
+            <Around value={around}>{mine ? children : <Waiting trouble={trouble} />}</Around>
           </main>
         </div>
+        <div ref={setBeside} className="contents" />
       </div>
     </Here>
   );

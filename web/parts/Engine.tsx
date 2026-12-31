@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { ask, type Event, type Shown, wake } from "../lib/api.ts";
+import { carriedText } from "../lib/carry.ts";
 import { savedAt } from "../lib/examples.ts";
 import type { Case, Judged as Verdicts } from "../lib/lab.ts";
 import { watch } from "../lib/place.ts";
@@ -45,6 +46,11 @@ export function Engine({ below, intro, note, beside, children, before, after, ca
   // Two cases can ask the same question. Then the one that was chosen last counts.
   const same = cases?.filter((one) => one.text === text.trim()) ?? [];
   const saved = same.find((one) => one.id === chosen) ?? same[0];
+
+  useEffect(() => {
+    const brought = carriedText();
+    if (brought) setText(brought);
+  }, []);
 
   useEffect(() => {
     wake().then(
@@ -111,10 +117,12 @@ export function Engine({ below, intro, note, beside, children, before, after, ca
         <div className="flex flex-col gap-7">
           {!shown && intro}
           <AskBox
+            label="A question or a claim"
+            quiet={!!shown}
+            placeholder="Speaking two languages delays dementia"
+            note={shown ? undefined : note}
             text={text}
             busy={running}
-            small={!!shown}
-            note={note}
             box={box}
             onText={setText}
             onAsk={() => live({ text, case: saved?.id })}

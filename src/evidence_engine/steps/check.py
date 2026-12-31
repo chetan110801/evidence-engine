@@ -10,6 +10,8 @@ doesn't count.
 
 The check proves that a sentence stands in the paper. It can't prove that it is the paper's own
 result: that needs a reader, so the evals measure it.
+
+`find` looks up quotes in somebody's own documents, too (documents/asking/check.py).
 """
 
 import re
@@ -31,9 +33,14 @@ from evidence_engine.records import (
 FEWEST_WORDS = 5  # to a program, an empty quote is part of every text
 MOST_WORDS = 80  # of a sentence. A longer one is mostly a text without full stops
 _QUOTE_MARKS = str.maketrans(dict.fromkeys("‘’‚‛′`", "'") | dict.fromkeys("“”„‟″«»", '"'))
-_LINK = re.compile(r"://|\bwww\.|\]\(", re.IGNORECASE)
-# The end of a sentence, but not the full stop in "S. Typhi", "Li et al. (2010)" or "4% vs. 2%".
-_END = re.compile(r"""(?<!\b[A-Z])(?<!\bal)(?<!\bvs)([.!?]["')\]]*)\s+(?=["'(\[]*[A-Z0-9])""")
+LINK = re.compile(r"://|\bwww\.|\]\(", re.IGNORECASE)
+# The end of a sentence, but not the full stop in "S. Typhi", "Li et al. (2010)", "4% vs. 2%" or
+# "Art. 5". Other scripts have signs of their own. And a heading or a row of a table has no full
+# stop, but ends with its line.
+_END = re.compile(
+    r"""(?<!\b[A-Z])(?<!\bal)(?<!\bvs)(?<!\bArt)(?<!\bNo)(?<!\bSec)(?<!\bFig)(?<!\bDr)(?<!\bMr)"""
+    r"""([.!?]["')\]]*)\s+(?=["'(\[]*[A-Z0-9])|([。？！।])\s*|\n\s*"""
+)
 _NEXT_CLAUSE = re.compile(r"[,;:]\s|\b(?:but|although|while|whereas)\b", re.IGNORECASE)
 _TURNS_IT = re.compile(
     r"\b(?:no|not(?! only)|never|neither|nor|none|cannot|without|fail\w*|unable|lack\w*|unlikely"
@@ -75,7 +82,7 @@ def check(
             continue  # needs no quote, and isn't counted
         elif row.n in counted:
             why = "the same paper once more"
-        elif len(re.findall(r"\w+(?:[-'’]\w+)*", row.quote)) < FEWEST_WORDS:
+        elif words(row.quote) < FEWEST_WORDS:
             why = "the quote is too short"
         elif not (places := list(find(row.quote, papers[row.n - 1].abstract))):
             why = "the quote isn't in this paper's abstract"
@@ -84,7 +91,8 @@ def check(
         if why:
             dropped.append(Dropped(what="row", paper=row.n, text=row.quote, why=why))
         else:
-            sentence = next(place.sentence for place in places if not place.turned)
+            place = next(place for place in places if not place.turned)
+            sentence = place.shown(papers[row.n - 1].abstract)
             counted[row.n] = Judgement(
                 paper=row.n, stance=row.stance, quote=sentence, quote_found=True
             )
@@ -94,7 +102,7 @@ def check(
         checked = tuple(sorted({n for n in numbers if n in counted}))
         if not text.strip() or not checked:
             dropped.append(Dropped(what="sentence", text=text, why="no checked quote behind it"))
-        elif _LINK.search(text):
+        elif LINK.search(text):
             dropped.append(Dropped(what="sentence", text=text, why="it contains a link"))
         else:
             kept.append(Sentence(text=text.strip(), papers=checked))
@@ -106,33 +114,54 @@ def check(
     )
 
 
+def words(quote: str) -> int:
+    """So many words has a quote. "Well-known" is one."""
+    return len(re.findall(r"\w+(?:[-'’]\w+)*", quote))
+
+
 @dataclass(frozen=True)
 class Place:
-    """Where a quote stands in an abstract."""
+    """Where a quote stands in a text: at which letter that part begins and ends."""
 
-    sentence: str  # the whole one, as the abstract writes it
+    start: int
+    end: int
+    whole: bool  # the whole sentence around it. Not whole: that's too long, so only the quote
     turned: bool  # the words in front of it deny it or leave it open
 
+    def shown(self, text: str, between_cells: str = " ") -> str:
+        """What the visitor reads, cut out of the text by this code."""
+        part = " ".join(text[self.start : self.end].replace("\t", between_cells).split())
+        return part if self.whole else f"… {part} …"
 
-def find(quote: str, abstract: str) -> Iterator[Place]:
-    """Word for word. Only capitals, spaces and the shape of quotation marks don't count.
+
+def find(quote: str, text: str) -> Iterator[Place]:
+    """Word for word. Only capitals, blanks and the shape of quotation marks don't count.
 
     A quote may not begin or end inside a word: "able to repeat it" stands in "unable to repeat
     it", and "significant effect" in "non-significant effect".
     """
-    text = " ".join(abstract.split())
     same = text.translate(_QUOTE_MARKS)  # one sign for one sign, so the places stay the same
-    wanted = re.escape(" ".join(quote.translate(_QUOTE_MARKS).split()))
-    ends = list(_END.finditer(same))
+    wanted = r"\s+".join(map(re.escape, quote.translate(_QUOTE_MARKS).split()))
+    sentences = _sentences(same)
     for match in re.finditer(rf"(?<![\w‐‑–-]){wanted}(?![\w‐‑–-])", same, re.IGNORECASE):
-        start = max([0, *(end.end() for end in ends if end.end() <= match.start())])
-        stop = min([len(text), *(end.end(1) for end in ends if end.end(1) >= match.end())])
-        sentence = text[start:stop]
-        if len(sentence.split()) > MOST_WORDS:
-            sentence = f"… {text[match.start() : match.end()]} …"
+        start = max(start for start, _ in sentences if start <= match.start())
+        stop = min(stop for _, stop in sentences if stop >= match.end())
         # Only the same clause counts: "Mood didn't change, but [memory improved]" is a good quote.
         clause = _NEXT_CLAUSE.split(same[start : match.start()])[-1]
-        yield Place(sentence, turned=_TURNS_IT.search(clause) is not None)
+        turned = _TURNS_IT.search(clause) is not None
+        if len(text[start:stop].split()) > MOST_WORDS:
+            yield Place(match.start(), match.end(), whole=False, turned=turned)
+        else:
+            yield Place(start, stop, whole=True, turned=turned)
+
+
+def _sentences(text: str) -> list[tuple[int, int]]:
+    """Where each of them begins and ends."""
+    found, start = [], len(text) - len(text.lstrip())
+    for end in _END.finditer(text):
+        found.append((start, end.end(end.lastindex) if end.lastindex else end.start()))
+        start = end.end()
+    return [*found, (start, len(text.rstrip()))]
 
 
 def _label(kind: Kind, stances: Sequence[Stance], *, has_answer: bool) -> Label | None:

@@ -24,6 +24,7 @@ from statistics import median
 from evidence_engine.documents.reading.blocks import CELL, ROW, Block
 
 EDGE = 0.14  # of a page's height: where its title and its number stand
+LARGE = 1.15  # times the text. In 131 files, no title that counts the pages was larger than 1.11
 LONG = 250  # signs. A piece with more of them is a paragraph
 
 _NAMED = r"\s*[A-Z]?\d+[a-z]?(?:\s*[.:|–—-]|\s+[^a-z\s]|\s*$)"  # "2. Side effects", not "2 shows"
@@ -87,6 +88,7 @@ def _main(lines: Sequence[Line]) -> Look:
 def _once(lines: list[Line]) -> list[Line]:
     """The first one stays: "Version 3 of May" may stand nowhere else."""
     often = max(2, min(3, len({line.page for line in lines})))
+    size, _ = _main(lines) if lines else (0, "")
     same: dict[str, list[Line]] = {}
     for line in lines:
         if not EDGE < line.height < 1 - EDGE:
@@ -95,19 +97,22 @@ def _once(lines: list[Line]) -> list[Line]:
     again = {
         id(line)
         for group in same.values()
-        if len({line.page for line in group}) >= often and _runs_along(group)
+        if len({line.page for line in group}) >= often and _runs_along(group, size)
         for line in group[1:]
     }
     return [line for line in lines if id(line) not in again]
 
 
-def _runs_along(group: list[Line]) -> bool:
-    """Each number in it stays the same, or counts the pages. In a table's row it does neither."""
+def _runs_along(group: list[Line], size: float) -> bool:
+    """Each number in it stays the same, or counts the pages. In a table's row it does neither.
+
+    Words in large letters count something else: "Question 5", on top of page 5."""
+    large = all(line.size > LARGE * size and re.search(r"[^\W\d_]{3}", line.text) for line in group)
     rows = [[int(number[-9:]) for number in re.findall(r"\d+", line.text)] for line in group]
     for column in zip(*rows, strict=False):
         steps = [number - line.page for number, line in zip(column, group, strict=True)]
-        most = max(Counter(numbers).most_common(1)[0][1] for numbers in (column, steps))
-        if most < 0.6 * len(group):
+        ways = [column] if large else [column, steps]
+        if max(Counter(way).most_common(1)[0][1] for way in ways) < 0.6 * len(group):
             return False
     return True
 

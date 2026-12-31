@@ -1,6 +1,7 @@
 // What the page says in each case. Every reason the API can give has a text here.
 
 import type { Doubt, Problem, Shown } from "./api.ts";
+import { type Own, outOfOwn, type Spot } from "./own.ts";
 import { count } from "./steps.ts";
 
 export const WARNING =
@@ -69,10 +70,11 @@ export function savedText(by: string): string {
     : "A real answer that we saved.";
 }
 
+const clock = (until: string | null) =>
+  until ? new Date(until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "later";
+
 export function problemText({ reason, until }: Problem): { head: string; more: string } {
-  const time = until
-    ? new Date(until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    : "later";
+  const time = clock(until);
   switch (reason) {
     case "empty":
       return { head: "Nothing to look for yet", more: "Type a question or a claim first." };
@@ -176,6 +178,95 @@ export const picturesText = (pictures: number, pages: number) =>
   pictures === 1
     ? `1 of its ${pages} pages is a picture, which we can't read.`
     : `${pictures} of its ${pages} pages are pictures, which we can't read.`;
+
+// ---------------------------------------------------------------- questions to somebody's own documents
+
+/** Next to the box: what an answer can come from. `all`: with those that are still on their way. */
+export function sourceText(ready: number, all: number): string {
+  if (!ready) return `You can ask as soon as ${all === 1 ? "it has" : "one of them has"} been read`;
+  if (ready < all) return ready === 1 ? "Only from the one that's ready" : `Only from the ${ready} that are ready`;
+  return ready === 1 ? "Only from your document" : `Only from your ${ready} documents`;
+}
+
+/** The largest line of an answer: what happens right now, and later what the documents say. */
+export function ownHeadline(own: Own, busy: boolean): string {
+  const { documents, steps, spots, answer, problem } = own;
+  if (busy) {
+    if (steps.some(({ name }) => name === "answer")) return "Checking every quote";
+    if (spots) return `Reading the ${passages(spots.length)}`;
+    return documents === 1 ? "Searching your document" : `Searching your ${documents} documents`;
+  }
+  if (problem) return ownProblemText(problem).head;
+  if (!answer) return "Stopped";
+  if (answer.sentences.length) {
+    return answer.headline ?? `Here is what your ${documents === 1 ? "document says" : "documents say"}.`;
+  }
+  return documents === 1 ? "Your document doesn't say." : "Your documents don't say.";
+}
+
+const passages = (many: number) => (many === 1 ? "passage that fits best" : `${many} passages that fit best`);
+
+/** Below that line, if there's no answer: why not, and what now. */
+export function ownMore({ spots, answer, problem }: Own): string {
+  if (problem) return ownProblemText(problem).more;
+  if (!answer) return "You can ask it again.";
+  if (answer.sentences.length) return "";
+  const many = spots?.length ?? 0;
+  const why = many === 1 ? "The passage that fits best doesn't answer it. " : `None of the ${passages(many)} answers it. `;
+  return `${many ? why : ""}So you get no answer, instead of a guess.`;
+}
+
+function ownProblemText({ reason, until }: Problem): { head: string; more: string } {
+  const wait = "Please try again in a minute.";
+  switch (reason) {
+    case "slow_down":
+      return { head: "Too many questions in a short time", more: `You can ask again from ${clock(until)}.` };
+    case "used_up":
+      return { head: "Today's answers are used up", more: `New ones from ${clock(until)}.` };
+    case "no_answer":
+      return { head: "No answer this time", more: `We couldn't make one that passes our check. ${wait}` };
+    case "projects_down":
+      return { head: "Your documents can't be reached right now", more: wait };
+    case "not_there":
+      return { head: "This project isn't there any more", more: "Perhaps it was deleted in another window." };
+    case "log_in":
+      return { head: "Please log in again", more: "Your login has ended." };
+    case "offline":
+      return { head: "We can't be reached", more: "Are you online?" };
+    case "empty":
+      return { head: "Nothing to look for yet", more: "Type a question first." };
+    case "too_long":
+      return { head: "That's too long", more: "Please use at most 500 characters." };
+    default:
+      return { head: "Something went wrong on our side", more: `We can see it in our log. ${wait}` };
+  }
+}
+
+/** Where in its document: "3. Rent, page 2". Empty for a text that has neither. */
+export const placeText = ({ heading, page }: Pick<Spot, "heading" | "page">) =>
+  [heading, page && `page ${page}`].filter(Boolean).join(", ");
+
+/** How an answer was made: the search, the reading, the check. */
+export function madeTexts(own: Own): { searched: string; read: string; checked: string } {
+  const { sentences = 0, refused = {} } = outOfOwn(own, "check");
+  const lost = Object.values(refused).reduce((all, many) => all + many, 0);
+  const where = own.documents === 1 ? "document" : `${own.documents} documents`;
+  const found = sentences === 1 ? "Found the quote in its document" : "Found every quote in its document";
+  const left = count(lost, "sentence that didn't pass is", "sentences that didn't pass are");
+  return {
+    searched: `Searched your ${where}, by words and by meaning`,
+    read: `Read the ${passages(own.spots?.length ?? 0)}`,
+    checked: !sentences
+      ? own.spots?.length === 1
+        ? "It doesn't answer the question"
+        : "None of them answers the question"
+      : `${found}, word for word${lost ? `. ${left} left out` : ""}`,
+  };
+}
+
+/** Why a document can't be opened beside an answer. */
+export const openText = (reason: string) =>
+  reason === "not_there" ? "This document isn't there any more." : troubleText(reason);
 
 /** For whoever listens to the page: "Documents: 1 being read, 2 ready". */
 export function newsText(numbers: Record<string, number>): string {

@@ -12,17 +12,19 @@ The question of a saved case gets its saved answers, as slowly as the real ones 
 costs anything. Every other question goes to the real services.
 
 Accounts and projects need Docker, because the database and the login run in containers
-(evals/laptop.py). Without it, everything else works.
+(evals/laptop.py). Without it, everything else works. From your own documents, stand-ins answer for
+free (evals/stand_ins.py), until somebody chooses the real models on the page.
 """
 
 import asyncio
 import copy
 import json
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from uuid import UUID
 
 import httpx2
 import uvicorn
@@ -34,14 +36,15 @@ from pydantic import BaseModel, Field
 from evals import cases, laptop
 from evals.__main__ import run_case, scores
 from evals.judges import rules
+from evals.stand_ins import NUMBERS, StandIns
 from evidence_engine.api import create_app
 from evidence_engine.documents.files import Files
 from evidence_engine.documents.login import Login
-from evidence_engine.documents.store import Store
+from evidence_engine.documents.store import OpenProject, Passage, Store
 from evidence_engine.documents.work import Reader
 from evidence_engine.pipeline import DEADLINE
 from evidence_engine.records import ReadPaper, Run, Stance
-from evidence_engine.services.interface import Json, ServiceError, Services
+from evidence_engine.services.interface import Json, OwnServices, ServiceError, Services
 from evidence_engine.services.live import LiveServices
 from evidence_engine.services.saved import ChangedRequestError, SavedServices
 from evidence_engine.services.traces import trace, wanted
@@ -81,13 +84,68 @@ BREAKS = {
 }
 
 
-class LabServices:
-    """The saved answers of a case, otherwise the real services. One part can be broken."""
+class LabStore(Store):
+    """Knows the numbers of the stand-ins from those of the real model, because nobody can compare
+    the two. After a change of sides, each document gets new ones, as after every change of the
+    model (documents/store.py)."""
 
-    def __init__(self, live: Services | None, pace: float) -> None:
+    real = False
+
+    def _today(self, model: str) -> str:
+        return model if self.real else "stand-ins"
+
+    @staticmethod
+    def _made_by(numbers: Sequence[float], model: str) -> str:
+        return "stand-ins" if len(numbers) == NUMBERS else model
+
+    async def project(
+        self, login: str, project: UUID, model: str
+    ) -> tuple[OpenProject, list[UUID]] | None:
+        found = await super().project(login, project, self._today(model))
+        if found is None:
+            return None
+        # Elsewhere, whoever waits is sent again after five minutes. The queue of a laptop takes
+        # nobody twice, so it can be told at once.
+        opened, forgotten = found
+        reading = [one.id for one in opened.documents if one.state == "reading"]
+        return opened, [*forgotten, *reading]
+
+    async def without_embedding(self, document: UUID, model: str) -> list[Passage]:
+        return await super().without_embedding(document, self._today(model))
+
+    async def keep_embeddings(
+        self, document: UUID, model: str, embeddings: Mapping[int, Sequence[float]]
+    ) -> None:
+        made_by = self._made_by(next(iter(embeddings.values())), model)
+        await super().keep_embeddings(document, made_by, embeddings)
+
+    async def find(
+        self,
+        login: str,
+        project: UUID,
+        question: str,
+        embedding: Sequence[float],
+        model: str,
+        most: int,
+    ) -> list[Passage]:
+        made_by = self._made_by(embedding, model)
+        return await super().find(login, project, question, embedding, made_by, most)
+
+
+class LabServices:
+    """The saved answers of a case, otherwise the real services. One part can be broken. From
+    somebody's own documents, stand-ins answer, or the real models if somebody wants them."""
+
+    def __init__(self, live: Services | None, pace: float, own: OwnServices | None) -> None:
         self._live = live
         self._pace = pace
+        self._stand_ins, self._own = StandIns(), own
+        self.real = False
         self.start("nothing", None)
+
+    @property
+    def own(self) -> OwnServices:
+        return self._own if self._own and self.real else self._stand_ins
 
     def start(self, broken: str, case_id: str | None) -> None:
         """Before each question: which part is broken, and whose saved answers to use."""
@@ -106,7 +164,15 @@ class LabServices:
         self.works = answer["results"]
         return answer
 
+    async def embed(self, body: Json) -> Json:
+        return await self.own.embed(body)
+
+    async def rerank(self, body: Json) -> Json:
+        return await self.own.rerank(body)
+
     async def model(self, step: str, body: Json) -> Json:
+        if step == "answer":
+            return await self.own.model(step, body)
         if self.broken == "model":
             raise ServiceError("model: HTTP 502")
         if self.broken == "slow" and step == "judge":
@@ -170,7 +236,9 @@ class Records(logging.Handler):
         self.runs: dict[str, Json] = {}
 
     def emit(self, record: logging.LogRecord) -> None:
-        run = getattr(record, "run", {})
+        run = getattr(record, "run", None)
+        if run is None:  # a question to somebody's own documents
+            return
         self.runs[run["request_id"]] = run
         if len(self.runs) > 50:
             self.runs.pop(next(iter(self.runs)))
@@ -179,6 +247,10 @@ class Records(logging.Handler):
 class Switch(BaseModel):
     broken: str
     case: str | None = None
+
+
+class Side(BaseModel):
+    real: bool
 
 
 class Try(BaseModel):
@@ -234,13 +306,16 @@ def create_lab(
     live: Services | None = None,
     pace: float = 1.0,
     login: Login | None = None,
-    store: Store | None = None,
+    store: LabStore | None = None,
     files: Files | None = None,
+    own: OwnServices | None = None,
 ) -> FastAPI:
-    """`pace`: 1 answers as slowly as the real services did, 0 at once."""
-    services = LabServices(live, pace)
+    """`pace`: 1 answers as slowly as the real services did, 0 at once. `own`: the real models for
+    somebody's own documents, if there is a key for them."""
+    services = LabServices(live, pace, own)
     files = files or laptop.Folder()
-    queue = laptop.HereAndNow(Reader(store, files)) if store else None
+    model = get_settings().embedding_model
+    queue = laptop.HereAndNow(Reader(store, files, services, model)) if store else None
     app = create_app(
         services, LabLimit(services), login=login, store=store, files=files, queue=queue
     )
@@ -254,7 +329,15 @@ def create_lab(
         return {
             "breaks": breaks,
             "cases": [case.model_dump(include={"id", "text", "why"}) for case in known],
+            "own": {"key": own is not None, "real": services.real} if store else None,
         }
+
+    @app.post("/v1/lab/own")
+    async def side(given: Side) -> None:
+        """Who answers from somebody's own documents? The real models cost money."""
+        if store is None or (given.real and own is None):
+            raise HTTPException(409, "there is no key, or no database")
+        services.real = store.real = given.real
 
     @app.get("/v1/lab/mails")
     async def mails() -> list[Json]:
@@ -308,11 +391,11 @@ async def main() -> None:
     missing = await asyncio.to_thread(laptop.start)
     if missing:
         print(f"There are no accounts and no projects this time: {missing}")
-    own = None if missing else Store(laptop.APP.format("evidence"))
+    store = None if missing else LabStore(laptop.APP.format("evidence"))
     async with httpx2.AsyncClient(timeout=DEADLINE) as client:
-        app = create_lab(
-            LiveServices(client, get_settings()), login=laptop.LaptopLogin(), store=own
-        )
+        live = LiveServices(client, get_settings())
+        own = live if get_settings().openrouter_api_key else None
+        app = create_lab(live, login=laptop.LaptopLogin(), store=store, own=own)
         # Only this laptop can reach it: a stranger could spend our money. The second line is for a
         # website that points its own name at this laptop, open in the browser at the same time.
         config = uvicorn.Config(app, host="127.0.0.1", port=8000, access_log=False)

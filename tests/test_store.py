@@ -20,6 +20,7 @@ from psycopg import errors
 from evals import laptop
 from evidence_engine.documents import store as module
 from evidence_engine.documents.store import RefusedError, Store, StoreBrokenError, StoreDownError
+from tests.fakes import MODEL
 
 
 def asked(url, work, wait=2.0):
@@ -53,6 +54,7 @@ async def add(store, who, project, text="Ada's secret text"):
     job = await store.begin_reading(made.id)
     passages = [{"page": None, "heading": "", "text": text, "marks": []}]
     assert await store.finish_reading(job, 1, 0, passages) == "ready"
+    await store.keep_embeddings(made.id, MODEL, {0: [1.0, 2.0]})
     return made.id
 
 
@@ -61,16 +63,27 @@ async def bob_tries_everything(store, ada, bob):
     own = await store.new_project(bob, "Bob's own")
     document = await add(store, ada, secret.id)
     assert await store.projects(bob) == [own]
-    assert await store.project(bob, secret.id) is None
+    assert await store.project(bob, secret.id, MODEL) is None
     assert await store.rename_project(bob, secret.id, "Bob was here") is None
     assert await store.delete_project(bob, secret.id) is False
     with pytest.raises(RefusedError, match="not_there"):
         await store.new_document(bob, secret.id, "a gift.txt", "text", 1, bytes(32))
     assert await store.has_document(bob, document) is False
     assert await store.delete_document(bob, document) is False
+    assert await store.has_project(bob, secret.id) is False
+    assert await store.text(bob, document, 0, 9) is None
+    question = ("Ada's secret text", [1.0, 2.0], MODEL, 30)
+    assert await store.find(bob, secret.id, *question) == []
+    assert await store.find(bob, own.id, *question) == []
+    # And Ada can do all of it.
+    assert await store.has_project(ada, secret.id) is True
+    assert (await store.text(ada, document, 0, 9)).pieces[0].text == "Ada's secret text"
+    assert [one.text for one in await store.find(ada, secret.id, *question)] == [
+        "Ada's secret text"
+    ]
     [seen] = await store.projects(ada)
     assert (seen.name, seen.documents) == ("Ada's secret", 1)
-    opened, _ = await store.project(ada, secret.id)
+    opened, _ = await store.project(ada, secret.id, MODEL)
     assert [one.id for one in opened.documents] == [document]
     return secret, document
 
@@ -89,10 +102,10 @@ def test_each_query_names_the_owner_for_each_table_it_touches():
     query has looked before. Nobody should have to find out in which."""
     code = ast.walk(ast.parse(Path(module.__file__).read_text(encoding="utf-8")))
     texts = [n.value for n in code if isinstance(n, ast.Constant) and isinstance(n.value, str)]
-    queries = [text for text in texts if re.match("(select|insert|update|delete) ", text)]
+    queries = [text for text in texts if re.match("(select|insert|update|delete|with) ", text)]
     tables = r"\b(?:from|into|update|join) (?:project|document|passage)\b"
     touched = {query: len(re.findall(tables, query)) for query in queries}
-    assert sum(touched.values()) >= 20
+    assert sum(touched.values()) >= 30
     assert [query for query, times in touched.items() if query.count("me()") < times] == []
 
 
@@ -112,6 +125,7 @@ def test_the_rules_of_the_database_are_enough_alone(app, owner, people):
         assert db.execute("select * from passage").fetchall() == []
         assert db.execute("update project set name = 'Bob was here'").rowcount == 0
         assert db.execute("update document set pages = 7").rowcount == 0
+        assert db.execute("update passage set model = null, embedding = null").rowcount == 0
         assert db.execute("delete from passage").rowcount == 0
         assert db.execute("delete from document").rowcount == 0
         assert db.execute("delete from project").rowcount == 0
@@ -302,7 +316,7 @@ def test_a_project_changes_and_goes(app, people):
         assert [p.name for p in await store.projects(ada)] == [renamed.name, "Second"]
         assert await store.delete_project(ada, second.id) is True
         assert await store.delete_project(ada, second.id) is False
-        assert await store.project(ada, second.id) is None
+        assert await store.project(ada, second.id, MODEL) is None
         [there] = await store.projects(ada)
         assert there == renamed
 

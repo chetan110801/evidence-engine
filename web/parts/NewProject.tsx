@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 
-import { newProject, Trouble } from "../lib/projects.ts";
+import { Trouble } from "../lib/api.ts";
+import { newProject } from "../lib/projects.ts";
 import { troubleText } from "../lib/texts.ts";
 import { Button } from "../ui/button.tsx";
 import { Input, Label } from "../ui/field.tsx";

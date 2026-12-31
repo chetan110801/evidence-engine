@@ -10,10 +10,8 @@ GET  /health     "ok". The page calls it when it opens, so that a sleeping conta
 """
 
 import asyncio
-import logging
 from collections.abc import AsyncGenerator, AsyncIterable
 from contextlib import aclosing, asynccontextmanager, nullcontext
-from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 
 import httpx2
@@ -22,39 +20,25 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
-from pydantic import BaseModel, Field
 
 from evidence_engine.documents import api as documents
 from evidence_engine.documents.files import Bucket, Files
 from evidence_engine.documents.login import FirebaseLogin, Login, QueueLogin
 from evidence_engine.documents.store import Store
 from evidence_engine.documents.work import CloudTasks, Queue
-from evidence_engine.logs import configure_logging, request_id
-from evidence_engine.pipeline import DEADLINE, Event, answer
-from evidence_engine.records import Answer, Papers, Problem, Report, Run, StepDone
+from evidence_engine.logs import configure_logging
+from evidence_engine.pipeline import DEADLINE, answer
+from evidence_engine.records import Answer, Papers, Question, Report, Run
 from evidence_engine.services.interface import Services
 from evidence_engine.services.live import LiveServices
 from evidence_engine.services.traces import Traces
 from evidence_engine.settings import get_settings
-from evidence_engine.steps.limit import VisitorLimit, wrong_with
-from evidence_engine.steps.record import record, record_report
+from evidence_engine.steps.limit import VisitorLimit
+from evidence_engine.steps.record import record_report
+from evidence_engine.stream import stream
 
-log = logging.getLogger(__name__)
-
-# The names that the page knows. A renamed class must not change them.
-EVENTS: dict[type, str] = {
-    StepDone: "step",
-    Papers: "papers",
-    Answer: "answer",
-    Problem: "problem",
-}
-
-
+EVENTS: dict[type, str] = {Papers: "papers", Answer: "answer"}  # the names that the page knows
 UPLOADS = 4  # at the same moment. Each holds a file of up to 20 MB in our memory
-
-
-class Question(BaseModel):
-    text: str = Field(max_length=5000)  # far above our limit, whose message is friendlier
 
 
 def create_app(
@@ -90,6 +74,7 @@ def create_app(
             app.state.queue = queue or CloudTasks(client, settings.work_queue or "", here, account)
             app.state.queue_login = QueueLogin(client, here, account)
             app.state.uploads = asyncio.Semaphore(UPLOADS)
+            app.state.askers = documents.question_limit()
             yield
 
     app = FastAPI(title="Evidence Engine", lifespan=lifespan, docs_url=None, redoc_url=None)
@@ -112,31 +97,17 @@ def create_app(
     @app.post("/v1/ask", response_class=EventSourceResponse)
     async def ask(question: Question, request: Request) -> AsyncIterable[ServerSentEvent]:
         run = Run(text=question.text.strip(), release=settings.release, model=settings.model)
-        request_id.set(run.request_id)
-        answered = False
-        try:
-            with run.step("limit") as step:
-                wrong = wrong_with(run.text)
-                wait = 0.0 if wrong else visitors.wait(_visitor(request))
-            yield _event(step.done(characters=len(run.text)))
-            if wrong or wait:
-                run.problem = wrong or "slow_down"
-                until = datetime.now(UTC) + timedelta(seconds=wait) if wait else None
-                yield _event(Problem(request_id=run.request_id, reason=run.problem, until=until))
-                return
-            async with aclosing(answer(run, request.app.state.services)) as events:
-                async for event in events:
-                    answered = isinstance(event, Answer)
-                    yield _event(event)
-        except Exception:  # a bug of ours: the visitor gets a sentence, we get the traceback
-            log.exception("the request broke")
-            run.problem = "broken"
-            yield _event(Problem(request_id=run.request_id, reason=run.problem))
-        finally:  # also when the visitor closes the page: then this function is stopped here
-            run.left = not answered and run.problem is None
-            record(run)
-            if request.app.state.traces:
-                await request.app.state.traces.send(run)
+        events = stream(
+            run,
+            run.text,
+            wait=lambda: visitors.wait(_visitor(request)),
+            answer=lambda: answer(run, request.app.state.services),
+            names=EVENTS,
+            traces=request.app.state.traces,
+        )
+        async with aclosing(events) as events:
+            async for event in events:
+                yield event
 
     @app.post("/v1/wrong", status_code=HTTPStatus.NO_CONTENT)
     async def wrong(report: Report, request: Request) -> None:
@@ -149,11 +120,6 @@ def create_app(
         if queue is None:  # Google's queue calls from outside. Any other one is inside the program
             app.include_router(documents.work)
     return app
-
-
-def _event(event: Event) -> ServerSentEvent:
-    """Written here, not by FastAPI later: what can't be sent then breaks where we notice it."""
-    return ServerSentEvent(event=EVENTS[type(event)], raw_data=event.model_dump_json())
 
 
 def _visitor(request: Request) -> str:
