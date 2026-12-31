@@ -186,10 +186,13 @@ def test_a_file_that_somebody_stops_in_the_middle(ada, reader):
     held = Held(page)
     ada.add(LEASE)
     held.wait_for(1)
-    press(page, "Cancel lease")
+    with page.expect_event("requestfailed"):  # the browser has given it up
+        press(page, "Cancel lease")
     expect(page.get_by_role("button", name="Choose files")).to_be_visible()
-    page.unroute("**/documents")
-    ada.add(RULES).there("House rules")
+    # Not with `unroute`: Playwright then sends on whatever it still holds, the cancelled one, too.
+    ada.add(RULES)
+    held.wait_for(2).let("House rules.docx")
+    ada.there("House rules")
     page.reload()
     ada.there("House rules")
 
