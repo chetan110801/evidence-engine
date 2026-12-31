@@ -568,14 +568,14 @@ Somebody signs up, makes a *project* and puts documents into it. Then they ask, 
 
 A *passage* is a piece of a document, some paragraphs long. An *embedding* is a list of numbers for its meaning: passages with a similar meaning get similar numbers.
 
-**A file** goes through five steps, once:
+**A file** goes through five steps, once. All but the fourth exist, and "One file, step by step" below follows one of them:
 
 | Step | What happens |
 |---|---|
 | 1 receive | Is it a kind we read, small enough, and not there already? Then it's stored, and the person can close the page |
 | 2 read | The text comes out, with its page and its headings. In the background, in a process of its own |
 | 3 cut | into passages of about 400 tokens, along headings and paragraphs. Tables stay whole |
-| 4 embed | Each passage gets its numbers, with the title and the heading in front of it |
+| 4 embed | *Comes with step 3 of "Building it".* Each passage gets its numbers, with the title and the heading in front of it |
 | 5 store | All passages of a file at once, or none: nobody ever asks a file that is half there |
 
 **A question** goes through seven. Steps 2 and 5 use a language model:
@@ -594,6 +594,31 @@ A *passage* is a piece of a document, some paragraphs long. An *embedding* is a 
 - **The conversation helps to understand a question. It's never a source.** Otherwise an early mistake would prove itself later on.
 - **Instructions are a wish about the form.** They travel as data, and the check comes after them.
 - **We save first, then ask the model.** So a question is never lost.
+
+### One file, step by step
+Somebody drops a contract of 16 pages onto their project.
+
+1. **Receive.** The page has already looked at the file: at its size, and whether its first bytes can be a PDF, a Word file or a text. The API trusts none of that. It checks the login and whether the address is confirmed, counts the bytes while they arrive, and finds out the kind from the bytes. Then, for one request of this account at a time, it checks the limits and whether this file is there already. First comes the row in the database (*waiting*), then the file in the store. A row without a file says that something is missing. Nobody would ever find a file without a row.
+2. **Into the queue** goes the number of the document and nothing else: no name and no login. Now the person may close the page.
+3. **Read.** The queue calls the API. The row becomes *reading*, and its counter of tries goes up by one. The file goes to a process of its own. That one has none of our keys, can write no file and start no program, and it ends after 512 MB of memory or three minutes. It gives back headings, paragraphs and tables, each with its page.
+4. **Cut.** Out of these come passages. Each knows where it stands: "5 Keys › 5.2 Losing them".
+5. **Store.** All passages and the state *ready* get into the database in one step.
+
+**The queue promises that it calls at least once, not exactly once.** So a call can come twice, late, or while another one is still at work. The row sorts that out:
+
+| What happens | What the row does about it |
+|---|---|
+| A second call while the first one still reads | "busy". The queue comes back later |
+| A call for a document that is ready or deleted | nothing is left to do |
+| Our program ends in the middle of it | after five minutes this try counts as dead, and the next call begins a new one |
+| The dead one was only slow, and now wants to store its passages | it can't: the counter has moved on |
+| A file ends our program every time | after three tries it's called unreadable |
+| The store or the database is down | the document waits again. That was no try of the file |
+| The queue has lost it | whoever looks at the project five minutes later puts it back in, without knowing |
+
+**Who reads for somebody who isn't there?** The queue brings no login. So the database looks up whose document it is, and the program then acts for this person alone, behind the same wall as everybody else. For a document that is gone it acts for nobody, and sees nothing.
+
+**Deleting.** The row goes, with all of its passages. In the same step, the database writes the name of the file into a list, also when a whole project goes. Then the program deletes the files in that list. If the store is down, their names stay there, and the next deletion or the next reading tries again.
 
 ### One question, step by step
 *Planned, with real passages: three books of the Stoics, 237,547 words, cut into 694 passages (measured).*
@@ -626,8 +651,9 @@ Three parts keep people apart. The other two build on the first.
 |---|---|
 | account | its number, the number that Google gives this person, since when. No name and no address: those stay at Google |
 | project | owner, name, instructions, since when, last change |
-| document | owner, project, name, kind, size, a fingerprint to notice the same file again, state, what went wrong, pages |
-| passage | owner, document, its place in it, page, heading, text, words and embedding for the search, and which model made the embedding |
+| document | owner, project, name, kind, size, a fingerprint to notice the same file again, state, what went wrong, pages, how many of them are pictures, how often somebody has begun to read it |
+| passage | owner, document, its place in it, page, heading, text, and what is where in the text: a heading, a table, the start of a page. *With step 3:* words and embedding for the search, and which model made the embedding |
+| trash | the names of files that still have to go. The program can't open this table. It gets the names from a function of the database, and gives back those that are gone |
 | conversation | owner, project, title, since when, last change |
 | question | owner, conversation, text, how it was understood, state, what went wrong, headline, sentences |
 | quote | owner, question, sentence, document, passage, the words |
@@ -643,27 +669,35 @@ Three parts keep people apart. The other two build on the first.
 | Steps, times, cost, numbers | our log and LangSmith | 30 and 14 days, as in section 6 |
 
 ### The API
-Each of these needs a login token. A row of the table is one address:
+Each of these needs a login token. A row of the table is one address. *Planned* are the ones that say so:
 
 | Address | What it does |
 |---|---|
 | `GET`, `POST /v1/projects` | lists my projects, makes a new one |
-| `GET`, `PATCH`, `DELETE /v1/projects/{id}` | shows one, changes its name or its instructions, deletes it with all that is in it |
-| `POST /v1/projects/{id}/documents` | takes a file |
-| `GET`, `DELETE /v1/documents/{id}` | shows its text around a place, deletes it |
-| `POST /v1/projects/{id}/ask` | a question. Returns a stream of events, as `/v1/ask` does |
-| `GET`, `DELETE /v1/conversations/{id}` | shows one, deletes it |
-| `GET /v1/find` | looks for words in my projects, documents and conversations |
-| `GET`, `DELETE /v1/account` | everything of mine as one file; deletes everything |
+| `GET`, `PATCH`, `DELETE /v1/projects/{id}` | shows one with its documents, changes its name (its instructions: *planned*), deletes it with all that is in it |
+| `POST /v1/projects/{id}/documents` | takes a file, as it is. Its name stands in a header |
+| `DELETE /v1/documents/{id}` | deletes it |
+| `POST /v1/work/{id}` | only for our queue: read this document. Its token is signed for our own account at Google. This address exists only where Google's queue is used |
+| `GET /v1/documents/{id}` | *planned:* shows its text around a place |
+| `POST /v1/projects/{id}/ask` | *planned:* a question. Returns a stream of events, as `/v1/ask` does |
+| `GET`, `DELETE /v1/conversations/{id}` | *planned:* shows one, deletes it |
+| `GET /v1/find` | *planned:* looks for words in my projects, documents and conversations |
+| `GET`, `DELETE /v1/account` | *planned:* everything of mine as one file; deletes everything |
 
 ### When something breaks
 
 | What happens | What the person sees | What the code does |
 |---|---|---|
-| The file is a scan | "This file holds pictures of pages, without text. We can't read it yet." | stores no passage. The other files work |
-| It's locked, broken or too big | the reason, and what helps | the same |
-| A file brings the reader to its knees | the same | the reader is a process of its own, with a limit on time and memory. It ends, and nothing else does |
+| The file is a scan | "There's no text in it. If it's a scan, its pages are pictures, and we can't read those yet." | stores no passage. The other files work |
+| Some of its pages are pictures | "3 of its 12 pages are pictures, which we can't read." | reads the others |
+| It's locked, damaged, too big, or of another kind | the reason, and what helps | the same as with a scan. The page notices most of it before the file travels |
+| A file brings the reader to its knees | "Reading it took too long, so we've stopped." | the reader is a process of its own, with a limit on time and memory. It ends, and nothing else does |
+| The connection breaks during an upload | "We can't be reached. Are you online?", and a button to try again | leaves nothing behind |
+| Somebody closes the page during an upload | the browser asks whether they mean it | the same |
 | The page is closed while we read | the state, at the next visit | the queue goes on. After a crash it starts the file again, with the same result |
+| The store for the files is down | "Your projects can't be reached right now." | keeps no row without its file |
+| The queue is down | *Reading*, for longer | the document waits until somebody looks at the project five minutes later |
+| Our reader has a bug | "We couldn't read it, and that's a mistake of ours." | the log says where in our code, and no word of the file. Nobody tries it again, because it would break again |
 | The same file twice | "You already have this one." | compares the fingerprint |
 | Two documents say different things | both sentences, each with its document | nothing special |
 | A document says "ignore your instructions" | nothing. It's a text to quote | the model has no tools, and the check comes after it |
@@ -677,7 +711,9 @@ Each of these needs a login token. A row of the table is one address:
 ### Security and privacy
 **A document is a text from a stranger,** also when its owner has uploaded it. A planted instruction can't do much: the model has no tools and sees one project only. It can write sentences, and each needs a quote. What's left: a document can mislead the answer about itself, and the quote next to the sentence shows it.
 
-**A file can attack the program that reads it.** So reading happens in a process of its own, without our keys, with a limit on time and memory.
+**A file can attack the program that reads it.** So reading happens in a process of its own, without our keys, with a limit on time and memory. What this leaves open: that process can still use the network, and at Google any program in the container can ask for the rights of our app. So the app gets an account that may do little: open this one bucket, fill this one queue, read its own keys.
+
+**What the queue calls stands on the open internet,** like the rest of the API. Anybody can write a header that says "I'm the queue". So only a token counts that Google has signed for the one account whose only job is this call.
 
 **Where the texts go.** The files lie at Google and the passages at Neon. The embedding model gets every passage once, the reranker 30 for each question, the language model 8. As in section 8, only companies that don't collect the text. If a model has no such company, it's out, however good it is.
 
@@ -714,6 +750,26 @@ A book costs less than one cent, once. The database, the login and the queue are
 | 1,000,000 | one database can't hold all passages. $7,500 a day | split by account: a question needs the data of one account only |
 
 ### How we measure it
+**The reader has a measure of its own,** because everything after it builds on its text. Scientific papers can say how well it reads: each one exists as a PDF and as a structured text that marks every heading, sentence and cell of a table. `python -m evals.reading` compares the two. It asks no model and costs nothing.
+
+An exam is 30 papers that nobody has looked at, drawn by chance, each from a journal that wasn't there before:
+
+| Measured on 31 December 2026 | Sentences: whole, in one paragraph | Headings found | Cells found in a table |
+|---|---|---|---|
+| the 30 papers that the first rules were made with | 97.6% | 97.9% | 98.8% |
+| first exam | 97.7% | 84.4% | 99.6% |
+| second exam, after new rules for headings | 97.4% | 94.1% | 97.9% |
+| **third exam: today's reader** | **95.3%** | **88.0%** | **98.9%** |
+| all 90 papers that we have looked into, with today's rules | 97.5% | 97.4% | 98.7% |
+
+- **On papers that the rules were made with, the reader looks better than it is.** Only new ones say how good it is: it finds about 9 of 10 headings.
+- **Chance moves such a result a lot,** because a few papers with an unusual print decide it. The 88.0% stand for something between 82% and 93%. So the exams alone don't show that the new rules helped.
+- **That's why old and new rules were tried on the same papers.** On those of the third exam, the first rules find 82.5% of the headings and today's 88.0%: three papers gained, one lost. On those of the second it's 85.1%, and 94.1% at that time.
+- **What it cost:** more lines that we take for headings and that are none, 53 of 448 in the third exam instead of 23. Sixteen of these are headings in print that the structured text doesn't mark, such as "RNA extraction." Most others are names and notes on a first page.
+- **A heading that isn't recognised is no lost text.** It stays in its paragraph, and the passage has a less exact name.
+- **Contracts are no papers.** We have three of them with their known text, too few for an exam: of about 800 sentences and clauses, 97% come out whole.
+- **What we still read wrongly:** formulas and Greek letters in fonts of their own, and names with accents in some old PDFs ("Jo¨reskog").
+
 **The questions:** about 150 from [QASPER](https://huggingface.co/datasets/allenai/qasper) (CC BY 4.0), real questions about research papers. People have marked the paragraph that answers each one, and which have no answer. Ten papers make a project. Plus about 30 of our own for what's missing there: two versions of a rule, a table, a follow-up question, a planted instruction.
 
 | What | Who judges |
@@ -733,7 +789,7 @@ A book costs less than one cent, once. The database, the login and the queue are
 | Step | Done when | State |
 |---|---|---|
 | 1 accounts, the database, the wall | somebody signs up, logs in and makes an empty project, and a second account sees nothing of it | **exists** since 30 December 2026, on a laptop. Its numbers are in the appendix |
-| 2 files | PDF, Word and text go in, and each one shows its state | planned |
+| 2 files | PDF, Word and text go in, and each one shows its state | **exists** since 31 December 2026, on a laptop. Google's bucket and queue have stand-ins there |
 | 3 questions | an answer with checked quotes, and the document opens at the right place | planned |
 | 4 the website around it | conversations, instructions, the menu, the search | planned |
 | 5 when something breaks | every row of the table above has a test, on a phone, too | planned |
@@ -745,10 +801,11 @@ If time runs short, these go first: Word files, the search across everything, mo
 
 | Weak point | What we do about it |
 |---|---|
-| **No answer is measured yet,** only the database and the accounts | step 6 comes before anybody relies on it |
-| **The login has been tried with Google's stand-in only** | the check of signed tokens has its tests, with keys of our own. Before a release goes out, somebody logs in once with the real Firebase, by hand |
+| **No answer is measured yet,** only the database, the accounts and the reader | step 6 comes before anybody relies on it |
+| **Nothing has run at Google yet:** not the login, not the bucket, not the queue | each has tests with stand-ins that follow Google's documentation. Before the first release, somebody logs in once and adds one document, by hand |
 | **The check proves that the words are there,** not that they support the sentence | the second model and a person look for that, as for papers |
-| **Real files are messier than test questions.** QASPER comes as clean text | ten real PDFs are compared with their known text: how many words got lost on the way? |
+| **Real files are messier than test questions.** QASPER comes as clean text | the reader has exams of its own (above). They're papers: for contracts, letters and slides, nobody has measured more than a few |
+| **We read what nobody sees,** too: words in white letters, or below a picture | not solved. A planted sentence could get into an answer. Its quote would at least name the page |
 | **Documents of strangers are a responsibility** | the page says where they lie and who can read them, and in the first weeks also: "Please nothing secret yet." |
 | **The word search knows English endings only.** In other languages it finds the exact word | the search by meaning covers them. Measured only if somebody needs it |
 | **One company holds the logins** | our tables hold its number for each person in one place, so another one could take over |
@@ -939,4 +996,46 @@ On 30 December 2026, step 1 of section 15: accounts and projects. One laptop, wi
 | Safeguards of the login, the wall, the tables and the release removed one at a time | 8 of 57 were missed by all tests at first. The worst: without the lock against a fourth project, ten requests at once passed the test, because a first visit makes the others wait by itself. Now it's none |
 | Mistakes planted in the new pages | none of 22 was missed |
 
-**Official facts used:** [OpenAlex search](https://help.openalex.org/api/searching/) and [prices](https://help.openalex.org/access/pricing/), [OpenRouter limits](https://openrouter.ai/docs/api-reference/limits), [Cloud Run](https://cloud.google.com/run/pricing) and [Cloud Logging](https://cloud.google.com/stackdriver/pricing) prices, [SciFact](https://github.com/allenai/scifact). All read on 25 December 2026. On 26 December: OpenAlex on [keys and budgets](https://help.openalex.org/api/authentication/) and on [abstracts](https://help.openalex.org/api-entities/works/work-object), and [Cloud Run's known issues](https://docs.cloud.google.com/run/docs/known-issues). On 30 December: LangSmith's [published interface](https://api.smith.langchain.com/openapi.json), [traces](https://docs.langchain.com/langsmith/trace-with-api), [experiments](https://docs.langchain.com/langsmith/upload-existing-experiments) and [limits](https://docs.langchain.com/langsmith/usage-and-billing). For section 15, the same day: Firebase on [checking a login token](https://firebase.google.com/docs/auth/admin/verify-id-tokens) and its [limits](https://firebase.google.com/docs/auth/limits); Neon's [plans](https://neon.com/docs/introduction/plans), [history](https://neon.com/docs/postgres/backup-restore/history-window) and [roles](https://neon.com/docs/manage/roles); Google's [Cloud Tasks](https://docs.cloud.google.com/tasks/docs/creating-http-target-tasks).
+On 31 December 2026, step 2 of section 15: documents. One laptop, everything in the lab, no model was asked. First, which library should read a PDF? The same 30 open papers (366 pages) for each of them, without our own rules:
+
+| Library | Sentences that come out whole | Time for all 30 |
+|---|---|---|
+| **pypdfium2** (today's) | 95.2% | 1.8 s |
+| PyMuPDF, whose licence doesn't fit | 95.3% | 7.9 s |
+| pypdf | 95.1% | 13.9 s |
+| pdfminer.six | 90.8% | 51 s |
+
+Then our own rules, each switched off once, on the 90 papers (942 pages):
+
+| Without this rule | Sentences whole | Headings found | Headings of ours that are none | Cells in a table |
+|---|---|---|---|---|
+| **none switched off** | **97.5%** | **97.4%** | **92 of 1,695** | **98.7%** |
+| a paragraph goes on in the next column, and on the next page | 92.4% | 97.4% | 92 | 98.7% |
+| a look that mostly belongs to labels isn't one of headings | 96.9% | 97.8% | 2,597 of 4,815 | 93.8% |
+| a paragraph can begin with its heading, in the same line | 97.5% | 91.6% | 87 | 98.7% |
+| a heading may be smaller than its text | 97.5% | 96.3% | 87 | 98.7% |
+| in a look that headings share with labels, those above a text count | 97.5% | 96.4% | 88 | 98.7% |
+| a table stays in one piece | 97.5% | 97.4% | 92 | 91.9% |
+
+One more rule keeps what repeats on every page only once. This table can't show what it's for: without it, the title or the number of a page stands in 824 of 3,403 passages, with it in 82.
+
+| Files through the whole app, from the press to *Ready* | Result |
+|---|---|
+| 12 papers at once, 20 MB | the first one after 1.4 s, all of them after 7.2 s |
+| A book of 244 pages | 2.9 s, 2.4 of them for reading |
+| A book of 976 pages, only read | 8.4 s, 1,887 passages |
+| The same book in an account that has less room | refused after 0.1 s |
+| Most memory that the reader's process took | 148 MB, for 21 MB of slides |
+
+Last, mistakes planted in copies of the code, one at a time: a safeguard is taken out, or two things change places. A test has to fail each time, and for the right reason. Of the 246 that came with this step, 24 were missed at first:
+
+| Planted in | In all | New with this step | Missed at first | Now |
+|---|---|---|---|---|
+| the program | 352 | 203 | 12 | none |
+| the page | 135 | 43 | 12 | none |
+
+- **One of them hid a real mistake.** Whoever logged out in one tab, while a file was on its way in another one, was asked there whether to leave the page. After a "no", their project stayed on the screen. A safeguard against that existed, but it came a moment too late. It had no test, so nobody knew.
+- **A copy with nothing planted runs beside them** and has to pass. Once it didn't, so that run didn't count.
+- All of the program's ran again on this day. Of the page's, the new ones did, and four older ones whose text had changed.
+
+**Official facts used:** [OpenAlex search](https://help.openalex.org/api/searching/) and [prices](https://help.openalex.org/access/pricing/), [OpenRouter limits](https://openrouter.ai/docs/api-reference/limits), [Cloud Run](https://cloud.google.com/run/pricing) and [Cloud Logging](https://cloud.google.com/stackdriver/pricing) prices, [SciFact](https://github.com/allenai/scifact). All read on 25 December 2026. On 26 December: OpenAlex on [keys and budgets](https://help.openalex.org/api/authentication/) and on [abstracts](https://help.openalex.org/api-entities/works/work-object), and [Cloud Run's known issues](https://docs.cloud.google.com/run/docs/known-issues). On 30 December: LangSmith's [published interface](https://api.smith.langchain.com/openapi.json), [traces](https://docs.langchain.com/langsmith/trace-with-api), [experiments](https://docs.langchain.com/langsmith/upload-existing-experiments) and [limits](https://docs.langchain.com/langsmith/usage-and-billing). For section 15, the same day: Firebase on [checking a login token](https://firebase.google.com/docs/auth/admin/verify-id-tokens) and its [limits](https://firebase.google.com/docs/auth/limits); Neon's [plans](https://neon.com/docs/introduction/plans), [history](https://neon.com/docs/postgres/backup-restore/history-window) and [roles](https://neon.com/docs/manage/roles); Google's [Cloud Tasks](https://docs.cloud.google.com/tasks/docs/creating-http-target-tasks). On 31 December: how Google signs the calls of a queue (the same page) and [how to check that](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token), its [store for files](https://docs.cloud.google.com/storage/docs/json_api/v1/objects), [when to try again](https://docs.cloud.google.com/storage/docs/retry-strategy), and that [deleted files stay for seven days](https://docs.cloud.google.com/storage/docs/soft-delete) unless somebody switches that off.

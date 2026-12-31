@@ -1,109 +1,21 @@
 """Accounts and projects in a real browser: the built page, the real API, a real Postgres, and
-Google's own stand-in for its login. Needs `docker compose up -d --wait`, and what web/test_page.py
-needs.
-
-Nothing here leaves this machine: the browser may not ask for anything else either.
-"""
+Google's own stand-in for its login (conftest.py)."""
 
 import re
-from uuid import uuid4
 
-import httpx2
 import pytest
 from playwright.sync_api import expect
 
-from evals import laptop
-from evals.lab import create_lab
-from evidence_engine.documents.store import Store
-from tests.browser import browser_at, everybody_can_use, press, running, slow_phone
-from tests.conftest import database, nobody_outside  # noqa: F401 - fixtures
-
-SITE = "http://localhost:8000"
-WORD = "long enough"
-OURS = re.compile(r"^(http://(localhost:8000|127\.0\.0\.1:9099)|data:|blob:)")
-OWNER = {"Authorization": "Bearer owner"}  # the stand-in's word for somebody who may do everything
-
-
-@pytest.fixture
-def people():
-    """Addresses of two people. Afterwards their logins go away, and nobody else's: the stand-in
-    also belongs to the lab."""
-    ada, bob = (f"{name}-{uuid4().hex[:8]}@test.example" for name in ("ada", "bob"))
-    yield ada, bob
-    accounts = (
-        f"{laptop.LOGIN}/identitytoolkit.googleapis.com/v1/projects/{laptop.PROJECT}/accounts"
-    )
-    found = httpx2.post(f"{accounts}:lookup", json={"email": [ada, bob]}, headers=OWNER).json()
-    for one in found.get("users", []):
-        httpx2.post(f"{accounts}:delete", json={"localId": one["localId"]}, headers=OWNER)
-
-
-@pytest.fixture
-def site(database, people, tmp_path, monkeypatch):  # noqa: F811
-    monkeypatch.chdir(tmp_path)  # no .env here, so no key is loaded
-    try:
-        laptop.like_a_new_project()
-    except httpx2.ConnectError:
-        pytest.fail("needs the login: docker compose up -d --wait")
-    store = Store(laptop.APP.format(database), wait=2)
-    with running(create_lab(pace=0, login=laptop.LaptopLogin(), store=store)):
-        yield SITE
-
-
-class Visit:
-    """What a person does, in their own words."""
-
-    def __init__(self, page):
-        self.page = page
-        page.context.route(lambda url: not OURS.match(url), lambda route: route.abort())
-
-    def title(self, text):
-        heading = self.page.get_by_role("heading", level=1, name=text, exact=True)
-        expect(heading).to_be_visible()
-        return self
-
-    def fill(self, **fields):
-        for label, text in fields.items():
-            self.page.get_by_label(label.replace("_", "-"), exact=True).fill(text)
-        return self
-
-    def sign_up(self, mail):
-        self.page.goto(f"{SITE}/signup/")
-        self.title("Create your account").fill(E_mail=mail, Password=WORD)
-        press(self.page, "Sign up")
-        return self.title("New project")
-
-    def log_in(self, mail, password=WORD):
-        self.title("Log in").fill(E_mail=mail, Password=password)
-        press(self.page, "Log in")
-        return self
-
-    def make(self, name):
-        self.page.goto(f"{SITE}/new/")
-        self.fill(Name=name)
-        press(self.page, "Create the project")
-        return self.title(name)
-
-    def menu(self):
-        """The menu, wherever this screen has it."""
-        if self.page.viewport_size["width"] < 768:
-            press(self.page, "Open the menu")
-        return self.page.get_by_role("navigation", name="Menu")
-
-    def go(self, name):
-        self.menu().get_by_role("link", name=name).click()
-        return self
-
-    def log_out(self, mail):
-        self.go(mail).title("Settings")
-        press(self.page, "Log out")
-        self.page.wait_for_url(f"{SITE}/")
-
-
-@pytest.fixture
-def phone(site):
-    with browser_at("about:blank", 360) as page:
-        yield Visit(page)
+from tests.browser import (
+    SITE,
+    WORD,
+    Visit,
+    browser_at,
+    everybody_can_use,
+    press,
+    slow_phone,
+    the_mail,
+)
 
 
 def test_a_second_account_sees_nothing_of_the_first(phone, people):
@@ -120,7 +32,7 @@ def test_a_second_account_sees_nothing_of_the_first(phone, people):
     secret = page.url
     expect(page).to_have_title("Ada's secret · Evidence engine")
     phone.go("Your projects").title("Your projects")
-    expect(page.get_by_role("list", name="Your projects")).to_have_text("Ada's secret")
+    expect(page.get_by_role("list", name="Your projects")).to_have_text("Ada's secretEmpty")
     phone.log_out(ada)
 
     phone.sign_up(bob).go("Your projects").title("Your projects")
@@ -245,12 +157,6 @@ def test_a_password_manager_is_faster_than_our_code(phone, people):
     assert page.url == f"{SITE}/new/"
 
 
-def the_mail(to):
-    """What a mailbox would hold."""
-    mails = httpx2.get(f"{SITE}/v1/lab/mails").json()
-    return next(mail for mail in mails if mail["to"] == to)
-
-
 def test_somebody_has_forgotten_their_password(phone, people):
     page, (ada, _) = phone.page, people
     phone.sign_up(ada).make("Still here").log_out(ada)
@@ -270,7 +176,7 @@ def test_somebody_has_forgotten_their_password(phone, people):
     phone.log_in(ada)
     expect(page.get_by_text("don't fit together")).to_be_visible()
     phone.log_in(ada, "another one").title("Your projects")
-    expect(page.get_by_role("list", name="Your projects")).to_have_text("Still here")
+    expect(page.get_by_role("list", name="Your projects")).to_have_text("Still hereEmpty")
 
 
 def test_an_address_gets_confirmed_while_the_page_is_open(phone, people):
@@ -321,7 +227,7 @@ def test_a_project_gets_another_name_and_goes(site, people):
         press(page, "Yes, delete it")
         visit.title("Your projects")
         expect(listed).to_have_text(["First"])
-        expect(page.get_by_role("list", name="Your projects")).to_have_text("First")
+        expect(page.get_by_role("list", name="Your projects")).to_have_text("FirstEmpty")
 
 
 def test_the_fourth_project(phone, people):
@@ -361,7 +267,7 @@ def test_when_the_database_is_down(phone, people):
     expect(press_again).to_be_visible()
     page.unroute("**/v1/projects**")
     press_again.click()
-    expect(page.get_by_role("list", name="Your projects")).to_have_text("Mine")
+    expect(page.get_by_role("list", name="Your projects")).to_have_text("MineEmpty")
     expect(press_again).to_have_count(0)
 
 
@@ -370,7 +276,7 @@ def test_logging_out_counts_for_every_tab(phone, people):
     phone.sign_up(ada).make("Mine")
     other = page.context.new_page()
     other.goto(f"{SITE}/home/")
-    expect(other.get_by_role("list", name="Your projects")).to_have_text("Mine")
+    expect(other.get_by_role("list", name="Your projects")).to_have_text("MineEmpty")
     phone.log_out(ada)
     expect(other.get_by_role("heading", name="Log in")).to_be_visible()
     assert "Mine" not in other.content()

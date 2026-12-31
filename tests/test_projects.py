@@ -56,7 +56,8 @@ def test_a_project_from_its_first_to_its_last_day(app, ada):
     )
     assert (none.status_code, none.json()) == (200, [])
     assert made.status_code == 201
-    assert set(made.json()) == {"id", "name", "since", "changed"}  # and nothing about its owner
+    # And nothing about its owner.
+    assert set(made.json()) == {"id", "name", "since", "changed", "documents"}
     assert all_of_them.json() == [made.json()]
 
 
@@ -197,7 +198,7 @@ def test_what_the_page_hears_when_something_breaks(login, store, status, word, c
 
 def test_the_page_may_send_a_token_and_a_stranger_may_not(app):
     asking = {"Access-Control-Request-Method": "DELETE"} | {
-        "Access-Control-Request-Headers": "authorization"
+        "Access-Control-Request-Headers": "authorization, content-type, x-file-name"
     }
     ours, theirs = talk(
         app,
@@ -210,12 +211,19 @@ def test_the_page_may_send_a_token_and_a_stranger_may_not(app):
 
 
 def test_the_page_has_a_sentence_for_each_of_our_words():
+    """Those of the addresses, and those that say why a document can't be read."""
     root = Path(__file__).parents[1]
-    ours = (root / "src/evidence_engine/documents/api.py").read_text(encoding="utf-8")
+    ours = root / "src/evidence_engine/documents"
+    said = "".join(file.read_text(encoding="utf-8") for file in ours.rglob("*.py"))
     page = (root / "web/lib/texts.ts").read_text(encoding="utf-8")
-    words = set(re.findall(r'(?:HTTPStatus\.\w+,|"detail":) "(\w+)"', ours))
-    assert {"log_in", "not_there", "projects_down", "broken"} < words
-    assert [word for word in words if f'case "{word}":' not in page] == []
+    replies = r'(?:HTTPStatus\.\w+,|"detail":) "(\w+)"'
+    reasons = (
+        r'(?:RefusedError|NotReadError|CantReadError|"failed",|problem = |"problem":)\(? ?"(\w+)"'
+    )
+    words = set(re.findall(replies, said)) | set(re.findall(reasons, said)) | {"lost", "too_hard"}
+    assert {"log_in", "not_there", "projects_down", "broken", "no_room", "locked"} < words
+    unknown = {"busy"}  # only our queue hears that
+    assert [word for word in words - unknown if f'case "{word}":' not in page] == []
 
 
 def test_without_a_database_there_are_papers_and_nothing_else():

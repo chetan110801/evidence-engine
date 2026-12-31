@@ -4,6 +4,7 @@ If a step imported the live services, no test and no eval could put saved answer
 """
 
 import ast
+import sys
 from pathlib import Path
 
 import httpx2
@@ -48,8 +49,18 @@ def test_your_own_documents_stand_apart():
     talks = {f.name for f in HOME.rglob("*.py") if "psycopg" in imports(f)}
     assert talks == {"store.py", "migrate.py"}
     for file in HOME.rglob("*.py"):
-        if file.parent.name != "documents" and file.name != "api.py":
+        if "documents" not in file.parts and file.name != "api.py":
             assert not any("documents" in name for name in imports(file)), file.name
+
+
+def test_the_reader_of_files_knows_nothing_that_is_worth_stealing():
+    """No network, no database, no settings: a file that takes it over finds nothing in there."""
+    ours = "evidence_engine.documents.reading"
+    for file in HOME.glob("documents/reading/*.py"):
+        for name in imports(file):
+            first = name.split(".")[0]
+            assert name.startswith(ours) or first in {"pypdfium2", *sys.stdlib_module_names}, name
+            assert first not in {"socket", "urllib", "http", "ssl"}, name
 
 
 def test_the_app_never_needs_the_evals():

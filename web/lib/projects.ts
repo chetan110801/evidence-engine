@@ -2,9 +2,11 @@
 // login token along: nothing else says who is asking.
 
 import { API } from "./api.ts";
+import type { Document } from "./documents.ts";
 import { token } from "./login.ts";
 
-export type Project = { id: string; name: string; since: string; changed: string };
+export type Project = { id: string; name: string; since: string; changed: string; documents: number };
+export type OpenProject = Omit<Project, "documents"> & { documents: Document[] };
 
 /** Something couldn't be done. `reason` is one word, and lib/texts.ts has the sentence for it. */
 export class Trouble extends Error {
@@ -18,32 +20,48 @@ export class Trouble extends Error {
 
 type Asked = { method?: string; body?: object };
 
+/** Undefined if it's something else, for example a page of a server in between. */
+export function json(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/** What the API has said: what it was asked for, or why not. */
+export function outcome<T>(status: number, said: unknown): T {
+  if (status >= 200 && status < 300) return said as T;
+  const { detail } = (said ?? {}) as { detail?: unknown };
+  throw new Trouble(typeof detail === "string" ? detail : status === 422 ? "unreadable" : "broken");
+}
+
 /** `ticket` gives the token. If the API refuses it, a fresh one is tried, once. */
 export async function call<T>(path: string, { method = "GET", body }: Asked = {}, ticket = token): Promise<T> {
-  let answer: Response;
+  const send = async (fresh: boolean) =>
+    fetch(`${API}/v1${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${await ticket(fresh)}`,
+        ...(body && { "Content-Type": "application/json" }),
+      },
+      body: body && JSON.stringify(body),
+    });
+  let status: number;
+  let text: string;
   try {
-    const send = async (fresh: boolean) =>
-      fetch(`${API}/v1${path}`, {
-        method,
-        headers: {
-          Authorization: `Bearer ${await ticket(fresh)}`,
-          ...(body && { "Content-Type": "application/json" }),
-        },
-        body: body && JSON.stringify(body),
-      });
-    answer = await send(false);
+    let answer = await send(false);
     if (answer.status === 401) answer = await send(true);
+    status = answer.status;
+    text = await answer.text();
   } catch {
     throw new Trouble("offline");
   }
-  if (answer.ok) return (answer.status === 204 ? undefined : await answer.json()) as T;
-  if (answer.status === 422) throw new Trouble("unreadable");
-  const said = await answer.json().catch(() => ({}));
-  throw new Trouble(typeof said.detail === "string" ? said.detail : "broken");
+  return outcome<T>(status, json(text));
 }
 
 export const myProjects = () => call<Project[]>("/projects");
-export const oneProject = (id: string) => call<Project>(`/projects/${encodeURIComponent(id)}`);
+export const oneProject = (id: string) => call<OpenProject>(`/projects/${encodeURIComponent(id)}`);
 export const newProject = (name: string) => call<Project>("/projects", { method: "POST", body: { name } });
 export const renameProject = (id: string, name: string) =>
   call<Project>(`/projects/${id}`, { method: "PATCH", body: { name } });

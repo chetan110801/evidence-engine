@@ -26,6 +26,9 @@ CLAUDE.local.md
 # Data that is downloaded or rebuilt, not versioned
 data/raw/
 
+# The files that somebody uploads in the lab
+data/files/
+
 # Results of the evals: runs that asked a model are kept, replays aren't
 evals/runs/replay/
 

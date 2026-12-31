@@ -39,10 +39,15 @@ class Settings(BaseSettings):
     langsmith_project: str = "evidence-engine-dev"  # a release has one of its own
     langsmith_endpoint: str = "https://api.smith.langchain.com"  # Europe has another one
 
-    # Your own documents: a Postgres, and the project at Google's Firebase that knows who somebody
-    # is. Without them, the app answers from papers only.
+    # Your own documents: a Postgres, the project at Google's Firebase that knows who somebody is, a
+    # bucket for the files, and a queue that calls us to read them. All of these or none: without
+    # them, the app answers from papers only.
     database_url: SecretStr | None = None
     firebase_project: str | None = None
+    files_bucket: str | None = None
+    work_queue: str | None = None  # projects/.../locations/.../queues/...
+    work_account: str | None = None  # the account at Google that signs the calls of the queue
+    api_address: str | None = None  # where the queue finds us
     database_owner_url: SecretStr | None = None  # for documents/migrate.py, never for the app
 
     page_origin: str = "http://localhost:3000"  # the only page that may call the API
@@ -55,9 +60,12 @@ class Settings(BaseSettings):
         return value.upper() if isinstance(value, str) else value
 
     @model_validator(mode="after")
-    def _own_documents_need_both(self) -> Self:
-        if (self.database_url is None) != (self.firebase_project is None):
-            raise ValueError("DATABASE_URL and FIREBASE_PROJECT belong together: set both or none")
+    def _own_documents_need_all(self) -> Self:
+        needed = ("database_url", "firebase_project", "files_bucket")
+        needed += ("work_queue", "work_account", "api_address")
+        missing = [name.upper() for name in needed if getattr(self, name) is None]
+        if 0 < len(missing) < len(needed):
+            raise ValueError(f"your own documents need these as well: {', '.join(missing)}")
         return self
 
 

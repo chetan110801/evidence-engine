@@ -1,4 +1,5 @@
-"""Who is asking? The page sends a login token that Google has signed, and this file checks it.
+"""Who is asking? The page sends a login token that Google has signed, and this file checks it. The
+queue signs its calls as well (work.py).
 
 People log in at Google's Firebase, never at our API: we don't see a password. The token says for
 one hour who somebody is. The rules of this check are Google's own:
@@ -21,6 +22,8 @@ from cryptography.x509 import Certificate, load_pem_x509_certificate
 log = logging.getLogger(__name__)
 
 KEYS = "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com"
+# https://developers.google.com/identity/gsi/web/guides/verify-google-id-token
+QUEUE_KEYS = "https://www.googleapis.com/oauth2/v1/certs"
 NEEDED = ["exp", "iat", "aud", "iss", "sub", "auth_time"]
 CLOCKS = 10  # seconds by which Google's clock and ours may differ
 PAUSE = 5.0  # seconds until the next try, after Google's keys didn't come
@@ -52,31 +55,58 @@ def person(claims: dict[str, Any]) -> Person:
 
 
 class FirebaseLogin:
+    def __init__(self, client: httpx2.AsyncClient, project: str) -> None:
+        issuer = f"https://securetoken.google.com/{project}"
+        self._google = _Google(client, KEYS, [issuer], project)
+
+    async def who(self, token: str) -> Person:
+        return person(await self._google.claims(token, NEEDED))
+
+
+class QueueLogin:
+    """Does this call come from our own queue? Its headers would say so, but anybody can write
+    those. Only the token is proof."""
+
+    def __init__(self, client: httpx2.AsyncClient, address: str, account: str) -> None:
+        issuers = ["https://accounts.google.com", "accounts.google.com"]  # Google uses both
+        self._google = _Google(client, QUEUE_KEYS, issuers, address)
+        self._account = account
+
+    async def check(self, token: str) -> None:
+        claims = await self._google.claims(token, ["exp", "iat", "aud", "iss", "email"])
+        if claims["email"] != self._account or claims.get("email_verified") is not True:
+            raise NotLoggedInError("another account at Google")
+
+
+class _Google:
     """Checks a token with Google's public keys. Google isn't asked about anybody: only the keys
     come from there, every few hours."""
 
-    def __init__(self, client: httpx2.AsyncClient, project: str) -> None:
+    def __init__(
+        self, client: httpx2.AsyncClient, keys: str, issuers: list[str], audience: str
+    ) -> None:
         self._client = client
-        self._project = project
+        self._keys = keys
+        self._issuers = issuers
+        self._audience = audience
         self._known: dict[str, Certificate] = {}
         self._ask_again = 0.0
         self._one_at_a_time = anyio.Lock()
 
-    async def who(self, token: str) -> Person:
+    async def claims(self, token: str, needed: list[str]) -> dict[str, Any]:
         try:
             certificate = await self._certificate(jwt.get_unverified_header(token).get("kid"))
-            claims = jwt.decode(
+            return jwt.decode(
                 token,
                 cast(RSAPublicKey, certificate.public_key()),  # RS256 refuses every other kind
                 algorithms=["RS256"],  # never the one that the token names: that could be "none"
-                audience=self._project,  # made for this app, and not for another one at Firebase
-                issuer=f"https://securetoken.google.com/{self._project}",
+                audience=self._audience,  # made for us, and not for somebody else
+                issuer=self._issuers,
                 leeway=CLOCKS,
-                options={"require": NEEDED},
+                options={"require": needed},
             )
         except jwt.PyJWTError as error:
             raise NotLoggedInError(type(error).__name__) from None
-        return person(claims)
 
     async def _certificate(self, name: str | None) -> Certificate:
         """A key counts until its certificate ends. New ones come as soon as Google says so. If they
@@ -94,7 +124,7 @@ class FirebaseLogin:
 
     async def _fetch(self) -> None:
         try:
-            answer = await self._client.get(KEYS, timeout=5)
+            answer = await self._client.get(self._keys, timeout=5)
             answer.raise_for_status()
             texts: dict[str, str] = answer.json()
             self._known = {

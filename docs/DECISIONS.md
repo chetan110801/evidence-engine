@@ -507,7 +507,7 @@ Our own code stays where the app keeps its promise: the time limits, the two for
 
 **Reason:** a passage about one thing gets an embedding for one thing. And because nothing overlaps, the page can show the document from its passages.
 
-**Cost:** a PDF has no headings, only larger letters. Where our code doesn't recognise one, the passage loses its context.
+**Cost:** a PDF has no headings, only letters that look different. On papers that nobody had looked at, our code finds about 9 of 10 (DESIGN.md, section 15). Where it misses one, no word is lost, but the passage carries the name of the heading before it.
 
 **What would change our mind:** the marked paragraph is missing among the 30 in more than 1 of 10 questions, and other lengths find it.
 
@@ -557,13 +557,14 @@ Our own code stays where the app keeps its promise: the time limits, the two for
 **Alternatives**
 - reading while the person waits: simpler, but a closed page would end it
 - a service of its own for reading: the right thing once many files come at the same time
+- *pypdf* and *pdfminer.six*, both free to use: on the same 30 papers 8 and 28 times slower, and neither gets more sentences whole
 - *PyMuPDF*: its licence (AGPL) would bind everybody who uses our code
 - *Docling*: reads tables better, but brings PyTorch along, a very large package
 - a model that looks at each page: reads scans, too, and costs more. That's how scans could come in later
 
-**Reason:** the page can be closed, and a failed try is repeated by the queue. Reading a file twice ends as reading it once: all of its passages are written in one step, and the old ones go in the same step. A file that is made to break its reader ends one small process.
+**Reason:** the page can be closed, and a failed try is repeated by the queue. A queue promises to call at least once, so a call may come twice. Each document counts its tries, only the newest one may write, and it writes all passages in one step. So reading a file twice ends as reading it once. A file that is made to break its reader ends one small process.
 
-**Cost:** a file has a state that the page has to ask for. And tables in a PDF come out as lines of text.
+**Cost:** a file has a state that the page has to ask for. And a PDF knows neither paragraphs nor tables, only where each letter stands. About 600 lines of our own work out the rest, and they need a measure of their own (`evals/reading.py`).
 
 **What would change our mind:** reading takes longer than the queue allows, or it slows down the questions.
 

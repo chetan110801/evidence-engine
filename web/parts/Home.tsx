@@ -3,13 +3,20 @@
 import { cn } from "cn";
 import { Folder, Plus } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 
+import { count } from "../lib/steps.ts";
 import { button } from "../ui/button.tsx";
 import { card } from "../ui/card.tsx";
 import { NoProjects, useMine } from "./Frame.tsx";
 
 export function Home() {
-  const { projects } = useMine();
+  const { projects, load } = useMine();
+  // What the frame knows stands here at once. Whoever comes back also gets what has changed since.
+  const known = useRef(!!projects);
+  useEffect(() => {
+    if (known.current) load();
+  }, [load]);
   const add = (
     <Link href="/new/" className={button()}>
       <Plus aria-hidden="true" />
@@ -33,14 +40,19 @@ export function Home() {
       )}
       {!!projects?.length && (
         <ul className="grid gap-3.5 sm:grid-cols-2" aria-label="Your projects">
-          {projects.map(({ id, name }) => (
+          {projects.map(({ id, name, documents }) => (
             <li key={id}>
               <Link
                 href={`/project/?id=${id}`}
                 className={cn(card(), "flex-row items-center gap-3.5 px-5 py-4.5 font-semibold text-foreground no-underline transition-colors hover:border-primary")}
               >
                 <Folder aria-hidden="true" className="size-5.5 shrink-0 text-soft" />
-                {name}
+                <span>
+                  {name}
+                  <span className="block text-sm font-normal text-muted-foreground">
+                    {documents ? count(documents, "document", "documents") : "Empty"}
+                  </span>
+                </span>
               </Link>
             </li>
           ))}

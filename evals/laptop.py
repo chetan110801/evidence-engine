@@ -1,17 +1,24 @@
-"""Your own documents on a laptop: a database, and Google's stand-in for its login (compose.yaml).
+"""Your own documents on a laptop: a database, and Google's stand-in for its login (compose.yaml). A
+folder in place of the bucket for the files, and a queue inside the program.
 
 For the lab and the tests. Nothing of it gets into the container of the app.
 """
 
+import asyncio
+import logging
 import subprocess
 from pathlib import Path
+from uuid import UUID
 
 import httpx2
 import jwt
 
 from evidence_engine.documents.login import NotLoggedInError, Person, person
 from evidence_engine.documents.migrate import make_role, migrate
+from evidence_engine.documents.work import Reader
 from evidence_engine.services.interface import Json
+
+log = logging.getLogger(__name__)
 
 ROOT = Path(__file__).parents[1]
 OWNER = "postgresql://postgres:laptop@127.0.0.1:15432/{}"  # {}: the name of a database
@@ -59,6 +66,50 @@ class LaptopLogin:
         # The address, not the number: if the stand-in forgets an account, whoever signs up again
         # still finds their projects.
         return person(claims | {"sub": claims["email"]})
+
+
+class Folder:
+    """The files on a laptop, each under its name."""
+
+    def __init__(self, path: Path = ROOT / "data" / "files") -> None:
+        self._path = path
+
+    async def put(self, name: str, file: bytes) -> None:
+        place = self._path / name
+        place.parent.mkdir(parents=True, exist_ok=True)
+        await asyncio.to_thread(place.write_bytes, file)
+
+    async def get(self, name: str) -> bytes | None:
+        place = self._path / name
+        return await asyncio.to_thread(place.read_bytes) if place.exists() else None
+
+    async def delete(self, name: str) -> None:
+        (self._path / name).unlink(missing_ok=True)
+
+
+class HereAndNow:
+    """The queue on a laptop: one document after the other, inside the program. When that ends, it
+    forgets them. A few minutes later, the next look at their project brings them back."""
+
+    def __init__(self, reader: Reader, pause: float = 5.0) -> None:
+        """`pause`: seconds before it tries one again."""
+        self._reader = reader
+        self._pause = pause
+        self._line = asyncio.Queue[UUID]()
+        self._work: asyncio.Task[None] | None = None
+
+    async def add(self, document: UUID) -> None:
+        self._line.put_nowait(document)
+        self._work = self._work or asyncio.create_task(self._go())
+
+    async def _go(self) -> None:
+        while True:
+            document = await self._line.get()
+            try:
+                await self._reader.read(document)
+            except Exception as error:
+                log.warning("a document has to wait", extra={"why": type(error).__name__})
+                asyncio.get_running_loop().call_later(self._pause, self._line.put_nowait, document)
 
 
 async def mails() -> list[Json]:

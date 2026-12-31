@@ -19,10 +19,12 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from evals.laptop import LaptopLogin
 from evidence_engine.documents.login import (
     KEYS,
+    QUEUE_KEYS,
     FirebaseLogin,
     LoginDownError,
     NotLoggedInError,
     Person,
+    QueueLogin,
 )
 
 US = "our-project"
@@ -76,10 +78,10 @@ class Google:
 
     def __init__(self, max_age=3600):
         self.keys: dict | list = {"new": SHOWN, "old": SHOWN_OLD}
-        self.max_age, self.asked, self.down = max_age, 0, False
+        self.max_age, self.asked, self.down, self.shows = max_age, 0, False, KEYS
 
     async def reply(self, request):
-        assert str(request.url) == KEYS
+        assert str(request.url) == self.shows
         self.asked += 1
         await asyncio.sleep(0.01)
         if self.down:
@@ -226,3 +228,43 @@ def test_the_stand_in_of_the_laptop_takes_unsigned_tokens_and_the_app_doesnt():
     assert isinstance(check(unsigned)[0], NotLoggedInError)
     with pytest.raises(NotLoggedInError):
         asyncio.run(LaptopLogin().who(token(None, "none", exp=1)))
+
+
+HERE, OURS = "https://api.example", "work@our-project.iam.gserviceaccount.com"
+
+
+def call(**other):
+    """A token as Google signs it for a call of our queue."""
+    said = {"iss": "https://accounts.google.com", "aud": HERE, "email": OURS, "auth_time": None}
+    return token(**said | other)
+
+
+@pytest.mark.parametrize(
+    ("sent", "fine"),
+    [
+        (call(), True),
+        (call(iss="accounts.google.com"), True),
+        (call(email="work@their-project.iam.gserviceaccount.com"), False),
+        (call(email=None), False),
+        (call(email_verified=False), False),
+        (call(email_verified=None), False),
+        (call(aud="https://their-api.example"), False),
+        (call(iss="https://securetoken.google.com/our-project"), False),
+        (call(exp=int(time.time()) - 60), False),
+        (token(STRANGER, iss="https://accounts.google.com", aud=HERE, email=OURS), False),
+        (token(), False),  # somebody who has logged in is a person, and not our queue
+        ("", False),
+    ],
+)
+def test_only_our_own_queue_may_call(sent, fine):
+    async def go():
+        google = Google()
+        google.shows = QUEUE_KEYS
+        async with httpx2.AsyncClient(transport=httpx2.MockTransport(google.reply)) as client:
+            await QueueLogin(client, HERE, OURS).check(sent)
+
+    if fine:
+        asyncio.run(go())
+    else:
+        with pytest.raises(NotLoggedInError):
+            asyncio.run(go())
