@@ -1027,4 +1027,15 @@ One more rule keeps what repeats on every page only once. This table can't show 
 | The same book in an account that has less room | refused after 0.1 s |
 | Most memory that the reader's process took | 148 MB, for 21 MB of slides |
 
+Last, mistakes planted in copies of the code, one at a time: a safeguard is taken out, or two things change places. A test has to fail each time, and for the right reason. Of the 246 that came with this step, 24 were missed at first:
+
+| Planted in | In all | New with this step | Missed at first | Now |
+|---|---|---|---|---|
+| the program | 352 | 203 | 12 | none |
+| the page | 135 | 43 | 12 | none |
+
+- **One of them hid a real mistake.** Whoever logged out in one tab, while a file was on its way in another one, was asked there whether to leave the page. After a "no", their project stayed on the screen. A safeguard against that existed, but it came a moment too late. It had no test, so nobody knew.
+- **A copy with nothing planted runs beside them** and has to pass. Once it didn't, so that run didn't count.
+- All of the program's ran again on this day. Of the page's, the new ones did, and four older ones whose text had changed.
+
 **Official facts used:** [OpenAlex search](https://help.openalex.org/api/searching/) and [prices](https://help.openalex.org/access/pricing/), [OpenRouter limits](https://openrouter.ai/docs/api-reference/limits), [Cloud Run](https://cloud.google.com/run/pricing) and [Cloud Logging](https://cloud.google.com/stackdriver/pricing) prices, [SciFact](https://github.com/allenai/scifact). All read on 25 December 2026. On 26 December: OpenAlex on [keys and budgets](https://help.openalex.org/api/authentication/) and on [abstracts](https://help.openalex.org/api-entities/works/work-object), and [Cloud Run's known issues](https://docs.cloud.google.com/run/docs/known-issues). On 30 December: LangSmith's [published interface](https://api.smith.langchain.com/openapi.json), [traces](https://docs.langchain.com/langsmith/trace-with-api), [experiments](https://docs.langchain.com/langsmith/upload-existing-experiments) and [limits](https://docs.langchain.com/langsmith/usage-and-billing). For section 15, the same day: Firebase on [checking a login token](https://firebase.google.com/docs/auth/admin/verify-id-tokens) and its [limits](https://firebase.google.com/docs/auth/limits); Neon's [plans](https://neon.com/docs/introduction/plans), [history](https://neon.com/docs/postgres/backup-restore/history-window) and [roles](https://neon.com/docs/manage/roles); Google's [Cloud Tasks](https://docs.cloud.google.com/tasks/docs/creating-http-target-tasks). On 31 December: how Google signs the calls of a queue (the same page) and [how to check that](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token), its [store for files](https://docs.cloud.google.com/storage/docs/json_api/v1/objects), [when to try again](https://docs.cloud.google.com/storage/docs/retry-strategy), and that [deleted files stay for seven days](https://docs.cloud.google.com/storage/docs/soft-delete) unless somebody switches that off.

@@ -49,6 +49,7 @@ One line each: the choice, why, and what else was considered. The decisions that
 - **Each example of the page is a file of its own**, named after its case. In one file for all four, two changes to different cases would get in each other's way.
 
 ## 27 December 2026 · the page in a real browser
+- **A small test of the page has five seconds** (`--test-timeout` in `web/package.json`). Node's own limit is none: a test that waits for something that never comes would hang, and not fail.
 - **Playwright opens the built page in Chromium** (`web/test_page.py`), with the real API and saved answers behind it. Not a simulated page (jsdom): that knows neither the network nor the width of a phone. Not by hand: nobody repeats that after every change.
 - **A dependency group of its own** (`browser`): the browser and its driver take about 460 MB, and neither a plain `pytest` nor the box of a repair agent needs them.
 

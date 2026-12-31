@@ -212,7 +212,7 @@ test("the browser asks before the page closes, as long as a file is on its way",
     addEventListener: (_: string, listener: unknown) => listening.add(listener),
     removeEventListener: (_: string, listener: unknown) => listening.delete(listener),
   });
-  const { add, going } = line();
+  const { all, add, going } = line();
   add("a", "b", "c");
   await soon();
   assert.equal(listening.size, 1);
@@ -224,6 +224,11 @@ test("the browser asks before the page closes, as long as a file is on its way",
     assert.equal(listening.size, 1);
     await soon();
   }
+  assert.equal(listening.size, 0);
+
+  add("d", "e", "f");
+  await soon();
+  all.clear(); // somebody has logged out, and leaves the page before anything else can happen
   assert.equal(listening.size, 0);
 });
 

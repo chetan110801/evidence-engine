@@ -1,13 +1,15 @@
 """Documents in a real browser: somebody adds them, watches them being read, and deletes them. The
 database, the login, the files and the queue behind the page are those of the lab (conftest.py)."""
 
+import asyncio
 import threading
 from urllib.parse import unquote
 
 import pytest
 from playwright.sync_api import expect
 
-from evidence_engine.documents import reading, work
+from evals import laptop
+from evidence_engine.documents import reading
 from tests import files
 from tests.browser import SITE, Visit, browser_at, everybody_can_use, press
 
@@ -25,17 +27,33 @@ HALF = a_file("letters.pdf", files.a_pdf(files.page(RENT), pictures=3))
 FILM = a_file("film.mp4", b"\0\0\0\x20ftypisom" + bytes(2000))
 
 
+DOWN = {"status": 503, "json": {"detail": "projects_down"}}
+
+
+def waits(monkeypatch, where, name):
+    """Whoever calls this function waits until the test says so."""
+    go, real = threading.Event(), getattr(where, name)
+
+    async def later(*given):
+        await asyncio.to_thread(go.wait)
+        return await real(*given)
+
+    monkeypatch.setattr(where, name, later)
+    return go
+
+
 @pytest.fixture
 def reader(monkeypatch):
     """Nothing is read until the test says so."""
-    go, real = threading.Event(), reading.read
+    go = waits(monkeypatch, reading, "read")
+    yield go
+    go.set()
 
-    async def read(*given):
-        while not go.is_set():
-            await work.asyncio.sleep(0.01)
-        return await real(*given)
 
-    monkeypatch.setattr(work.reading, "read", read)
+@pytest.fixture
+def shelf(monkeypatch):
+    """No file is put away until the test says so."""
+    go = waits(monkeypatch, laptop.Folder, "put")
     yield go
     go.set()
 
@@ -104,7 +122,10 @@ def test_from_an_empty_project_to_documents_that_have_been_read(site, people):
         with page.expect_file_chooser() as chooser:
             press(page, "Choose files")
         assert chooser.value.is_multiple()
+        assert chooser.value.element.get_attribute("accept") == ".pdf,.docx,.txt,.md"
         chooser.value.set_files([LEASE, RULES, SCAN, HALF, FILM])
+        # Empty again: a browser says nothing when somebody chooses what the field holds already.
+        expect(page.get_by_label("Files", exact=True)).to_have_value("")
         # The name without its ending, as people know it.
         visit.there("lease", "House rules", "Old notes", "letters", "film.mp4")
         visit.says("lease", "Ready").says("House rules", "Ready")
@@ -131,6 +152,7 @@ def test_from_an_empty_project_to_documents_that_have_been_read(site, people):
         visit.title("My flat").there("House rules", "letters")
         expect(visit.row("letters")).to_contain_text("3 of its 4 pages")
         expect(visit.row("House rules")).not_to_contain_text("Ready")  # that was news once
+        expect(page.get_by_role("status").filter(has_text="Documents:")).to_have_count(0)
         visit.go("Your projects")
         expect(page.get_by_role("link", name="My flat 2 documents")).to_be_visible()
 
@@ -172,6 +194,16 @@ def test_a_file_that_somebody_stops_in_the_middle(ada, reader):
     ada.there("House rules")
 
 
+def test_what_has_left_cant_be_stopped_any_more(ada, shelf):
+    """All of it is at the API, which is still busy with it."""
+    ada.add(LEASE)
+    on_its_way = ada.page.get_by_role("progressbar", name="lease is on its way")
+    expect(on_its_way).to_have_attribute("aria-valuenow", "100")
+    expect(ada.page.get_by_role("button", name="Cancel lease")).to_have_count(0)
+    shelf.set()
+    ada.says("lease", "Ready")
+
+
 def test_when_a_file_doesnt_arrive(ada):
     page = ada.page
     page.context.set_offline(True)
@@ -195,14 +227,64 @@ def test_when_a_file_doesnt_arrive(ada):
 def test_a_document_that_cant_be_deleted_now(ada):
     page = ada.page
     ada.add(LEASE).says("lease", "Ready")
-    down = {"status": 503, "json": {"detail": "projects_down"}}
-    page.route("**/v1/documents/**", lambda route: route.fulfill(**down))
+    page.route("**/v1/documents/**", lambda route: route.fulfill(**DOWN))
     press(page, "Delete lease")
     press(page, "Yes, delete it")
     ada.says("lease", "Your projects can't be reached right now")
     page.unroute("**/v1/documents/**")
     press(page, "Yes, delete it")
     expect(page.get_by_role("button", name="Choose files")).to_be_visible()
+
+
+def test_a_project_that_cant_be_opened_now(ada):
+    page = ada.page
+    ada.go("Your projects").title("Your projects")
+    page.route("**/v1/projects/*", lambda route: route.fulfill(**DOWN))
+    ada.go("My flat").title("My flat")
+    expect(page.get_by_text("Your projects can't be reached right now")).to_be_visible()
+    page.unroute("**/v1/projects/*")
+    press(page, "Try again")
+    expect(page.get_by_role("button", name="Choose files")).to_be_visible()
+
+
+def test_the_list_of_projects_knows_what_this_page_knows(ada):
+    page = ada.page
+    ada.add(LEASE).says("lease", "Ready")
+    page.route("**/v1/projects", lambda route: None)  # the API takes for ever
+    ada.go("Your projects").title("Your projects")
+    expect(page.get_by_role("link", name="My flat 1 document")).to_be_visible()
+
+
+def test_files_for_a_deleted_project_dont_travel_on(ada):
+    page = ada.page
+    held = Held(page)
+    ada.add(LEASE)
+    held.wait_for(1)
+    press(page, "Rename or delete this project")
+    page.get_by_role("menuitem", name="Delete").click()
+    with page.expect_event("requestfailed") as stopped:
+        press(page, "Yes, delete it")
+    assert stopped.value == held[0].request
+    ada.title("Your projects")
+
+
+def test_logging_out_while_a_file_is_on_its_way(ada, people):
+    """In this tab and in another one. The login has ended, so nobody is asked whether they really
+    want to leave: whoever said no would go on seeing what isn't theirs any more."""
+    page, asked = ada.page, []
+    page.on("dialog", lambda dialog: (asked.append(dialog.type), dialog.accept()))
+    held = Held(page)
+    ada.add(LEASE)
+    held.wait_for(1)
+    other = Visitor(page.context.new_page())
+    other.page.goto(f"{SITE}/home/")
+    other.title("Your projects").log_out(people[0])
+    ada.title("Log in")
+    assert asked == []
+    ada.log_in(people[0]).title("My flat").add(LEASE)
+    held.wait_for(2)
+    ada.log_out(people[0])
+    assert asked == []
 
 
 def test_two_tabs_with_the_same_project(ada):
@@ -215,6 +297,13 @@ def test_two_tabs_with_the_same_project(ada):
     come_back = "dispatchEvent(new Event('focus'))"
     other.page.evaluate(come_back)
     other.there("lease")
+    ada.add(RULES).says("House rules", "Ready")
+    other.go("Your projects")
+    expect(other.page.get_by_role("link", name="My flat 2 documents")).to_be_visible()
+    press(page, "Delete House rules")
+    press(page, "Yes, delete it")
+    ada.there("lease")
+    other.go("My flat").title("My flat").there("lease")
     press(other.page, "Delete lease")
     press(other.page, "Yes, delete it")
     expect(other.page.get_by_role("button", name="Choose files")).to_be_visible()
@@ -231,27 +320,48 @@ def test_two_tabs_with_the_same_project(ada):
     other.page.close()
 
 
-DROP = """(event) => {
-  const files = new DataTransfer();
-  files.items.add(new File(["The rent is due on the third day of each month."], "dropped.txt"));
-  document.body.dispatchEvent(new DragEvent(event, {
-    dataTransfer: files, bubbles: true, cancelable: true
+DRAG = """([event, words]) => {
+  const dragged = new DataTransfer();
+  if (words) dragged.setData("text/plain", words);
+  else dragged.items.add(new File(["The rent is due on the third day."], "dropped.txt"));
+  return !document.body.dispatchEvent(new DragEvent(event, {
+    dataTransfer: dragged, bubbles: true, cancelable: true
   }));
 }"""
+
+
+def drag(page, event, words=""):
+    """A file, or some words. Returns whether the page deals with it. If not, the browser does, and
+    opens the file in place of our page."""
+    return page.evaluate(DRAG, [event, words])
 
 
 def test_files_can_be_dropped_anywhere_on_the_page(site, people):
     with browser_at("about:blank", 1200) as page:
         visit = Visitor(page).begin(people[0]).add(LEASE).says("lease", "Ready")
         expect(page.get_by_text("Drop your files here")).to_have_count(0)
-        page.evaluate(DROP, "dragover")
+        assert drag(page, "dragover")
         expect(page.get_by_text("Drop your files here")).to_be_visible()
-        page.evaluate(DROP, "dragleave")
+        drag(page, "dragleave")
         expect(page.get_by_text("Drop your files here")).to_have_count(0)
-        page.evaluate(DROP, "dragover")
-        page.evaluate(DROP, "drop")
+        drag(page, "dragover")
+        assert drag(page, "drop")
         visit.there("lease", "dropped").says("dropped", "Ready")
         expect(page.get_by_text("Drop your files here")).to_have_count(0)
+        # Words that somebody drags to another place are none of our business.
+        assert not drag(page, "dragover", "the third day")
+        expect(page.get_by_text("Drop your files here")).to_have_count(0)
+
+
+def test_files_that_are_dropped_before_the_address_is_confirmed(site, people):
+    with browser_at("about:blank", 1200) as page:
+        visit = Visitor(page)
+        visit.sign_up(people[0]).make("My flat")
+        expect(page.get_by_text("you need that before you can add documents")).to_be_visible()
+        assert drag(page, "dragover")
+        assert drag(page, "drop")
+        visit.confirm(people[0])
+        expect(page.get_by_role("button", name="Choose files")).to_be_visible()  # it's empty
 
 
 def test_a_second_account_sees_none_of_these_documents(ada, people):
@@ -284,9 +394,9 @@ def test_everybody_can_use_every_state(site, people, reader, width, scheme):
         visit.add(LEASE, FILM, RULES).says("film", "We can read")
         held.wait_for(2).let("lease.pdf")
         visit.says("lease", "Reading").says("House rules", "Cancel")
-        page.evaluate(DROP, "dragover")
+        drag(page, "dragover")
         everybody_can_use(page)
-        page.evaluate(DROP, "dragleave")
+        drag(page, "dragleave")
         press(page, "Delete letters")
         everybody_can_use(page)
         reader.set()
@@ -294,6 +404,9 @@ def test_everybody_can_use_every_state(site, people, reader, width, scheme):
 
 def test_a_keyboard_is_enough_for_a_document(site, people):
     with browser_at("about:blank", 1200) as page:
+        # The browser reports a file chooser only to those who have asked for it before. A key opens
+        # one faster than `expect_file_chooser` can ask.
+        page.on("filechooser", lambda chooser: None)
         visit = Visitor(page).begin(people[0])
         page.get_by_role("button", name="Choose files").focus()
         with page.expect_file_chooser() as chooser:

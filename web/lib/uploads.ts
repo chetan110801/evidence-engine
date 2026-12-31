@@ -47,11 +47,19 @@ export class Uploads {
   /** Out of the list. If it's still on its way, it stops. */
   drop(key: number) {
     this.#travelling.get(key)?.abort();
+    this.#ended(key);
     this.#set(this.#all.filter((one) => one.key !== key));
   }
 
   clear() {
     for (const { key } of this.#all) this.drop(key);
+  }
+
+  /** It isn't on its way any more. After a `drop` that has to count at once: whoever logs out leaves the
+   *  page in the same moment, and shouldn't be asked whether they really want to. */
+  #ended(key: number) {
+    this.#travelling.delete(key);
+    if (!this.#travelling.size) globalThis.removeEventListener?.("beforeunload", stay);
   }
 
   #go() {
@@ -73,8 +81,7 @@ export class Uploads {
     } catch (error) {
       this.#change(key, { reason: error instanceof Trouble ? error.reason : "broken" });
     }
-    this.#travelling.delete(key);
-    if (!this.#travelling.size) globalThis.removeEventListener?.("beforeunload", stay);
+    this.#ended(key);
     this.#go();
   }
 
